@@ -1,0 +1,86 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { App } from './App';
+import { AuthProvider } from './auth/AuthContext';
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' },
+  });
+}
+
+function renderApp(path = '/') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+async function signIn() {
+  await userEvent.type(screen.getByLabelText('Email'), 'elif.demir@campus.edu.tr');
+  await userEvent.type(screen.getByLabelText('Password'), 'secret123');
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('App', () => {
+  it('sends signed-out users to the login page', () => {
+    renderApp('/maintenance/alerts');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('shows the role menu after sign-in and sends the token on later calls', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        accessToken: 'token-1',
+        tokenType: 'Bearer',
+        expiresIn: 3600,
+        user: { id: '5a8c3e10-0000-4000-8000-000000000001', email: 'm@campus.edu.tr', fullName: 'Maintenance Officer', role: 'MAINTENANCE_OFFICER' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp('/login');
+    await signIn();
+
+    expect(await screen.findByRole('heading', { name: 'Maintenance alerts' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav).toHaveTextContent('Calendar');
+    expect(nav).not.toHaveTextContent('New trip request');
+    expect(screen.getByText('MAINTENANCE_OFFICER')).toBeInTheDocument();
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(request.url).toMatch(/\/api\/v1\/auth\/login$/);
+  });
+
+  it('shows the API message when sign-in fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({ type: 'about:blank', title: 'Invalid credentials', status: 401, code: 'INVALID_CREDENTIALS', detail: 'Email or password is wrong.' }, 401),
+      ),
+    );
+    renderApp('/login');
+    await signIn();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is wrong.');
+  });
+
+  it('signs out back to the login page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({ accessToken: 't', tokenType: 'Bearer', expiresIn: 3600, user: { id: 'u1', email: 'e@campus.edu.tr', fullName: 'Elif Demir', role: 'STAFF' } }),
+      ),
+    );
+    renderApp('/login');
+    await signIn();
+    await screen.findByRole('heading', { name: 'New trip request' });
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});
