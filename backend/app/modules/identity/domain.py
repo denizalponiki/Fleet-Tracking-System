@@ -22,3 +22,7 @@ def normalize_email(email: str) -> str:
 
 def invalid_credentials_error() -> DomainError:
     return DomainError(401, "INVALID_CREDENTIALS", "The email or password is incorrect.")
+
+
+def duplicate_email_error(email: str) -> DomainError:
+    return DomainError(409, "DUPLICATE_EMAIL", f"A user with {email} already exists.")

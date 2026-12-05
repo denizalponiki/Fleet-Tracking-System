@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, String, Uuid
+from sqlalchemy import DateTime, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.db import Base
@@ -23,3 +23,15 @@ class UserModel(Base):
         nullable=False,
         default=lambda: datetime.now(UTC),
     )
+
+
+class DriverProfileModel(Base):
+    __tablename__ = "driver_profile"
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    employee_no: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)
