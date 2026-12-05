@@ -121,3 +121,17 @@ class DriverProfileResponse(BaseModel):
     employee_no: str | None = Field(default=None, alias="employeeNo", serialization_alias="employeeNo")
     can_drive: bool = Field(alias="canDrive", serialization_alias="canDrive")
     licenses: list[LicenseResponse]
+
+
+class ReasonResponse(BaseModel):
+    code: str
+    message: str
+
+
+class DriverEligibilityResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    driver_id: UUID = Field(alias="driverId", serialization_alias="driverId")
+    vehicle_id: UUID = Field(alias="vehicleId", serialization_alias="vehicleId")
+    eligible: bool
+    reasons: list[ReasonResponse]
