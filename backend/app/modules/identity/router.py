@@ -224,3 +224,45 @@ def verify_driver_license(
         license_id=licenseId,
     )
     return _license_response(verified)
+
+
+@router.get(
+    "/drivers/{driverId}/eligibility",
+    operation_id="checkDriverEligibility",
+    tags=["drivers"],
+)
+def check_driver_eligibility(
+    driverId: UUID,
+    vehicleId: Annotated[UUID, Query()],
+    endAt: Annotated[str, Query()],
+    actor: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    from datetime import datetime
+
+    from app.modules.identity.schemas import DriverEligibilityResponse, ReasonResponse
+    from app.shared.problems import DomainError
+
+    try:
+        parsed_end_at = datetime.fromisoformat(endAt.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise DomainError(
+            400,
+            "VALIDATION_ERROR",
+            "1 field is invalid.",
+            errors=[{"field": "endAt", "message": "endAt must be a valid ISO 8601 date-time."}],
+        ) from exc
+
+    result = service.check_driver_eligibility(
+        session=session,
+        actor=actor,
+        driver_id=driverId,
+        vehicle_id=vehicleId,
+        end_at=parsed_end_at,
+    )
+    return DriverEligibilityResponse(
+        driverId=result.driver_id,
+        vehicleId=result.vehicle_id,
+        eligible=result.eligible,
+        reasons=[ReasonResponse(code=r.code, message=r.message) for r in result.reasons],
+    )

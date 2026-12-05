@@ -208,3 +208,73 @@ def verify_driver_license(
         session.flush()
 
     return _to_license_dto(license_model)
+
+
+def _resolve_vehicle_required_license_class(session: Session, vehicle_id: UUID) -> LicenseClass:
+    from app.modules.vehicle import api as vehicle_api
+
+    getter = getattr(vehicle_api, "get_required_license_class", None)
+    if callable(getter):
+        required = getter(session, vehicle_id)
+        if required is None:
+            raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+        return LicenseClass(required)
+
+    summary_getter = getattr(vehicle_api, "get_vehicle_summary", None)
+    if callable(summary_getter):
+        summary = summary_getter(session, vehicle_id)
+        if summary is None:
+            raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+        return LicenseClass(summary.required_license_class)
+
+    raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+
+
+def evaluate_eligibility_for_class(
+    session: Session,
+    driver_id: UUID,
+    vehicle_id: UUID,
+    required_license_class: LicenseClass | str,
+    end_at: datetime,
+):
+    from app.modules.identity.domain import evaluate_driver_eligibility
+
+    user = repository.get_user_by_id(session, driver_id)
+    if user is None:
+        raise DomainError(404, "NOT_FOUND", f"No driver with id {driver_id}.")
+
+    licenses = [_to_license_dto(item) for item in repository.list_driver_licenses(session, driver_id)]
+    required = (
+        required_license_class
+        if isinstance(required_license_class, LicenseClass)
+        else LicenseClass(required_license_class)
+    )
+    return evaluate_driver_eligibility(
+        driver_id=driver_id,
+        vehicle_id=vehicle_id,
+        required_class=required,
+        end_at=end_at,
+        licenses=licenses,
+    )
+
+
+def check_driver_eligibility(
+    session: Session,
+    actor: CurrentUser,
+    driver_id: UUID,
+    vehicle_id: UUID,
+    end_at: datetime,
+):
+    _authorize_driver_access(actor, driver_id)
+    user = repository.get_user_by_id(session, driver_id)
+    if user is None:
+        raise DomainError(404, "NOT_FOUND", f"No driver with id {driver_id}.")
+
+    required_class = _resolve_vehicle_required_license_class(session, vehicle_id)
+    return evaluate_eligibility_for_class(
+        session=session,
+        driver_id=driver_id,
+        vehicle_id=vehicle_id,
+        required_license_class=required_class,
+        end_at=end_at,
+    )
