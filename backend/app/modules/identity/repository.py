@@ -79,3 +79,15 @@ def add_driver_license(session: Session, license_model: DrivingLicenseModel) -> 
     session.add(license_model)
     session.flush()
     return license_model
+
+
+def get_driver_license(
+    session: Session,
+    driver_id: UUID,
+    license_id: UUID,
+) -> DrivingLicenseModel | None:
+    stmt = select(DrivingLicenseModel).where(
+        DrivingLicenseModel.id == license_id,
+        DrivingLicenseModel.driver_id == driver_id,
+    )
+    return session.scalar(stmt)

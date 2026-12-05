@@ -188,3 +188,23 @@ def add_driver_license(
     )
     created = repository.add_driver_license(session, license_model)
     return _to_license_dto(created)
+
+
+def verify_driver_license(
+    session: Session,
+    manager: CurrentUser,
+    driver_id: UUID,
+    license_id: UUID,
+    now: datetime | None = None,
+) -> LicenseDTO:
+    license_model = repository.get_driver_license(session, driver_id=driver_id, license_id=license_id)
+    if license_model is None:
+        raise DomainError(404, "NOT_FOUND", f"No licence with id {license_id} for driver {driver_id}.")
+
+    if not license_model.verified:
+        license_model.verified = True
+        license_model.verified_by = manager.id
+        license_model.verified_at = now or datetime.now(UTC)
+        session.flush()
+
+    return _to_license_dto(license_model)
