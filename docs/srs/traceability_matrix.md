@@ -8,11 +8,11 @@
 
 | Story ID | Priority | Target | SRS Req | OpenAPI Endpoint(s) | Test Case ID(s) | Issue / PR |
 |---|---|---|---|---|---|---|
-| **US-01** | Must | Sprint 3 | REQ-ID-01 | `POST /auth/login`, `GET /me` | TC-AUTH-01, TC-AUTH-02, TC-AUTH-03 | #153 (F1.1) |
-| **US-02** | Must | Sprint 3 | REQ-ID-02 | `GET /users`, `POST /users` | TC-AUTH-04 | #153 (F1.1) |
-| **US-03** | Must | Sprint 3 | REQ-ID-03 | `POST /drivers/{id}/licenses`, `GET /drivers/{id}/licenses`, `GET /drivers/{id}` | TC-LIC-01 – TC-LIC-12 | #154 (F1.2) |
-| **US-04** | Must | Sprint 3 | REQ-ID-04 | `POST /drivers/{id}/licenses/{licenseId}/verify` | TC-ELG-05 | #154 (F1.2) |
-| **US-05** | Must | Sprint 3 | REQ-ID-05 | `GET /drivers/{id}/eligibility` | TC-ELG-01 – TC-ELG-04 | #155 (F1.3) |
+| **US-01** | Must | Sprint 3 | REQ-ID-01 | `POST /auth/login`, `GET /me` | TC-AUTH-01, TC-AUTH-02, TC-AUTH-03 | #153 (F1.1), #311 (PR #317) |
+| **US-02** | Must | Sprint 3 | REQ-ID-02 | `GET /users`, `POST /users` | TC-AUTH-04 | #153 (F1.1), #312 (PR #318) |
+| **US-03** | Must | Sprint 3 | REQ-ID-03 | `POST /drivers/{id}/licenses`, `GET /drivers/{id}/licenses`, `GET /drivers/{id}` | TC-LIC-01 – TC-LIC-12 | #154 (F1.2), #313 (PR #319) |
+| **US-04** | Must | Sprint 3 | REQ-ID-04 | `POST /drivers/{id}/licenses/{licenseId}/verify` | TC-ELG-05 | #154 (F1.2), #314 (PR #320) |
+| **US-05** | Must | Sprint 3 | REQ-ID-05 | `GET /drivers/{id}/eligibility` | TC-ELG-01 – TC-ELG-04 | #155 (F1.3), #315 (PR #321) |
 | **US-06** | Could | Final | REQ-ID-06 | `PUT /drivers/{id}` | *Final* | #153 (F1.1) |
 | **US-07** | Must | Sprint 3 | REQ-VEH-01 | `POST /vehicles` | TC-VEH-01 – TC-VEH-08 | #156 (F2.1) |
 | **US-08** | Must | Sprint 3 | REQ-VEH-02 | `GET /vehicles`, `GET /vehicles/{id}` | TC-VEH-09 – TC-VEH-15 | #156 (F2.1) |
