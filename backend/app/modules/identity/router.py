@@ -2,14 +2,18 @@
 
 import math
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.modules.identity import service
-from app.modules.identity.domain import UserDTO
+from app.modules.identity.domain import DriverProfileDTO, LicenseDTO, UserDTO
 from app.modules.identity.schemas import (
+    DriverProfileResponse,
+    LicenseResponse,
     LoginRequest,
+    NewLicenseRequest,
     NewUserRequest,
     PageMeta,
     TokenResponse,
@@ -29,6 +33,30 @@ def _user_response(dto: UserDTO) -> UserResponse:
         fullName=dto.full_name,
         role=dto.role,
         department=dto.department,
+    )
+
+
+def _license_response(dto: LicenseDTO) -> LicenseResponse:
+    return LicenseResponse(
+        id=dto.id,
+        licenseClass=dto.license_class,
+        licenseNumber=dto.license_number,
+        issuedAt=dto.issued_at,
+        expiresAt=dto.expires_at,
+        verified=dto.verified,
+        verifiedBy=dto.verified_by,
+        verifiedAt=dto.verified_at,
+    )
+
+
+def _driver_profile_response(dto: DriverProfileDTO) -> DriverProfileResponse:
+    return DriverProfileResponse(
+        userId=dto.user_id,
+        fullName=dto.full_name,
+        phone=dto.phone,
+        employeeNo=dto.employee_no,
+        canDrive=dto.can_drive,
+        licenses=[_license_response(item) for item in dto.licenses],
     )
 
 
@@ -116,3 +144,61 @@ def create_user(
         department=body.department,
     )
     return _user_response(created)
+
+
+@router.get(
+    "/drivers/{driverId}",
+    operation_id="getDriverProfile",
+    response_model=DriverProfileResponse,
+    response_model_exclude_none=True,
+    tags=["drivers"],
+)
+def get_driver_profile(
+    driverId: UUID,
+    actor: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> DriverProfileResponse:
+    profile = service.get_driver_profile(session, actor=actor, driver_id=driverId)
+    return _driver_profile_response(profile)
+
+
+@router.get(
+    "/drivers/{driverId}/licenses",
+    operation_id="listDriverLicenses",
+    response_model=list[LicenseResponse],
+    response_model_exclude_none=True,
+    tags=["drivers"],
+)
+def list_driver_licenses(
+    driverId: UUID,
+    actor: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> list[LicenseResponse]:
+    licenses = service.list_driver_licenses(session, actor=actor, driver_id=driverId)
+    return [_license_response(item) for item in licenses]
+
+
+@router.post(
+    "/drivers/{driverId}/licenses",
+    operation_id="addDriverLicense",
+    status_code=status.HTTP_201_CREATED,
+    response_model=LicenseResponse,
+    response_model_exclude_none=True,
+    tags=["drivers"],
+)
+def add_driver_license(
+    driverId: UUID,
+    body: NewLicenseRequest,
+    actor: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> LicenseResponse:
+    created = service.add_driver_license(
+        session=session,
+        actor=actor,
+        driver_id=driverId,
+        license_class=body.license_class,
+        license_number=body.license_number,
+        issued_at=body.issued_at,
+        expires_at=body.expires_at,
+    )
+    return _license_response(created)
