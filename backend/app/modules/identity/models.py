@@ -1,9 +1,9 @@
 """ORM models of the identity module. Subclass app.shared.db.Base. Private to this module."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, String, Uuid
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.db import Base
@@ -35,3 +35,22 @@ class DriverProfileModel(Base):
     )
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     employee_no: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)
+
+
+class DrivingLicenseModel(Base):
+    __tablename__ = "driving_license"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    driver_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("driver_profile.user_id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    license_class: Mapped[str] = mapped_column(String(8), nullable=False)
+    license_number: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    issued_at: Mapped[date] = mapped_column(Date, nullable=False)
+    expires_at: Mapped[date] = mapped_column(Date, nullable=False)
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    verified_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("app_user.id"), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
