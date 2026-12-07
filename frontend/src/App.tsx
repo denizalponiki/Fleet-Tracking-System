@@ -3,6 +3,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { VehiclesPage } from './pages/VehiclesPage';
 
 /** Opt in to React Router v7 behaviour now (removes the upgrade warnings). */
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
@@ -19,7 +20,6 @@ const SCREENS: { path: string; title: string; story: string }[] = [
   { path: '/maintenance/calendar', title: 'Maintenance calendar', story: 'US-43' },
   { path: '/maintenance/records/new', title: 'Record service', story: 'US-43' },
   { path: '/dashboard', title: 'Fleet overview', story: 'US-45' },
-  { path: '/vehicles', title: 'Vehicles', story: 'US-39' },
   { path: '/users', title: 'Users & licences', story: 'a supporting screen' },
   { path: '/reports/cost', title: 'Cost report', story: 'US-45' },
   { path: '/reports/carbon', title: 'Carbon footprint', story: 'US-45' },
@@ -33,6 +33,7 @@ export function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={null} />
+          <Route path="/vehicles" element={<VehiclesPage />} />
           {SCREENS.map((s) => (
             <Route key={s.path} path={s.path} element={<PlaceholderPage title={s.title} story={s.story} />} />
           ))}
