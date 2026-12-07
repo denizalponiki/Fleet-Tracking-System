@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.identity.models import DriverProfileModel, UserModel
+from app.modules.identity.models import DriverProfileModel, DrivingLicenseModel, UserModel
 
 
 def get_user_by_email(session: Session, email: str) -> UserModel | None:
@@ -47,3 +47,35 @@ def add_user_with_profile(session: Session, user: UserModel) -> UserModel:
     session.add(DriverProfileModel(user_id=user.id))
     session.flush()
     return user
+
+
+def get_or_create_driver_profile(session: Session, driver_id: UUID) -> DriverProfileModel | None:
+    user = session.get(UserModel, driver_id)
+    if user is None:
+        return None
+    profile = session.get(DriverProfileModel, driver_id)
+    if profile is None:
+        profile = DriverProfileModel(user_id=driver_id)
+        session.add(profile)
+        session.flush()
+    return profile
+
+
+def list_driver_licenses(session: Session, driver_id: UUID) -> list[DrivingLicenseModel]:
+    stmt = (
+        select(DrivingLicenseModel)
+        .where(DrivingLicenseModel.driver_id == driver_id)
+        .order_by(DrivingLicenseModel.expires_at.desc(), DrivingLicenseModel.issued_at.desc())
+    )
+    return list(session.scalars(stmt).all())
+
+
+def get_license_by_number(session: Session, license_number: str) -> DrivingLicenseModel | None:
+    stmt = select(DrivingLicenseModel).where(func.upper(DrivingLicenseModel.license_number) == license_number.upper())
+    return session.scalar(stmt)
+
+
+def add_driver_license(session: Session, license_model: DrivingLicenseModel) -> DrivingLicenseModel:
+    session.add(license_model)
+    session.flush()
+    return license_model

@@ -1,11 +1,13 @@
 """Pydantic request/response models of the identity module (docs/openapi.yaml tags: auth, drivers)."""
 
 import re
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.modules.identity.domain import LicenseClass
 from app.shared.security import Role
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -86,3 +88,42 @@ class TokenResponse(BaseModel):
     )
     expires_in: int = Field(alias="expiresIn", serialization_alias="expiresIn")
     user: UserResponse
+
+
+class NewLicenseRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    license_class: LicenseClass = Field(alias="licenseClass")
+    license_number: str = Field(alias="licenseNumber", min_length=3, max_length=20)
+    issued_at: date = Field(alias="issuedAt")
+    expires_at: date = Field(alias="expiresAt")
+
+    @field_validator("license_number")
+    @classmethod
+    def validate_license_number(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3 or len(cleaned) > 20:
+            raise ValueError("licenseNumber must be between 3 and 20 characters.")
+        return cleaned
+
+
+class LicenseResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: UUID
+    license_class: LicenseClass = Field(alias="licenseClass", serialization_alias="licenseClass")
+    license_number: str = Field(alias="licenseNumber", serialization_alias="licenseNumber")
+    issued_at: date = Field(alias="issuedAt", serialization_alias="issuedAt")
+    expires_at: date = Field(alias="expiresAt", serialization_alias="expiresAt")
+    verified: bool
+
+
+class DriverProfileResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    user_id: UUID = Field(alias="userId", serialization_alias="userId")
+    full_name: str = Field(alias="fullName", serialization_alias="fullName")
+    phone: str | None = None
+    employee_no: str | None = Field(default=None, alias="employeeNo", serialization_alias="employeeNo")
+    can_drive: bool = Field(alias="canDrive", serialization_alias="canDrive")
+    licenses: list[LicenseResponse]

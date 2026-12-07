@@ -1,20 +1,28 @@
 """Use cases of the identity module. Runs inside the request's unit of work; never commits (ADR-002 rule 5)."""
 
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 
 from app.modules.identity import repository
 from app.modules.identity.domain import (
+    DriverProfileDTO,
+    LicenseClass,
+    LicenseDTO,
     UserDTO,
     duplicate_email_error,
+    duplicate_license_class_error,
+    duplicate_license_number_error,
     invalid_credentials_error,
     normalize_email,
+    normalize_license_number,
+    validate_license_dates,
 )
-from app.modules.identity.models import UserModel
+from app.modules.identity.models import DriverProfileModel, DrivingLicenseModel, UserModel
 from app.shared.config import get_settings
 from app.shared.problems import DomainError
-from app.shared.security import Role, hash_password, issue_token, verify_password
+from app.shared.security import CurrentUser, Role, hash_password, issue_token, verify_password
 
 
 def _to_user_dto(model: UserModel) -> UserDTO:
@@ -25,6 +33,26 @@ def _to_user_dto(model: UserModel) -> UserDTO:
         role=Role(model.role),
         department=model.department,
     )
+
+
+def _to_license_dto(model: DrivingLicenseModel) -> LicenseDTO:
+    return LicenseDTO(
+        id=model.id,
+        driver_id=model.driver_id,
+        license_class=LicenseClass(model.license_class),
+        license_number=model.license_number,
+        issued_at=model.issued_at,
+        expires_at=model.expires_at,
+        verified=model.verified,
+        verified_by=model.verified_by,
+        verified_at=model.verified_at,
+    )
+
+
+def _authorize_driver_access(actor: CurrentUser, driver_id: UUID) -> None:
+    if actor.role == Role.FLEET_MANAGER or actor.id == driver_id:
+        return
+    raise DomainError(403, "FORBIDDEN", "You are not allowed to access this driver's data.")
 
 
 def authenticate_user(session: Session, email: str, password: str) -> tuple[str, int, UserDTO]:
@@ -86,3 +114,77 @@ def list_users(
     role_value = role.value if role is not None else None
     models, total = repository.list_users(session, role=role_value, page=page, size=size)
     return [_to_user_dto(m) for m in models], total
+
+
+def _build_driver_profile_dto(
+    session: Session,
+    user: UserModel,
+    profile: DriverProfileModel,
+) -> DriverProfileDTO:
+    licenses = [_to_license_dto(item) for item in repository.list_driver_licenses(session, user.id)]
+    return DriverProfileDTO(
+        user_id=user.id,
+        full_name=user.full_name,
+        phone=profile.phone,
+        employee_no=profile.employee_no,
+        licenses=licenses,
+    )
+
+
+def get_driver_profile(session: Session, actor: CurrentUser, driver_id: UUID) -> DriverProfileDTO:
+    _authorize_driver_access(actor, driver_id)
+    user = repository.get_user_by_id(session, driver_id)
+    profile = repository.get_or_create_driver_profile(session, driver_id)
+    if user is None or profile is None:
+        raise DomainError(404, "NOT_FOUND", f"No driver with id {driver_id}.")
+    return _build_driver_profile_dto(session, user, profile)
+
+
+def list_driver_licenses(session: Session, actor: CurrentUser, driver_id: UUID) -> list[LicenseDTO]:
+    _authorize_driver_access(actor, driver_id)
+    profile = repository.get_or_create_driver_profile(session, driver_id)
+    if profile is None:
+        raise DomainError(404, "NOT_FOUND", f"No driver with id {driver_id}.")
+    return [_to_license_dto(item) for item in repository.list_driver_licenses(session, driver_id)]
+
+
+def add_driver_license(
+    session: Session,
+    actor: CurrentUser,
+    driver_id: UUID,
+    license_class: LicenseClass,
+    license_number: str,
+    issued_at: date,
+    expires_at: date,
+    now: datetime | None = None,
+) -> LicenseDTO:
+    _authorize_driver_access(actor, driver_id)
+    profile = repository.get_or_create_driver_profile(session, driver_id)
+    if profile is None:
+        raise DomainError(404, "NOT_FOUND", f"No driver with id {driver_id}.")
+
+    today = (now or datetime.now(UTC)).date()
+    validate_license_dates(issued_at=issued_at, expires_at=expires_at, today=today)
+
+    normalized_number = normalize_license_number(license_number)
+    if repository.get_license_by_number(session, normalized_number) is not None:
+        raise duplicate_license_number_error(normalized_number)
+
+    existing_licenses = repository.list_driver_licenses(session, driver_id)
+    for existing in existing_licenses:
+        if existing.license_class == license_class.value and existing.expires_at >= today:
+            raise duplicate_license_class_error(license_class, existing.expires_at)
+
+    license_model = DrivingLicenseModel(
+        id=uuid4(),
+        driver_id=driver_id,
+        license_class=license_class.value,
+        license_number=normalized_number,
+        issued_at=issued_at,
+        expires_at=expires_at,
+        verified=False,
+        verified_by=None,
+        verified_at=None,
+    )
+    created = repository.add_driver_license(session, license_model)
+    return _to_license_dto(created)
