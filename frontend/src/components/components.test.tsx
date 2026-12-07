@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Banner } from './Banner';
 import { Button } from './Button';
-import { Chip, statusTone } from './Chip';
+import { Chip } from './Chip';
+import { statusTone } from './status';
 import { Input } from './Input';
 
 describe('Chip', () => {

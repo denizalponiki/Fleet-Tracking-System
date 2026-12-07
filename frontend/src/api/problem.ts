@@ -14,3 +14,17 @@ export function problemMessage(problem: unknown, fallback = 'Something went wron
   }
   return { title: 'Request failed', detail: fallback };
 }
+
+/** Field-level validation errors of a 400 problem (`Problem.errors`), keyed by field name. */
+export function problemFieldErrors(problem: unknown): Record<string, string> {
+  const result: Record<string, string> = {};
+  const errors = (problem as Partial<Problem> | null)?.errors;
+  if (Array.isArray(errors)) {
+    for (const e of errors) {
+      if (e && typeof e.field === 'string' && typeof e.message === 'string' && !(e.field in result)) {
+        result[e.field] = e.message;
+      }
+    }
+  }
+  return result;
+}

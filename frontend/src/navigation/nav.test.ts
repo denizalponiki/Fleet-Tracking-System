@@ -20,4 +20,12 @@ describe('role-based navigation', () => {
   it('does not show report sub-items to staff', () => {
     expect(NAV_BY_ROLE.STAFF.some((item) => item.to.startsWith('/reports'))).toBe(false);
   });
+
+  it('gives every top-level item an icon and none to sub items', () => {
+    for (const items of Object.values(NAV_BY_ROLE)) {
+      for (const item of items) {
+        expect(Boolean(item.icon)).toBe(!item.sub);
+      }
+    }
+  });
 });

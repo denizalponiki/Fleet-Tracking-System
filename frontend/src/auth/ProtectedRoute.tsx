@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { canAccess, homePath } from '../navigation/nav';
-import { useAuth } from './AuthContext';
+import { useAuth } from './useAuth';
 
 /** Sends signed-out users to /login and keeps users on the pages of their own role. */
 export function ProtectedRoute() {
