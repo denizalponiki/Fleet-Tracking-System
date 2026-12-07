@@ -1,3 +1,4 @@
+
 """Entities, value objects and business rules of the identity module."""
 
 from dataclasses import dataclass, field
@@ -133,7 +134,7 @@ def evaluate_driver_eligibility(
     end_at: datetime,
     licenses: list[LicenseDTO],
 ) -> DriverEligibilityDTO:
-    trip_end_date = end_at.date()
+    trip_end_date = (end_at.astimezone(UTC) if end_at.tzinfo is not None else end_at).date()
     verified_licenses = [lic for lic in licenses if lic.verified]
 
     if not verified_licenses:

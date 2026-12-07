@@ -225,3 +225,52 @@ def test_us05_other_staff_cannot_check_eligibility_returns_403(
     )
     assert res.status_code == 403
     assert res.json()["code"] == "FORBIDDEN"
+
+
+def test_us05_end_at_timezone_offset_is_evaluated_in_utc(
+    identity_client: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    driver = _create_driver(db_session, "tz.driver@campus.edu.tr")
+    vehicle_id = uuid4()
+    db_session.add(
+        DrivingLicenseModel(
+            id=uuid4(),
+            driver_id=driver.id,
+            license_class="B",
+            license_number="TR-TZ-05",
+            issued_at=date(2025, 1, 1),
+            expires_at=date(2026, 6, 10),
+            verified=True,
+            verified_by=uuid4(),
+            verified_at=datetime.now(UTC),
+        )
+    )
+    db_session.commit()
+
+    monkeypatch.setattr(
+        vehicle_api,
+        "get_required_license_class",
+        lambda _s, vid: "B" if vid == vehicle_id else None,
+        raising=False,
+    )
+
+    # 2026-06-11T01:00:00+03:00 == 2026-06-10T22:00:00Z -> UTC'de 10 Haziran, gecerli olmali
+    res_ok = identity_client.get(
+        f"/api/v1/drivers/{driver.id}/eligibility",
+        params={"vehicleId": str(vehicle_id), "endAt": "2026-06-11T01:00:00+03:00"},
+        headers=_headers(driver.id, Role.STAFF),
+    )
+    assert res_ok.status_code == 200
+    assert res_ok.json()["eligible"] is True
+
+    # 2026-06-10T23:00:00-05:00 == 2026-06-11T04:00:00Z -> UTC'de 11 Haziran, suresi dolmus olmali
+    res_exp = identity_client.get(
+        f"/api/v1/drivers/{driver.id}/eligibility",
+        params={"vehicleId": str(vehicle_id), "endAt": "2026-06-10T23:00:00-05:00"},
+        headers=_headers(driver.id, Role.STAFF),
+    )
+    assert res_exp.status_code == 200
+    assert res_exp.json()["eligible"] is False
+    assert res_exp.json()["reasons"][0]["code"] == "LICENSE_EXPIRED"
