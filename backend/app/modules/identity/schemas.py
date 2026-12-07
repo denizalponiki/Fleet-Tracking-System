@@ -1,7 +1,7 @@
 """Pydantic request/response models of the identity module (docs/openapi.yaml tags: auth, drivers)."""
 
 import re
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -116,8 +116,6 @@ class LicenseResponse(BaseModel):
     issued_at: date = Field(alias="issuedAt", serialization_alias="issuedAt")
     expires_at: date = Field(alias="expiresAt", serialization_alias="expiresAt")
     verified: bool
-    verified_by: UUID | None = Field(default=None, alias="verifiedBy", serialization_alias="verifiedBy")
-    verified_at: datetime | None = Field(default=None, alias="verifiedAt", serialization_alias="verifiedAt")
 
 
 class DriverProfileResponse(BaseModel):
