@@ -157,3 +157,18 @@ def test_us02_invalid_user_payload_returns_400(identity_client: TestClient):
     )
     assert res.status_code == 400
     assert res.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_us02_whitespace_only_full_name_returns_400(identity_client: TestClient):
+    res = identity_client.post(
+        "/api/v1/users",
+        headers={"Authorization": f"Bearer {issue_token(uuid4(), Role.FLEET_MANAGER)}"},
+        json={
+            "email": "blank.name@campus.edu.tr",
+            "fullName": "   ",
+            "role": "STAFF",
+            "password": "password123",
+        },
+    )
+    assert res.status_code == 400
+    assert res.json()["code"] == "VALIDATION_ERROR"

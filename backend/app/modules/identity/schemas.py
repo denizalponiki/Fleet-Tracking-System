@@ -42,6 +42,14 @@ class NewUserRequest(BaseModel):
     def validate_email(cls, value: str) -> str:
         return _validate_email_str(value)
 
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("fullName must be at least 2 non-whitespace characters.")
+        return cleaned
+
 
 class UserResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
