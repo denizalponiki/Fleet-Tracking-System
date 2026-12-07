@@ -10,10 +10,16 @@ export type Problem = Schemas['Problem'];
 export const API_BASE_URL = '/api/v1';
 
 let accessToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
 
 /** The JWT is kept in memory only (ADR-005); a page reload signs the user out. */
 export function setAccessToken(token: string | null): void {
   accessToken = token;
+}
+
+/** Called when a signed-in request gets 401 (expired or revoked token), so the app can sign the user out. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
 }
 
 const authMiddleware: Middleware = {
@@ -23,9 +29,15 @@ const authMiddleware: Middleware = {
     }
     return request;
   },
+  onResponse({ request, response }) {
+    // A 401 on /auth/login means wrong credentials; on any other call it means the session is no longer valid.
+    if (response.status === 401 && accessToken && !request.url.endsWith('/auth/login')) {
+      onUnauthorized?.();
+    }
+    return response;
+  },
 };
 
-// Absolute URL on the current origin (fetch's Request needs one outside the browser, e.g. in tests).
 export const api = createClient<paths>({
   baseUrl: `${globalThis.location?.origin ?? ''}${API_BASE_URL}`,
   // Look up fetch on every call so tests can replace it.

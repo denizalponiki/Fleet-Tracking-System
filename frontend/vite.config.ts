@@ -12,6 +12,12 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    define: {
+      // Role picker on the login page: only on the dev server, and by default only when talking to the Prism mock.
+      'import.meta.env.VITE_MOCK_ROLE_PICKER': JSON.stringify(
+        mode === 'development' ? (env.VITE_MOCK_ROLE_PICKER ?? String(stripPrefix)) : 'false',
+      ),
+    },
     server: {
       port: 5173,
       proxy: {
@@ -31,7 +37,9 @@ export default defineConfig(({ mode }) => {
         provider: 'v8',
         reporter: ['text', 'html', 'lcov'],
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/api/schema.d.ts', 'src/main.tsx', 'src/**/*.test.{ts,tsx}', 'src/test/**'],
+        exclude: ['src/api/schema.d.ts', 'src/main.tsx', 'src/vite-env.d.ts', 'src/**/*.test.{ts,tsx}', 'src/test/**'],
+        // Sprint 3 requires at least 50 % unit-test coverage (US-49); CI fails below it.
+        thresholds: { lines: 50, statements: 50, functions: 50, branches: 50 },
       },
     },
   };

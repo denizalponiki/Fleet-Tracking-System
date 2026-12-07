@@ -20,7 +20,7 @@ npm run mock
 npm run dev
 ```
 
-Open http://localhost:5173. Prism answers with the examples in `docs/openapi.yaml`; any email and a password of at least 8 characters sign you in as the example user (role `STAFF`).
+Open http://localhost:5173. Prism answers with the examples in `docs/openapi.yaml`, so any email and a password of at least 8 characters sign you in. Because Prism always returns the same example user, the login page shows a **"Role (Prism mock only)"** picker on the dev server so the screens of all three roles can be tried. It is off when the dev server talks to the backend and is never shown in a production build.
 
 Against the **backend** (`uvicorn` on port 8000, see `backend/README.md`): copy `.env.example` to `.env.local` and set
 
@@ -36,6 +36,7 @@ API_PROXY_STRIP_PREFIX=false
 | `npm run dev` | Dev server; `/api/v1` is forwarded to Prism or the backend (`vite.config.ts`) |
 | `npm run gen:api` | Regenerates `src/api/schema.d.ts` from `docs/openapi.yaml` (CI fails if it is out of date) |
 | `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint (TypeScript and React hooks rules) |
 | `npm test` / `npm run coverage` | Vitest + React Testing Library, coverage in `coverage/` |
 | `npm run build` | Production build in `dist/` |
 
