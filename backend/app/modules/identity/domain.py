@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from app.shared.problems import DomainError
 from app.shared.security import Role
@@ -134,7 +135,7 @@ def evaluate_driver_eligibility(
     end_at: datetime,
     licenses: list[LicenseDTO],
 ) -> DriverEligibilityDTO:
-    trip_end_date = (end_at.astimezone(UTC) if end_at.tzinfo is not None else end_at).date()
+    trip_end_date = (end_at.astimezone(ZoneInfo("Europe/Istanbul")) if end_at.tzinfo is not None else end_at).date()
     verified_licenses = [lic for lic in licenses if lic.verified]
 
     if not verified_licenses:

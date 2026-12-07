@@ -227,7 +227,8 @@ def test_us05_other_staff_cannot_check_eligibility_returns_403(
     assert res.json()["code"] == "FORBIDDEN"
 
 
-def test_us05_end_at_timezone_offset_is_evaluated_in_utc(
+
+def test_us05_end_at_timezone_offset_is_evaluated_in_istanbul(
     identity_client: TestClient,
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,
@@ -256,19 +257,19 @@ def test_us05_end_at_timezone_offset_is_evaluated_in_utc(
         raising=False,
     )
 
-    # 2026-06-11T01:00:00+03:00 == 2026-06-10T22:00:00Z -> UTC'de 10 Haziran, gecerli olmali
+    # 2026-06-10T20:59:59Z == 2026-06-10T23:59:59+03:00 -> Istanbul'da 10 Haziran, gecerli olmali
     res_ok = identity_client.get(
         f"/api/v1/drivers/{driver.id}/eligibility",
-        params={"vehicleId": str(vehicle_id), "endAt": "2026-06-11T01:00:00+03:00"},
+        params={"vehicleId": str(vehicle_id), "endAt": "2026-06-10T20:59:59Z"},
         headers=_headers(driver.id, Role.STAFF),
     )
     assert res_ok.status_code == 200
     assert res_ok.json()["eligible"] is True
 
-    # 2026-06-10T23:00:00-05:00 == 2026-06-11T04:00:00Z -> UTC'de 11 Haziran, suresi dolmus olmali
+    # 2026-06-10T21:00:00Z == 2026-06-11T00:00:00+03:00 -> Istanbul'da 11 Haziran, suresi dolmus olmali
     res_exp = identity_client.get(
         f"/api/v1/drivers/{driver.id}/eligibility",
-        params={"vehicleId": str(vehicle_id), "endAt": "2026-06-10T23:00:00-05:00"},
+        params={"vehicleId": str(vehicle_id), "endAt": "2026-06-10T21:00:00Z"},
         headers=_headers(driver.id, Role.STAFF),
     )
     assert res_exp.status_code == 200
