@@ -44,8 +44,6 @@ def _license_response(dto: LicenseDTO) -> LicenseResponse:
         issuedAt=dto.issued_at,
         expiresAt=dto.expires_at,
         verified=dto.verified,
-        verifiedBy=dto.verified_by,
-        verifiedAt=dto.verified_at,
     )
 
 

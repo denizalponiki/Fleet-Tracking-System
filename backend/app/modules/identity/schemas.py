@@ -1,7 +1,7 @@
 """Pydantic request/response models of the identity module (docs/openapi.yaml tags: auth, drivers)."""
 
 import re
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -43,6 +43,14 @@ class NewUserRequest(BaseModel):
     @classmethod
     def validate_email(cls, value: str) -> str:
         return _validate_email_str(value)
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("fullName must be at least 2 non-whitespace characters.")
+        return cleaned
 
 
 class UserResponse(BaseModel):
@@ -108,8 +116,6 @@ class LicenseResponse(BaseModel):
     issued_at: date = Field(alias="issuedAt", serialization_alias="issuedAt")
     expires_at: date = Field(alias="expiresAt", serialization_alias="expiresAt")
     verified: bool
-    verified_by: UUID | None = Field(default=None, alias="verifiedBy", serialization_alias="verifiedBy")
-    verified_at: datetime | None = Field(default=None, alias="verifiedAt", serialization_alias="verifiedAt")
 
 
 class DriverProfileResponse(BaseModel):
