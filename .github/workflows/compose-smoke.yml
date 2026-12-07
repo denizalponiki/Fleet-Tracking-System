@@ -50,3 +50,47 @@ jobs:
       - name: Remove ephemeral CI services and volume
         if: always()
         run: docker compose down --volumes --remove-orphans
+
+  frontend-integration:
+    name: Frontend proxy integration (PR 310 fixture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_DB: fleet_ci
+      POSTGRES_USER: fleet_ci
+      POSTGRES_PASSWORD: ephemeral-ci-password
+      DATABASE_URL: postgresql+psycopg://fleet_ci:ephemeral-ci-password@db:5432/fleet_ci
+      JWT_SECRET: ephemeral-ci-secret-not-used-outside-this-job
+    steps:
+      - uses: actions/checkout@v4
+      # Temporary immutable fixture until #310 is merged. Never copies it into git history.
+      - uses: actions/checkout@v4
+        with:
+          ref: 2b8843077295cf517db92159f2dbb72503832bce
+          path: frontend-fixture
+          persist-credentials: false
+      - name: Use frontend source when not yet integrated
+        run: |
+          if [ ! -d frontend ]; then
+            cp -R frontend-fixture/frontend frontend
+          fi
+      - name: Build and start three services
+        run: docker compose -f docker-compose.yml -f compose.frontend.yml up --build --detach --wait --wait-timeout 120
+      - name: Verify SPA routing and real backend proxy
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+          for path in ("/", "/login", "/reservations"):
+              with urllib.request.urlopen("http://127.0.0.1:8080" + path, timeout=10) as response:
+                  assert response.status == 200
+                  assert '<div id="root">' in response.read().decode()
+          with urllib.request.urlopen("http://127.0.0.1:8080/api/v1/health", timeout=10) as response:
+              assert json.load(response) == {"status": "ok", "database": True}
+          PY
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f compose.frontend.yml logs --no-color
+      - name: Remove ephemeral CI services and volume
+        if: always()
+        run: docker compose -f docker-compose.yml -f compose.frontend.yml down --volumes --remove-orphans

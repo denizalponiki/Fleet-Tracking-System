@@ -46,7 +46,28 @@ Use `docker compose ps` and `docker compose logs backend db` to inspect startup.
 A missing JWT_SECRET or DATABASE_URL fails configuration early.
 A 503 health response indicates that the backend cannot query the database.
 
-## Validation still required
+## Frontend integration preview
+
+The optional compose.frontend.yml overlay adds the frontend production build and
+Nginx reverse proxy. It requires the frontend source from #310 to be present.
+After that PR is integrated, run:
+
+```bash
+docker compose -f docker-compose.yml -f compose.frontend.yml up --build -d --wait
+```
+
+Open http://localhost:8080/login. Nginx preserves /api/v1 when forwarding to
+backend:8000 and serves index.html for browser routes. This checks delivery of the
+login page; successful sign-in still requires application tables and demo accounts.
+
+Until #310 is merged, CI checks out its immutable commit
+2b8843077295cf517db92159f2dbb72503832bce as a temporary build fixture. It uses
+frontend source already present on the working branch in preference to that fixture.
+No frontend application code is copied into this PR's commit history. Remove the
+fixture checkout when #310 is integrated. The default Compose command remains
+backend/database only until the frontend dependency is merged and enabled by default.
+
+## Validation scope
 
 Build the image, start the services, verify the health response, restart the
 services and confirm data persistence on a Docker-enabled machine. Then validate
