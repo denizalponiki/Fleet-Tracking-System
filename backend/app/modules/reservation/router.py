@@ -1,9 +1,68 @@
-"""HTTP routes of the reservation module (OpenAPI tags: reservations, locations).
+"""HTTP routes of the reservation module (OpenAPI tags: reservations, locations)."""
 
-Add one route per operation in docs/openapi.yaml with the same operationId, and guard it with
-Depends(current_user) or Depends(require_role(...)) from app.shared.security.
-"""
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Body, Depends
+from sqlalchemy.orm import Session
+
+from app.modules.reservation.schemas import (
+    CancelRequest,
+    LocationResponse,
+    ReservationResponse,
+    UserSummaryResponse,
+    VehicleSummaryResponse,
+)
+from app.modules.reservation.service import CancelledReservation, cancel_reservation
+from app.shared.db import get_session
+from app.shared.security import CurrentUser, current_user
 
 router = APIRouter(tags=["reservations", "locations"])
+
+
+def _to_response(cancelled: CancelledReservation) -> ReservationResponse:
+    reservation = cancelled.reservation
+    return ReservationResponse(
+        id=reservation.id,
+        vehicle=VehicleSummaryResponse(
+            id=cancelled.vehicle.id,
+            plate=cancelled.vehicle.plate,
+            type=cancelled.vehicle.type,
+            seatCount=cancelled.vehicle.seat_count,
+            odometerKm=cancelled.vehicle.odometer_km,
+            status=cancelled.vehicle.status,
+        ),
+        requester=UserSummaryResponse(id=reservation.requester_id, fullName=cancelled.requester_name),
+        destination=LocationResponse(
+            id=reservation.destination_id,
+            name=cancelled.destination_name,
+            city=cancelled.destination_city,
+            distanceKmFromBase=cancelled.distance_km_from_base,
+        ),
+        purpose=reservation.purpose,
+        startAt=reservation.start_at,
+        endAt=reservation.end_at,
+        estimatedKm=reservation.estimated_km,
+        seatsNeeded=reservation.seats_needed,
+        seatsAvailable=max(cancelled.vehicle.seat_count - reservation.seats_needed, 0),
+        allowRideSharing=reservation.allow_ride_sharing,
+        status=reservation.status,
+        passengers=[],
+        createdAt=reservation.created_at,
+    )
+
+
+@router.post(
+    "/reservations/{reservationId}/cancel",
+    operation_id="cancelReservation",
+    response_model=ReservationResponse,
+)
+def post_cancel(
+    reservationId: UUID,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    body: Annotated[CancelRequest | None, Body()] = None,
+) -> ReservationResponse:
+    del body
+    cancelled = cancel_reservation(session, reservation_id=reservationId, user_id=user.id, role=user.role)
+    return _to_response(cancelled)
