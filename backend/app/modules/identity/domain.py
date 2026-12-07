@@ -1,9 +1,11 @@
+
 """Entities, value objects and business rules of the identity module."""
 
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from app.shared.problems import DomainError
 from app.shared.security import Role
@@ -96,3 +98,93 @@ def validate_license_dates(issued_at: date, expires_at: date, today: date | None
     if errors:
         detail = f"{len(errors)} field{'s are' if len(errors) != 1 else ' is'} invalid."
         raise DomainError(400, "VALIDATION_ERROR", detail, errors=errors)
+
+
+LICENSE_COVERAGE: dict[LicenseClass, set[LicenseClass]] = {
+    LicenseClass.B: {LicenseClass.B},
+    LicenseClass.BE: {LicenseClass.B, LicenseClass.BE},
+    LicenseClass.C1: {LicenseClass.B, LicenseClass.C1},
+    LicenseClass.C: {LicenseClass.B, LicenseClass.C1, LicenseClass.C},
+    LicenseClass.D1: {LicenseClass.B, LicenseClass.D1},
+    LicenseClass.D: {LicenseClass.B, LicenseClass.D1, LicenseClass.D},
+}
+
+
+@dataclass(frozen=True)
+class EligibilityReasonDTO:
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
+class DriverEligibilityDTO:
+    driver_id: UUID
+    vehicle_id: UUID
+    eligible: bool
+    reasons: list[EligibilityReasonDTO] = field(default_factory=list)
+
+
+def license_covers_class(held: LicenseClass, required: LicenseClass) -> bool:
+    return required in LICENSE_COVERAGE.get(held, {held})
+
+
+def evaluate_driver_eligibility(
+    driver_id: UUID,
+    vehicle_id: UUID,
+    required_class: LicenseClass,
+    end_at: datetime,
+    licenses: list[LicenseDTO],
+) -> DriverEligibilityDTO:
+    trip_end_date = (end_at.astimezone(ZoneInfo("Europe/Istanbul")) if end_at.tzinfo is not None else end_at).date()
+    verified_licenses = [lic for lic in licenses if lic.verified]
+
+    if not verified_licenses:
+        return DriverEligibilityDTO(
+            driver_id=driver_id,
+            vehicle_id=vehicle_id,
+            eligible=False,
+            reasons=[
+                EligibilityReasonDTO(
+                    code="LICENSE_CLASS_MISMATCH",
+                    message=f"No verified class {required_class.value} licence is on file for this driver.",
+                )
+            ],
+        )
+
+    matching_class = [lic for lic in verified_licenses if license_covers_class(lic.license_class, required_class)]
+    if not matching_class:
+        return DriverEligibilityDTO(
+            driver_id=driver_id,
+            vehicle_id=vehicle_id,
+            eligible=False,
+            reasons=[
+                EligibilityReasonDTO(
+                    code="LICENSE_CLASS_MISMATCH",
+                    message=f"The vehicle requires a verified class {required_class.value} licence.",
+                )
+            ],
+        )
+
+    if any(lic.expires_at >= trip_end_date for lic in matching_class):
+        return DriverEligibilityDTO(
+            driver_id=driver_id,
+            vehicle_id=vehicle_id,
+            eligible=True,
+            reasons=[],
+        )
+
+    latest = max(matching_class, key=lambda lic: lic.expires_at)
+    return DriverEligibilityDTO(
+        driver_id=driver_id,
+        vehicle_id=vehicle_id,
+        eligible=False,
+        reasons=[
+            EligibilityReasonDTO(
+                code="LICENSE_EXPIRED",
+                message=(
+                    f"The class {latest.license_class.value} licence expires on "
+                    f"{latest.expires_at.isoformat()}; the trip ends on {trip_end_date.isoformat()}."
+                ),
+            )
+        ],
+    )
