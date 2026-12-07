@@ -112,8 +112,8 @@ Present: …  · Absent: …
 | Member | Done since last stand-up | Next | Blocker |
 |---|---|---|---|
 | Ahmet Can Vurmaz | | | |
-| Mehmet Umut Oğuzcan | Plan, milestone, stand-ups and the final report kept the four-day sprint traceable; `TripCompletedEvent` contract agreed with the Architect in one review round; the Figma review on #292 led to four fixes the same day | The sprint started two weeks late (IMP-06); several PRs depended on one code owner and waited; stand-up answers came in late | Stand-up every second day with the burndown updated each time; start the `handover` code early against fakes of `reservation`, `vehicle` and `maintenance`; follow review requests the same day |
-| Ali Eren Kurt | All four deliverables on time and the `sprint-2` tag set; C4, UML, ER and ADRs complete; API contract frozen as v1.0; review pairs kept the documents consistent | Two weeks without work, everything squeezed into the last four days; PRs piled up at the end, conflicts, approvals queued on him | Start on day one with small, frequent PRs; review within 24 hours, Ahmet Tarık second reviewer on backend PRs; critical-path stories first, start with a temporary stub when a dependency is not ready |
+| Mehmet Umut Oğuzcan | | | |
+| Ali Eren Kurt | | | |
 | Abdullah Tecimen | | | |
 | Deniz Alp Oniki | | | |
 | Ahmet Tarık Orhan | | | |
