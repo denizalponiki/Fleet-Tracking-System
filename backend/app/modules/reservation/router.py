@@ -1,9 +1,103 @@
-"""HTTP routes of the reservation module (OpenAPI tags: reservations, locations).
+"""HTTP routes of the reservation module (OpenAPI tags: reservations, locations)."""
 
-Add one route per operation in docs/openapi.yaml with the same operationId, and guard it with
-Depends(current_user) or Depends(require_role(...)) from app.shared.security.
-"""
+import math
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.modules.reservation.schemas import (
+    LocationResponse,
+    PageMetaResponse,
+    PassengerResponse,
+    ReservationPageResponse,
+    ReservationResponse,
+    UserSummaryResponse,
+    VehicleSummaryResponse,
+)
+from app.modules.reservation.service import ReservationView, list_reservations, open_reservation
+from app.shared.db import get_session
+from app.shared.security import CurrentUser, current_user
 
 router = APIRouter(tags=["reservations", "locations"])
+
+
+def _to_response(view: ReservationView) -> ReservationResponse:
+    reservation = view.reservation
+    taken = reservation.seats_needed + len(view.passengers)
+    return ReservationResponse(
+        id=reservation.id,
+        vehicle=VehicleSummaryResponse(
+            id=view.vehicle.id,
+            plate=view.vehicle.plate,
+            type=view.vehicle.type,
+            seatCount=view.vehicle.seat_count,
+            odometerKm=view.vehicle.odometer_km,
+            status=view.vehicle.status,
+        ),
+        requester=UserSummaryResponse(id=reservation.requester_id, fullName=view.requester_name),
+        destination=LocationResponse(
+            id=reservation.destination_id,
+            name=view.destination_name,
+            city=view.destination_city,
+            distanceKmFromBase=view.distance_km_from_base,
+        ),
+        purpose=reservation.purpose,
+        startAt=reservation.start_at,
+        endAt=reservation.end_at,
+        estimatedKm=reservation.estimated_km,
+        seatsNeeded=reservation.seats_needed,
+        seatsAvailable=max(view.vehicle.seat_count - taken, 0),
+        allowRideSharing=reservation.allow_ride_sharing,
+        status=reservation.status,
+        passengers=[
+            PassengerResponse(userId=item.user_id, fullName=item.full_name, joinedAt=item.joined_at)
+            for item in view.passengers
+        ],
+        createdAt=reservation.created_at,
+    )
+
+
+@router.get("/reservations", operation_id="listReservations", response_model=ReservationPageResponse)
+def get_reservations(
+    user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    status: str | None = None,
+    vehicleId: UUID | None = None,
+    start_from: Annotated[datetime | None, Query(alias="from")] = None,
+    end_to: Annotated[datetime | None, Query(alias="to")] = None,
+    page: Annotated[int, Query(ge=0)] = 0,
+    size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> ReservationPageResponse:
+    rows, total = list_reservations(
+        session,
+        user_id=user.id,
+        role=user.role,
+        status=status,
+        vehicle_id=vehicleId,
+        start_from=start_from,
+        end_to=end_to,
+        page=page,
+        size=size,
+    )
+    pages = math.ceil(total / size) if total else 0
+    return ReservationPageResponse(
+        content=[_to_response(row) for row in rows],
+        page=PageMetaResponse(page=page, size=size, totalElements=total, totalPages=pages),
+    )
+
+
+@router.get(
+    "/reservations/{reservationId}",
+    operation_id="getReservation",
+    response_model=ReservationResponse,
+)
+def get_reservation_by_id(
+    reservationId: UUID,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> ReservationResponse:
+    view = open_reservation(session, reservation_id=reservationId, user_id=user.id, role=user.role)
+    return _to_response(view)
