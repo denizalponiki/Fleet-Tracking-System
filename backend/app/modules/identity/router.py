@@ -200,3 +200,25 @@ def add_driver_license(
         expires_at=body.expires_at,
     )
     return _license_response(created)
+
+
+@router.post(
+    "/drivers/{driverId}/licenses/{licenseId}/verify",
+    operation_id="verifyDriverLicense",
+    response_model=LicenseResponse,
+    response_model_exclude_none=True,
+    tags=["drivers"],
+)
+def verify_driver_license(
+    driverId: UUID,
+    licenseId: UUID,
+    manager: Annotated[CurrentUser, Depends(require_role(Role.FLEET_MANAGER))],
+    session: Annotated[Session, Depends(get_session)],
+) -> LicenseResponse:
+    verified = service.verify_driver_license(
+        session=session,
+        manager=manager,
+        driver_id=driverId,
+        license_id=licenseId,
+    )
+    return _license_response(verified)
