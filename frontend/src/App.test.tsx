@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from './App';
+import { api } from './api/client';
 import { AuthProvider } from './auth/AuthContext';
 
 function jsonResponse(body: unknown, status = 200) {
@@ -36,7 +37,7 @@ describe('App', () => {
   });
 
   it('shows the role menu after sign-in and sends the token on later calls', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
+    const fetchMock = vi.fn().mockImplementation(async () =>
       jsonResponse({
         accessToken: 'token-1',
         tokenType: 'Bearer',
@@ -54,8 +55,20 @@ describe('App', () => {
     expect(nav).not.toHaveTextContent('New trip request');
     expect(screen.getByText('MAINTENANCE_OFFICER')).toBeInTheDocument();
 
-    const request = fetchMock.mock.calls[0]![0] as Request;
-    expect(request.url).toMatch(/\/api\/v1\/auth\/login$/);
+    const login = fetchMock.mock.calls[0]![0] as Request;
+    expect(login.url).toMatch(/\/api\/v1\/auth\/login$/);
+    expect(login.headers.get('Authorization')).toBeNull();
+
+    await api.GET('/me');
+    const me = fetchMock.mock.calls[1]![0] as Request;
+    expect(me.url).toMatch(/\/api\/v1\/me$/);
+    expect(me.headers.get('Authorization')).toBe('Bearer token-1');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+    await screen.findByRole('button', { name: 'Sign in' });
+    await api.GET('/me');
+    const afterSignOut = fetchMock.mock.calls[2]![0] as Request;
+    expect(afterSignOut.headers.get('Authorization')).toBeNull();
   });
 
   it('shows the API message when sign-in fails', async () => {
