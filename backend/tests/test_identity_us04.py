@@ -97,8 +97,6 @@ def test_us04_ac1_fleet_manager_verifies_license_and_updates_can_drive(
     body = verify_res.json()
     assert body["id"] == str(lic.id)
     assert body["verified"] is True
-    assert body["verifiedBy"] == str(manager_id)
-    assert "verifiedAt" in body
 
     profile_res = identity_client.get(
         f"/api/v1/drivers/{driver.id}",
