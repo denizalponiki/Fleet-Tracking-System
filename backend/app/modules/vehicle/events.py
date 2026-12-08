@@ -1,5 +1,6 @@
 """Domain events published by the vehicle module and handlers it subscribes on app.shared.events.bus."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -12,3 +13,10 @@ class VehicleAddedEvent(DomainEvent):
 
     vehicle_id: UUID
     odometer_km: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class VehiclesReadEvent(DomainEvent):
+    """US-08: vehicles were read. `maintenance` returns a MaintenanceSummary for each vehicle id."""
+
+    odometer_km_by_vehicle: Mapping[UUID, int]

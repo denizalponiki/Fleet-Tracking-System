@@ -7,16 +7,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from app.main import create_app
 from app.modules.maintenance.models import MaintenancePlanModel, MaintenanceRuleModel
 from app.modules.vehicle import api as vehicle_api
 from app.modules.vehicle import repository
 from app.modules.vehicle.models import VehicleModel
-from app.shared.db import Base, get_session
 from app.shared.security import Role, issue_token
 
 URL = "/api/v1/vehicles"
@@ -33,47 +30,6 @@ BODY = {
     "odometerKm": 21000,
     "modelYear": 2023,
 }
-
-
-@pytest.fixture
-def session():
-    engine = create_engine(
-        "sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
-    Base.metadata.create_all(engine)
-    with sessionmaker(bind=engine, expire_on_commit=False)() as session:
-        session.add_all(
-            [
-                MaintenanceRuleModel(
-                    code="OIL_CHANGE",
-                    name="Oil",
-                    interval_km=10000,
-                    interval_months=12,
-                    warn_km=1000,
-                    warn_days=30,
-                ),
-                MaintenanceRuleModel(code="INSPECTION", name="Inspection", interval_months=24, warn_days=30),
-                MaintenanceRuleModel(code="OLD_RULE", name="Switched off", interval_km=1, active=False),
-            ]
-        )
-        session.commit()
-        yield session
-    engine.dispose()
-
-
-@pytest.fixture
-def api(session: Session):
-    def _session():
-        try:
-            yield session
-            session.commit()
-        except Exception:
-            session.rollback()
-            raise
-
-    app = create_app()
-    app.dependency_overrides[get_session] = _session
-    return TestClient(app)
 
 
 def _auth(role: Role = Role.FLEET_MANAGER) -> dict[str, str]:

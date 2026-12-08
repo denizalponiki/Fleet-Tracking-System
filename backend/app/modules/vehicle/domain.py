@@ -71,5 +71,9 @@ class MaintenanceSummary:
     remaining_days: int | None = None
 
 
+def vehicle_not_found_error(vehicle_id: UUID) -> DomainError:
+    return DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+
+
 def duplicate_plate_error(plate: str) -> DomainError:
     return DomainError(409, "DUPLICATE_PLATE", f"A vehicle with plate {plate} is already in the fleet.")

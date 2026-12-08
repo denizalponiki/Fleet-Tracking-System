@@ -62,3 +62,19 @@ class VehicleResponse(BaseModel):
     modelYear: int | None = None
     status: VehicleStatus
     maintenance: MaintenanceSummaryResponse
+
+
+class PageMeta(BaseModel):
+    """openapi.yaml · components.schemas.PageMeta"""
+
+    page: int
+    size: int
+    totalElements: int
+    totalPages: int
+
+
+class VehiclePageResponse(BaseModel):
+    """openapi.yaml · components.schemas.VehiclePage"""
+
+    content: list[VehicleResponse]
+    page: PageMeta
