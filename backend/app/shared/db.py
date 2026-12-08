@@ -1,13 +1,16 @@
 """Database engine and the per-request unit of work (ADR-002 rule 5).
 
 The engine is created lazily so tests and the OpenAPI export do not need a database.
-Modules never commit on their own: `get_session` commits once after the route returns, or
-rolls back if anything raised, so cross-module flows (return + rule engine) are atomic.
+Modules never commit on their own: the unit of work behind `get_session` commits once after the
+route returns and before the response is sent, or rolls back if anything raised, so cross-module
+flows (return + rule engine) are atomic.
 """
 
 from collections.abc import Iterator
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -29,8 +32,7 @@ def _session_factory() -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(), expire_on_commit=False)
 
 
-def get_session() -> Iterator[Session]:
-    """FastAPI dependency: one session and one transaction per request."""
+def _unit_of_work() -> Iterator[Session]:
     session = _session_factory()()
     try:
         yield session
@@ -40,6 +42,16 @@ def get_session() -> Iterator[Session]:
         raise
     finally:
         session.close()
+
+
+def get_session(session: Annotated[Session, Depends(_unit_of_work, scope="function")]) -> Session:
+    """FastAPI dependency: one session and one transaction per request.
+
+    `scope="function"` ends the unit of work before the response is sent. With FastAPI's default
+    scope the commit runs afterwards, so a failed commit would still be answered with 2xx.
+    Routes keep using plain `Depends(get_session)`.
+    """
+    return session
 
 
 def database_is_ready() -> bool:
