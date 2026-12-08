@@ -8,9 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
 from app.modules.maintenance import api as maintenance_api
-from app.modules.reservation.domain import as_utc, validate_reservation_window
+from app.modules.reservation.domain import Destination, as_utc, validate_reservation_window
 from app.modules.reservation.models import ReservationModel
 from app.modules.reservation.repository import add_reservation, find_overlap, get_destination
+from app.modules.reservation.repository import list_destinations as load_destinations
 from app.modules.vehicle import api as vehicle_api
 from app.shared.problems import DomainError
 
@@ -27,6 +28,11 @@ class CreatedReservation:
     destination_name: str
     destination_city: str
     distance_km_from_base: int
+
+
+def list_destinations() -> list[Destination]:
+    """Destinations a staff member can choose, each with its distance from the main campus."""
+    return load_destinations()
 
 
 def create_reservation(

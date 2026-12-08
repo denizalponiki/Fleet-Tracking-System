@@ -9,7 +9,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
+from app.modules.reservation.api import list_locations as list_location_views
 from app.modules.reservation.schemas import (
+    Location,
     LocationResponse,
     NewReservationRequest,
     ReservationResponse,
@@ -54,6 +56,24 @@ def _to_response(created: CreatedReservation) -> ReservationResponse:
         passengers=[],
         createdAt=reservation.created_at,
     )
+
+
+@router.get(
+    "/locations",
+    operation_id="listLocations",
+    summary="List trip destinations and their distance from the main campus",
+    response_model=list[Location],
+)
+def list_locations(_user: Annotated[CurrentUser, Depends(current_user)]) -> list[Location]:
+    return [
+        Location(
+            id=item.id,
+            name=item.name,
+            city=item.city,
+            distanceKmFromBase=item.distance_km_from_base,
+        )
+        for item in list_location_views()
+    ]
 
 
 @router.post(

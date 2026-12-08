@@ -1,4 +1,4 @@
-"""Pydantic request/response models of the reservation module. They must match docs/openapi.yaml."""
+"""Pydantic request/response models of the reservation module. They must match docs/openapi.yaml (tags: reservations, locations)."""
 
 from datetime import datetime
 from uuid import UUID
@@ -8,6 +8,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class _Camel(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
+
+
+class Location(BaseModel):
+    """Location schema: id, name, city, distanceKmFromBase."""
+
+    id: UUID
+    name: str
+    city: str
+    distanceKmFromBase: int
 
 
 class NewReservationRequest(_Camel):
