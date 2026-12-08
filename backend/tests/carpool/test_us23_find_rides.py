@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.main import create_app
 from app.modules.identity.models import UserModel
 from app.modules.reservation.models import LocationModel, ReservationModel
-from app.modules.vehicle.api import VehicleSummaryDTO, get_vehicle
+from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.db import Base, get_session
 from app.shared.security import Role, issue_token
 
@@ -120,7 +120,3 @@ def test_matching_requires_a_token(client: TestClient) -> None:
         params={"destinationId": str(KONYA), "departAt": DEPART.isoformat()},
     )
     assert response.status_code == 401
-
-
-def test_get_vehicle_stub_is_referenced() -> None:
-    assert get_vehicle(None, VEHICLE) is None
