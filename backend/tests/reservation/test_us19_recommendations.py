@@ -65,7 +65,7 @@ def fleet(monkeypatch):
         _vehicle(SMALL_ID, seats=5, plate="06 FS 103"),
         _vehicle(BUSY_ID, plate="06 FS 104"),
     ]
-    monkeypatch.setattr(vehicle_api, "list_vehicles", lambda session=None: vehicles)
+    monkeypatch.setattr(vehicle_api, "list_vehicles", lambda session: vehicles)
     monkeypatch.setattr(identity_api, "check_driver_eligibility", _eligible)
     monkeypatch.setattr(maintenance_api, "assess_for_trip", _clear_maintenance)
     return vehicles
@@ -201,8 +201,7 @@ def test_recommendations_endpoint_returns_the_contract_shape(recommendation_clie
     assert blocked == {str(SMALL_ID): "INSUFFICIENT_SEATS"}
 
 
-def test_default_stubs_do_not_invent_vehicles_or_maintenance_blocks():
-    assert vehicle_api.list_vehicles() == []
+def test_default_maintenance_stub_does_not_invent_blocks():
     assert maintenance_api.assess_for_trip(SAFE_ID, 400, END).blocks == ()
 
 

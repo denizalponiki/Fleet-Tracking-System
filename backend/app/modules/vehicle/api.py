@@ -6,6 +6,8 @@ Expose plain functions or DTOs here; never ORM objects.
 from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy.orm import Session
+
 
 @dataclass(frozen=True, slots=True)
 class VehicleSummaryDTO:
@@ -20,7 +22,7 @@ class VehicleSummaryDTO:
     required_license_class: str = "B"
 
 
-def list_vehicles(session: object | None = None) -> list[VehicleSummaryDTO]:
+def list_vehicles(session: Session) -> list[VehicleSummaryDTO]:
     """Temporary stand-in for US-08.
 
     The vehicle module replaces this with the fleet table. Until then the fleet is empty,
