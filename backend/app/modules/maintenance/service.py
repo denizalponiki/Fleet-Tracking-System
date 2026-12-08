@@ -1,7 +1,7 @@
 """Use cases of the maintenance module. Runs inside the request's unit of work; never commits (ADR-002 rule 5)."""
 
 from collections.abc import Mapping
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -12,14 +12,16 @@ from app.modules.maintenance.domain import (
     EvaluationStatus,
     Rule,
     RuleEvaluation,
+    TripMaintenance,
     VehicleMaintenanceStatus,
+    assess_trip,
     by_criticality,
     evaluate,
     summarize,
 )
 from app.modules.maintenance.models import MaintenancePlanModel, MaintenanceRuleModel
 from app.modules.vehicle import api as vehicle_api
-from app.modules.vehicle.api import MaintenanceSummary
+from app.modules.vehicle.api import MaintenanceSummary, VehicleSummaryDTO
 from app.shared.problems import DomainError
 
 _LOCAL_ZONE = ZoneInfo("Europe/Istanbul")
@@ -53,12 +55,8 @@ def summarize_vehicles(
 
 def get_maintenance_status(session: Session, vehicle_id: UUID, now: datetime) -> VehicleMaintenanceStatus:
     """US-11: remaining km and days of every active rule of the vehicle."""
-    vehicle = vehicle_api.get_vehicle(session, vehicle_id)
-    if vehicle is None:
-        raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
-    evaluations = by_criticality(
-        _evaluate_vehicles(session, {vehicle_id: vehicle.odometer_km}, _local_date(now))[vehicle_id]
-    )
+    vehicle, evaluations = _evaluate_vehicle(session, vehicle_id, _local_date(now))
+    evaluations = by_criticality(evaluations)
     return VehicleMaintenanceStatus(
         vehicle_id=vehicle_id,
         plate=vehicle.plate,
@@ -66,6 +64,23 @@ def get_maintenance_status(session: Session, vehicle_id: UUID, now: datetime) ->
         overall_status=evaluations[0].status if evaluations else EvaluationStatus.OK,
         evaluations=evaluations,
     )
+
+
+def assess_for_trip(
+    session: Session, vehicle_id: UUID, estimated_km: int, end_at: datetime
+) -> TripMaintenance:
+    """US-12: the maintenance rules that block this trip, and warnings for the ones that are due soon."""
+    _, evaluations = _evaluate_vehicle(session, vehicle_id, _local_date(datetime.now(UTC)))
+    return assess_trip(evaluations, estimated_km, end_at.astimezone(_LOCAL_ZONE))
+
+
+def _evaluate_vehicle(
+    session: Session, vehicle_id: UUID, today: date
+) -> tuple[VehicleSummaryDTO, list[RuleEvaluation]]:
+    vehicle = vehicle_api.get_vehicle(session, vehicle_id)
+    if vehicle is None:
+        raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+    return vehicle, _evaluate_vehicles(session, {vehicle_id: vehicle.odometer_km}, today)[vehicle_id]
 
 
 def _evaluate_vehicles(
