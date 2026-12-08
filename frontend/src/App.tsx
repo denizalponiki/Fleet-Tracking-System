@@ -3,6 +3,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { TripRequestPage } from './pages/TripRequestPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 
 /** Opt in to React Router v7 behaviour now (removes the upgrade warnings). */
@@ -10,7 +11,6 @@ export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: t
 
 /** Routes follow the screen list in docs/ui_ux_flow_and_dashboard.md §6.4. */
 const SCREENS: { path: string; title: string; story: string }[] = [
-  { path: '/trips/new', title: 'New trip request', story: 'US-40' },
   { path: '/reservations', title: 'Reservations', story: 'US-40' },
   { path: '/handover/pickup', title: 'Pickup checklist', story: 'US-42' },
   { path: '/handover/return', title: 'Return checklist', story: 'US-42' },
@@ -33,6 +33,7 @@ export function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={null} />
+          <Route path="/trips/new" element={<TripRequestPage />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
           {SCREENS.map((s) => (
             <Route key={s.path} path={s.path} element={<PlaceholderPage title={s.title} story={s.story} />} />
