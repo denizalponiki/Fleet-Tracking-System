@@ -1,1 +1,14 @@
 """Domain events published by the vehicle module and handlers it subscribes on app.shared.events.bus."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from app.shared.events import DomainEvent
+
+
+@dataclass(frozen=True, kw_only=True)
+class VehicleAddedEvent(DomainEvent):
+    """US-07: a vehicle was added. `maintenance` starts its plans and returns a MaintenanceSummary."""
+
+    vehicle_id: UUID
+    odometer_km: int
