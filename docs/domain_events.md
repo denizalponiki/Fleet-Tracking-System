@@ -4,7 +4,7 @@
 > Version 0.2 · 2026-11-21 · Status: **agreed by both owners** (decisions in §7).
 > Related: [ADR-002](adr/ADR-002-modular-monolith.md) · [C4 §3.1](c4/README.md) · [SD-6](uml/sequence_diagrams.md) · [state machine](uml/state_diagrams.md) · [`openapi.yaml`](openapi.yaml) `recordReturn`
 
-This is the single source for domain events in FleetSync. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow, `TripCompletedEvent`, and one for adding a vehicle, `VehicleAddedEvent` (§10).
+This is the single source for domain events in FleetSync. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow, `TripCompletedEvent`, and two between `vehicle` and `maintenance`: `VehicleAddedEvent` (§10) and `VehiclesReadEvent` (§11).
 
 ## 1. General rules
 
@@ -191,3 +191,16 @@ sequenceDiagram
 | `odometer_km` | int | Its mileage, the start of the plans |
 
 The handler returns a `MaintenanceSummary` (class in `vehicle/api.py`), which `vehicle` copies into `Vehicle.maintenance` in the response.
+
+## 11. `VehiclesReadEvent`
+
+**Publisher:** `vehicle`, in `GET /vehicles` and `GET /vehicles/{vehicleId}` (US-08), once per request.
+**Subscriber:** `maintenance` (both modules: Ali Eren Kurt).
+**Purpose:** get the maintenance summary of the vehicles in the response. The handler only reads.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `event_id`, `occurred_at` | UUID, datetime (UTC) | From `DomainEvent`; the date in Europe/Istanbul is used for the date-based rules |
+| `odometer_km_by_vehicle` | map of UUID to int | Current mileage of each vehicle in the response |
+
+The handler returns a map of vehicle id to `MaintenanceSummary` with an entry for every vehicle in the event. It reads all plans with one query.

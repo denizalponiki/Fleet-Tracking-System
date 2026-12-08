@@ -9,8 +9,8 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.modules.vehicle import service
-from app.modules.vehicle.domain import MaintenanceSummary
-from app.modules.vehicle.events import VehicleAddedEvent
+from app.modules.vehicle.domain import MaintenanceSummary, Vehicle
+from app.modules.vehicle.events import VehicleAddedEvent, VehiclesReadEvent
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,8 +27,15 @@ class VehicleSummaryDTO:
 def get_vehicle(session: Session, vehicle_id: UUID) -> VehicleSummaryDTO | None:
     """Return the vehicle, or None if it does not exist."""
     vehicle = service.find_vehicle(session, vehicle_id)
-    if vehicle is None:
-        return None
+    return None if vehicle is None else _to_summary(vehicle)
+
+
+def list_vehicles(session: Session) -> list[VehicleSummaryDTO]:
+    """Return every vehicle in every status, ordered by plate (US-19)."""
+    return [_to_summary(vehicle) for vehicle in service.list_fleet(session)]
+
+
+def _to_summary(vehicle: Vehicle) -> VehicleSummaryDTO:
     return VehicleSummaryDTO(
         id=vehicle.id,
         plate=vehicle.plate,
@@ -56,7 +63,9 @@ __all__ = [
     "MaintenanceSummary",
     "VehicleAddedEvent",
     "VehicleSummaryDTO",
+    "VehiclesReadEvent",
     "get_required_license_class",
     "get_tank_capacity_liters",
     "get_vehicle",
+    "list_vehicles",
 ]

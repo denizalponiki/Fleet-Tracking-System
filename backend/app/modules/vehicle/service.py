@@ -15,8 +15,9 @@ from app.modules.vehicle.domain import (
     VehicleStatus,
     VehicleType,
     duplicate_plate_error,
+    vehicle_not_found_error,
 )
-from app.modules.vehicle.events import VehicleAddedEvent
+from app.modules.vehicle.events import VehicleAddedEvent, VehiclesReadEvent
 from app.modules.vehicle.models import VehicleModel
 from app.shared.events import bus
 
@@ -59,6 +60,38 @@ def add_vehicle(session: Session, new: NewVehicle) -> tuple[Vehicle, Maintenance
 def find_vehicle(session: Session, vehicle_id: UUID) -> Vehicle | None:
     model = repository.get_vehicle(session, vehicle_id)
     return None if model is None else _to_vehicle(model)
+
+
+def list_fleet(session: Session) -> list[Vehicle]:
+    """Every vehicle, for the other modules."""
+    return [_to_vehicle(model) for model in repository.list_vehicles(session)]
+
+
+def list_vehicles(
+    session: Session,
+    status: VehicleStatus | None,
+    vehicle_type: VehicleType | None,
+    min_seats: int | None,
+    page: int,
+    size: int,
+) -> tuple[list[tuple[Vehicle, MaintenanceSummary]], int]:
+    """US-08: one page of vehicles with their maintenance summaries, and the total number."""
+    models, total = repository.find_vehicles(session, status, vehicle_type, min_seats, page, size)
+    return _with_maintenance(session, [_to_vehicle(model) for model in models]), total
+
+
+def get_vehicle_details(session: Session, vehicle_id: UUID) -> tuple[Vehicle, MaintenanceSummary]:
+    """US-08: one vehicle with its maintenance summary."""
+    vehicle = find_vehicle(session, vehicle_id)
+    if vehicle is None:
+        raise vehicle_not_found_error(vehicle_id)
+    return _with_maintenance(session, [vehicle])[0]
+
+
+def _with_maintenance(session: Session, vehicles: list[Vehicle]) -> list[tuple[Vehicle, MaintenanceSummary]]:
+    event = VehiclesReadEvent(odometer_km_by_vehicle={v.id: v.odometer_km for v in vehicles})
+    [summaries] = bus.publish(event, session)
+    return [(vehicle, summaries[vehicle.id]) for vehicle in vehicles]
 
 
 def _to_vehicle(model: VehicleModel) -> Vehicle:

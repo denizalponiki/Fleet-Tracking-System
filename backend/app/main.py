@@ -18,9 +18,9 @@ from app.shared.problems import register_problem_handlers
 
 MODULE_ROUTERS: list[APIRouter] = [
     identity_router,
+    reservation_router,  # before vehicle: /vehicles/recommendations must not match /vehicles/{vehicleId}
     vehicle_router,
     maintenance_router,
-    reservation_router,
     carpool_router,
     handover_router,
     fuel_router,
