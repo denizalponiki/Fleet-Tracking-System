@@ -1,3 +1,62 @@
 """Public facade of the vehicle module. Other modules may import ONLY this file (ADR-002 rule 2).
 
 Expose plain functions or DTOs here; never ORM objects."""
+
+from dataclasses import dataclass
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.modules.vehicle import service
+from app.modules.vehicle.domain import MaintenanceSummary
+from app.modules.vehicle.events import VehicleAddedEvent
+
+
+@dataclass(frozen=True, slots=True)
+class VehicleSummaryDTO:
+    id: UUID
+    plate: str
+    type: str
+    seat_count: int
+    odometer_km: int
+    status: str
+    required_license_class: str = "B"  # default for callers that build a summary; get_vehicle always sets it
+
+
+def get_vehicle(session: Session, vehicle_id: UUID) -> VehicleSummaryDTO | None:
+    """Return the vehicle, or None if it does not exist."""
+    vehicle = service.find_vehicle(session, vehicle_id)
+    if vehicle is None:
+        return None
+    return VehicleSummaryDTO(
+        id=vehicle.id,
+        plate=vehicle.plate,
+        type=vehicle.vehicle_type.value,
+        seat_count=vehicle.seat_count,
+        odometer_km=vehicle.odometer_km,
+        status=vehicle.status.value,
+        required_license_class=vehicle.required_license_class.value,
+    )
+
+
+def get_required_license_class(session: Session, vehicle_id: UUID) -> str | None:
+    """Licence class needed to drive the vehicle, or None if it does not exist (US-05)."""
+    vehicle = service.find_vehicle(session, vehicle_id)
+    return None if vehicle is None else vehicle.required_license_class.value
+
+
+def get_tank_capacity_liters(session: Session, vehicle_id: UUID) -> Decimal | None:
+    """Tank capacity of the vehicle, or None if it does not exist (US-29)."""
+    vehicle = service.find_vehicle(session, vehicle_id)
+    return None if vehicle is None else vehicle.tank_capacity_liters
+
+
+__all__ = [
+    "MaintenanceSummary",
+    "VehicleAddedEvent",
+    "VehicleSummaryDTO",
+    "get_required_license_class",
+    "get_tank_capacity_liters",
+    "get_vehicle",
+]

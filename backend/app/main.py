@@ -3,6 +3,7 @@
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import JSONResponse
 
+import app.modules.maintenance.events  # noqa: F401  (subscribes its handlers)
 from app.modules.carpool.router import router as carpool_router
 from app.modules.fuel.router import router as fuel_router
 from app.modules.handover.router import router as handover_router
