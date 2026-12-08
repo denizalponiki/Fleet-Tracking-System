@@ -34,18 +34,11 @@ class ReservationView:
     passengers: tuple[PassengerView, ...]
 
 
-def _vehicle(session: Session, vehicle_id: UUID, seats_needed: int) -> VehicleSummaryDTO:
+def _vehicle(session: Session, vehicle_id: UUID) -> VehicleSummaryDTO:
     found = vehicle_api.get_vehicle(session, vehicle_id)
-    if found is not None:
-        return found
-    return VehicleSummaryDTO(
-        id=vehicle_id,
-        plate="06 FS 102",
-        type="MINIBUS",
-        seat_count=max(seats_needed, 1),
-        odometer_km=0,
-        status="AVAILABLE",
-    )
+    if found is None:
+        raise DomainError(404, "NOT_FOUND", "No vehicle exists with this id.")
+    return found
 
 
 def _view(session: Session, reservation: ReservationModel) -> ReservationView:
@@ -61,7 +54,7 @@ def _view(session: Session, reservation: ReservationModel) -> ReservationView:
         passengers.append(PassengerView(user_id=row.user_id, full_name=name, joined_at=row.joined_at))
     return ReservationView(
         reservation=reservation,
-        vehicle=_vehicle(session, reservation.vehicle_id, reservation.seats_needed),
+        vehicle=_vehicle(session, reservation.vehicle_id),
         requester_name=requester.full_name if requester is not None else "Unknown",
         destination_name=destination.name if destination is not None else "Unknown",
         destination_city=destination.city if destination is not None else "Unknown",

@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.main import create_app
 from app.modules.identity.models import UserModel
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
+from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.db import Base, get_session
 from app.shared.security import Role, issue_token
 
@@ -23,8 +24,11 @@ START = datetime(2026, 11, 12, 7, 0, tzinfo=UTC)
 END = datetime(2026, 11, 12, 9, 0, tzinfo=UTC)
 
 
+VEHICLE = UUID("0b6f1c2a-0000-4000-8000-000000000102")
+
+
 @pytest.fixture
-def client():
+def client(monkeypatch: pytest.MonkeyPatch):
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
@@ -56,6 +60,15 @@ def client():
     session.commit()
     ids = {"own": own.id, "joined": joined.id, "hidden": hidden.id}
 
+    def fleet(db, vehicle_id):
+        del db
+        if vehicle_id != VEHICLE:
+            return None
+        return VehicleSummaryDTO(
+            id=VEHICLE, plate="06 FS 102", type="MINIBUS", seat_count=9, odometer_km=84210, status="AVAILABLE"
+        )
+
+    monkeypatch.setattr("app.modules.vehicle.api.get_vehicle", fleet)
     app = create_app()
 
     def override():
@@ -71,7 +84,7 @@ def client():
 def _reservation(requester: UUID) -> ReservationModel:
     return ReservationModel(
         id=uuid4(),
-        vehicle_id=UUID("0b6f1c2a-0000-4000-8000-000000000102"),
+        vehicle_id=VEHICLE,
         requester_id=requester,
         destination_id=KONYA,
         purpose="Laboratory visit",
