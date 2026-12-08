@@ -3,11 +3,13 @@
 from calendar import monthrange
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, time
 from enum import StrEnum
 from uuid import UUID
 
 from app.modules.vehicle.api import MaintenanceSummary
+
+SAFETY_BUFFER_KM = 100  # system_vision.md section 8, trip blocking
 
 
 class EvaluationStatus(StrEnum):
@@ -43,6 +45,7 @@ class RuleEvaluation:
     remaining_km: int | None  # negative when the service is overdue
     remaining_days: int | None
     share_left: float  # part of the interval that is left; compares km rules with date rules
+    km_comes_first: bool  # the km interval has a smaller share left than the date interval
 
 
 def add_months(start: date, months: int) -> date:
@@ -57,18 +60,18 @@ def evaluate(
 ) -> RuleEvaluation:
     """DUE when the km or date interval is reached, DUE_SOON inside `warn_km` / `warn_days` (state_diagrams.md)."""
     statuses: list[EvaluationStatus] = []
-    shares: list[float] = []
+    km_share = days_share = float("inf")
     next_due_km = next_due_date = remaining_km = remaining_days = None
     if rule.interval_km is not None:
         next_due_km = last_service_km + rule.interval_km
         remaining_km = next_due_km - odometer_km
         statuses.append(_status(remaining_km, rule.warn_km))
-        shares.append(remaining_km / rule.interval_km)
+        km_share = remaining_km / rule.interval_km
     if rule.interval_months is not None:
         next_due_date = add_months(last_service_date, rule.interval_months)
         remaining_days = (next_due_date - today).days
         statuses.append(_status(remaining_days, rule.warn_days))
-        shares.append(remaining_days / (next_due_date - last_service_date).days)
+        days_share = remaining_days / (next_due_date - last_service_date).days
     return RuleEvaluation(
         rule_code=rule.code,
         rule_name=rule.name,
@@ -79,7 +82,8 @@ def evaluate(
         next_due_date=next_due_date,
         remaining_km=remaining_km,
         remaining_days=remaining_days,
-        share_left=min(shares),
+        share_left=min(km_share, days_share),
+        km_comes_first=km_share <= days_share,
     )
 
 
@@ -122,3 +126,53 @@ class VehicleMaintenanceStatus:
     odometer_km: int
     overall_status: EvaluationStatus
     evaluations: list[RuleEvaluation]  # most critical first
+
+
+@dataclass(frozen=True, slots=True)
+class MaintenanceFinding:
+    code: str
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
+class TripMaintenance:
+    """US-12: `blocks` keep the vehicle out of the trip; `warnings` are shown on a vehicle that is offered."""
+
+    blocks: tuple[MaintenanceFinding, ...] = ()
+    warnings: tuple[MaintenanceFinding, ...] = ()
+
+
+def assess_trip(
+    evaluations: Iterable[RuleEvaluation], estimated_km: int, trip_end: datetime
+) -> TripMaintenance:
+    """Block the trip when a rule has less than the trip plus the buffer left, or is due before the trip ends.
+
+    `trip_end` is in local time, because a due date starts at local midnight. Most critical rule first.
+    """
+    blocks: list[MaintenanceFinding] = []
+    warnings: list[MaintenanceFinding] = []
+    for item in by_criticality(evaluations):
+        message = _blocking_message(item, estimated_km, trip_end)
+        if message is not None:
+            blocks.append(MaintenanceFinding("MAINTENANCE_DUE", message))
+        elif item.status != EvaluationStatus.OK:
+            left = f"{item.remaining_km:,} km" if item.km_comes_first else f"{item.remaining_days} days"
+            warnings.append(MaintenanceFinding("MAINTENANCE_DUE_SOON", f"{item.rule_name} due in {left}."))
+    return TripMaintenance(tuple(blocks), tuple(warnings))
+
+
+def _blocking_message(item: RuleEvaluation, estimated_km: int, trip_end: datetime) -> str | None:
+    if item.remaining_km is not None and item.remaining_km < estimated_km + SAFETY_BUFFER_KM:
+        if item.remaining_km < 0:
+            return f"{item.rule_name} is overdue by {-item.remaining_km:,} km."
+        if item.remaining_km == 0:
+            return f"{item.rule_name} is due now."
+        return (
+            f"{item.rule_name} due in {item.remaining_km:,} km; "
+            f"the trip needs {estimated_km:,} km plus a {SAFETY_BUFFER_KM} km safety buffer."
+        )
+    if item.next_due_date is not None:
+        due_at = datetime.combine(item.next_due_date, time.min, tzinfo=trip_end.tzinfo)
+        if due_at < trip_end:
+            return f"{item.rule_name} is due on {item.next_due_date.isoformat()}, before the trip ends."
+    return None
