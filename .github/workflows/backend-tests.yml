@@ -1,0 +1,60 @@
+name: Backend Tests
+
+# US-49: run the backend tests with coverage on every PR and push to develop/main.
+# The 50 % gate comes from backend/pyproject.toml ([tool.coverage.report] fail_under = 50),
+# so the job fails when total coverage drops below 50 % (AC2).
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  push:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Tests and coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run tests with coverage
+        run: uv run pytest --cov-report=term-missing --cov-report=xml
+
+      - name: Publish coverage summary
+        if: always()
+        run: |
+          {
+            echo "## Backend coverage"
+            echo
+            uv run coverage report --format=markdown --skip-empty
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: backend/coverage.xml
+          if-no-files-found: ignore

@@ -1,0 +1,164 @@
+"""US-29 · POST /api/v1/fuel-receipts (docs/test_plans_and_coverage.md TC-FUEL-01 – TC-FUEL-04).
+
+These tests run the real route, validation and error handlers. The database and the vehicle
+module are replaced through FastAPI dependency overrides, so no PostgreSQL is needed:
+- `FakeFuelReceiptRepository` keeps saved receipts in a list.
+- `FAKE_VEHICLES` stands in for app.modules.vehicle.api until US-07 is merged.
+The same scenarios run against PostgreSQL once the Testcontainers setup is in CI (test plan §4).
+"""
+
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.modules.fuel import router as fuel_router
+from app.modules.fuel.service import UserInfo, VehicleFuelInfo
+from app.shared.security import Role, issue_token
+
+URL = "/api/v1/fuel-receipts"
+
+VEHICLE_ID = UUID("0b6f1c2a-0000-4000-8000-000000000102")
+FAKE_VEHICLES = {
+    VEHICLE_ID: VehicleFuelInfo(id=VEHICLE_ID, plate="06 FS 102", tank_capacity_liters=Decimal("90")),
+}
+DRIVER_ID = uuid4()
+
+
+class FakeFuelReceiptRepository:
+    def __init__(self):
+        self.saved = []
+
+    def add(self, receipt):
+        self.saved.append(receipt)
+        return receipt
+
+
+@pytest.fixture
+def repo():
+    return FakeFuelReceiptRepository()
+
+
+@pytest.fixture
+def api(app, client, repo):
+    app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_vehicle_lookup] = lambda: FAKE_VEHICLES.get
+    app.dependency_overrides[fuel_router.get_user_lookup] = lambda: (
+        lambda user_id: UserInfo(id=user_id, full_name="Test Driver")
+    )
+    yield client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def auth():
+    return {"Authorization": f"Bearer {issue_token(DRIVER_ID, Role.STAFF)}"}
+
+
+def valid_receipt(**changes):
+    body = {
+        "vehicleId": str(VEHICLE_ID),
+        "liters": 48.5,
+        "totalPrice": 2134.0,
+        "odometerKm": 59880,
+        "fullTank": True,
+        "station": "Konya ring road",
+        "filledAt": "2026-11-13T12:10:00+03:00",
+    }
+    body.update(changes)
+    return body
+
+
+def assert_problem(response, status, code):
+    assert response.status_code == status, response.text
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["code"] == code
+
+
+# ------------------------------------------------------------------ TC-FUEL-01 · valid receipt
+
+
+def test_valid_receipt_is_saved_with_unit_price(api, auth, repo):
+    response = api.post(URL, json=valid_receipt(), headers=auth)
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["vehicleId"] == str(VEHICLE_ID)
+    assert body["liters"] == 48.5
+    assert body["totalPrice"] == 2134.0
+    assert body["unitPrice"] == 44.0
+    assert body["odometerKm"] == 59880
+    assert body["fullTank"] is True
+    assert body["station"] == "Konya ring road"
+    assert body["reservationId"] is None
+    assert body["recordedBy"] == {"id": str(DRIVER_ID), "fullName": "Test Driver"}
+    assert body["anomaly"] is None  # anomaly detection comes with US-31
+    UUID(body["id"])  # a real id was assigned
+
+    assert len(repo.saved) == 1
+    assert repo.saved[0].recorded_by == DRIVER_ID
+
+
+def test_optional_fields_can_be_left_out(api, auth, repo):
+    body = valid_receipt()
+    del body["station"]
+
+    response = api.post(URL, json=body, headers=auth)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["station"] is None
+
+
+# ------------------------------------------------------------------ TC-FUEL-02 · zero or negative values
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("liters", 0), ("liters", -5), ("totalPrice", 0), ("totalPrice", -100)],
+)
+def test_zero_or_negative_values_are_rejected(api, auth, repo, field, value):
+    response = api.post(URL, json=valid_receipt(**{field: value}), headers=auth)
+
+    assert_problem(response, 400, "VALIDATION_ERROR")
+    assert any(err["field"] == field for err in response.json()["errors"])
+    assert repo.saved == []
+
+
+def test_missing_required_field_is_rejected(api, auth, repo):
+    body = valid_receipt()
+    del body["liters"]
+
+    response = api.post(URL, json=body, headers=auth)
+
+    assert_problem(response, 400, "VALIDATION_ERROR")
+    assert repo.saved == []
+
+
+# ------------------------------------------------------------------ TC-FUEL-03 · above tank capacity
+
+
+def test_litres_above_tank_capacity_are_rejected(api, auth, repo):
+    response = api.post(URL, json=valid_receipt(liters=120), headers=auth)
+
+    assert_problem(response, 422, "FUEL_EXCEEDS_TANK")
+    assert repo.saved == []
+
+
+# ------------------------------------------------------------------ TC-FUEL-04 · unknown vehicle
+
+
+def test_receipt_for_unknown_vehicle_is_rejected(api, auth, repo):
+    response = api.post(URL, json=valid_receipt(vehicleId=str(uuid4())), headers=auth)
+
+    assert_problem(response, 404, "NOT_FOUND")
+    assert repo.saved == []
+
+
+# ------------------------------------------------------------------ security (openapi.yaml: bearerAuth)
+
+
+def test_request_without_token_is_rejected(api, repo):
+    response = api.post(URL, json=valid_receipt())
+
+    assert_problem(response, 401, "UNAUTHORIZED")
+    assert repo.saved == []
