@@ -10,6 +10,15 @@ class _Camel(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
+class Location(BaseModel):
+    """Location schema: id, name, city, distanceKmFromBase."""
+
+    id: UUID
+    name: str
+    city: str
+    distanceKmFromBase: int
+
+
 class VehicleSummaryResponse(_Camel):
     id: UUID
     plate: str

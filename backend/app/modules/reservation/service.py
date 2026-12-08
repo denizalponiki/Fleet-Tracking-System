@@ -10,12 +10,14 @@ from app.modules.identity import api as identity_api
 from app.modules.maintenance import api as maintenance_api
 from app.modules.reservation.domain import (
     ClassifiedVehicle,
+    Destination,
     Reason,
     VehicleCandidate,
     classify_vehicle,
     validate_trip_window,
 )
 from app.modules.reservation.repository import has_overlap
+from app.modules.reservation.repository import list_destinations as load_destinations
 from app.modules.vehicle import api as vehicle_api
 
 
@@ -28,6 +30,11 @@ class Recommendation:
     destination_id: UUID | None
     recommended: tuple[ClassifiedVehicle, ...]
     blocked: tuple[ClassifiedVehicle, ...]
+
+
+def list_destinations() -> list[Destination]:
+    """Destinations a staff member can choose, each with its distance from the main campus."""
+    return load_destinations()
 
 
 def recommend(

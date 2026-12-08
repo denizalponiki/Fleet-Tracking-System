@@ -1,6 +1,8 @@
-"""Confirmed trip windows used by recommendation conflict checks.
+"""Predefined destinations and confirmed trip windows of the reservation module.
 
-US-20 replaces this in-memory list with the reservation table. The overlap rule is the
+Release 1 destinations are a fixed list (system_vision.md assumption A2), not created
+through the API. The same ids are what US-47 loads into the location table.
+US-20 replaces the in-memory window list with the reservation table. The overlap rule is the
 same half-open range: a trip that starts when another ends is allowed.
 """
 
@@ -8,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from app.modules.reservation.domain import periods_overlap
+from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination, periods_overlap
 
 _BLOCKING_STATUSES = frozenset({"CONFIRMED", "ACTIVE"})
 
@@ -22,6 +24,10 @@ class ReservationWindow:
 
 
 _windows: list[ReservationWindow] = []
+
+
+def list_destinations() -> list[Destination]:
+    return list(PREDEFINED_DESTINATIONS)
 
 
 def clear() -> None:

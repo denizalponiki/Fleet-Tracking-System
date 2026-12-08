@@ -11,10 +11,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.modules.reservation.api import list_locations as list_location_views
 from app.modules.reservation.api import recommend
 from app.modules.reservation.domain import ClassifiedVehicle
 from app.modules.reservation.schemas import (
     BlockedVehicleResponse,
+    Location,
     ReasonResponse,
     RecommendationQueryResponse,
     RecommendationResultResponse,
@@ -41,6 +43,24 @@ def _summary(item: ClassifiedVehicle) -> VehicleSummaryResponse:
 
 def _reasons(reasons: tuple) -> list[ReasonResponse]:
     return [ReasonResponse(code=reason.code, message=reason.message) for reason in reasons]
+
+
+@router.get(
+    "/locations",
+    operation_id="listLocations",
+    summary="List trip destinations and their distance from the main campus",
+    response_model=list[Location],
+)
+def list_locations(_user: Annotated[CurrentUser, Depends(current_user)]) -> list[Location]:
+    return [
+        Location(
+            id=item.id,
+            name=item.name,
+            city=item.city,
+            distanceKmFromBase=item.distance_km_from_base,
+        )
+        for item in list_location_views()
+    ]
 
 
 @router.get(
