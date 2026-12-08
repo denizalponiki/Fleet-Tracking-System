@@ -1,13 +1,15 @@
 """Rule evaluation and the maintenance summary of a vehicle (class_diagram.md, state_diagrams.md section 3)."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from app.modules.maintenance.domain import Rule, add_months, evaluate, summarize
 
-OIL = Rule(code="OIL_CHANGE", interval_km=10000, interval_months=12, warn_km=1000, warn_days=30)
-INSPECTION = Rule(code="INSPECTION", interval_km=None, interval_months=24, warn_km=None, warn_days=30)
+OIL = Rule(code="OIL_CHANGE", name="Oil", interval_km=10000, interval_months=12, warn_km=1000, warn_days=30)
+INSPECTION = Rule(
+    code="INSPECTION", name="Inspection", interval_km=None, interval_months=24, warn_km=None, warn_days=30
+)
 DAY = date(2026, 1, 1)
 
 
@@ -40,8 +42,20 @@ def test_day_thresholds(today: date, remaining: int, status: str):
     assert (result.remaining_km, result.remaining_days, result.status) == (None, remaining, status)
 
 
+@pytest.mark.parametrize(("days_left", "status"), [(61, "OK"), (60, "DUE_SOON")])
+def test_tyres_are_due_soon_60_days_before(days_left: int, status: str):
+    """US-11 AC4"""
+    tyres = Rule(
+        code="TIRE_LIFE", name="Tyre life", interval_km=40000, interval_months=48, warn_km=2000, warn_days=60
+    )
+    today = date(2030, 1, 1) - timedelta(days=days_left)
+    assert evaluate(tyres, 0, DAY, 0, today).status == status
+
+
 def test_rule_without_a_warning_threshold_goes_from_ok_to_due():
-    rule = Rule(code="FILTER", interval_km=100, interval_months=None, warn_km=None, warn_days=None)
+    rule = Rule(
+        code="FILTER", name="Filter", interval_km=100, interval_months=None, warn_km=None, warn_days=None
+    )
     assert evaluate(rule, 0, DAY, 99, DAY).status == "OK"
     assert evaluate(rule, 0, DAY, 100, DAY).status == "DUE"
 
