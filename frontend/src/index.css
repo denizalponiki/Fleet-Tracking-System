@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep the scrollbar space reserved so the layout does not shift sideways when a page or a date picker
+   makes the content taller or shorter than the window. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   @apply font-sans text-slate-900 antialiased;
 }

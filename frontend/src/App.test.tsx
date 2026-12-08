@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { App } from './App';
+import { App, ROUTER_FUTURE } from './App';
 import { api } from './api/client';
 import { AuthProvider } from './auth/AuthContext';
 
@@ -14,7 +14,7 @@ function jsonResponse(body: unknown, status = 200) {
 
 function renderApp(path = '/') {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>
       <AuthProvider>
         <App />
       </AuthProvider>
