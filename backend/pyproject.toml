@@ -30,6 +30,11 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--cov=app --cov-report=term-missing"
 
+[tool.coverage.run]
+source = ["app"]
+# Tests and migrations live outside app/; settings code has no logic worth measuring (#223).
+omit = ["app/shared/config.py"]
+
 [tool.coverage.report]
 fail_under = 50
 
