@@ -4,17 +4,29 @@ Add one route per operation in docs/openapi.yaml with the same operationId, and 
 Depends(current_user) or Depends(require_role(...)) from app.shared.security.
 """
 
+import math
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.modules.maintenance import service
-from app.modules.maintenance.schemas import RuleEvaluationResponse, VehicleMaintenanceStatusResponse
+from app.modules.maintenance.domain import AlertLevel, AlertStatus, MaintenanceAlertDTO, NewMaintenanceRecord
+from app.modules.maintenance.schemas import (
+    MaintenanceAlertPage,
+    MaintenanceAlertResponse,
+    MaintenanceRecordResponse,
+    NewMaintenanceRecordRequest,
+    PageMeta,
+    RuleEvaluationResponse,
+    UserSummary,
+    VehicleMaintenanceStatusResponse,
+)
 from app.shared.db import get_session
-from app.shared.security import CurrentUser, current_user
+from app.shared.security import CurrentUser, Role, current_user, require_role
 
 router = APIRouter(tags=["maintenance"])
 
@@ -50,4 +62,86 @@ def get_maintenance_status(
             )
             for item in result.evaluations
         ],
+    )
+
+
+@router.get(
+    "/maintenance/alerts",
+    operation_id="listMaintenanceAlerts",
+    response_model=MaintenanceAlertPage,
+    summary="List maintenance alerts",
+)
+def list_maintenance_alerts(
+    _user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    alert_status: Annotated[AlertStatus | None, Query(alias="status")] = None,
+    level: AlertLevel | None = None,
+    vehicleId: UUID | None = None,
+    page: Annotated[int, Query(ge=0)] = 0,
+    size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> MaintenanceAlertPage:
+    """US-14 · T-14.1 (#194). Also the in-app notification badge (ADR-006)."""
+    alerts, total = service.list_alerts(session, alert_status, level, vehicleId, page, size)
+    return MaintenanceAlertPage(
+        content=[alert_response(alert) for alert in alerts],
+        page=PageMeta(page=page, size=size, totalElements=total, totalPages=math.ceil(total / size)),
+    )
+
+
+def alert_response(alert: MaintenanceAlertDTO) -> MaintenanceAlertResponse:
+    return MaintenanceAlertResponse(
+        id=alert.id,
+        vehicleId=alert.vehicle_id,
+        plate=alert.plate,
+        ruleCode=alert.rule_code,
+        level=alert.level,
+        status=alert.status,
+        message=alert.message,
+        odometerKmAtAlert=alert.odometer_km_at_alert,
+        createdAt=alert.created_at,
+        resolvedAt=alert.resolved_at,
+    )
+
+
+def get_user_names(request: Request) -> service.UserNameLookup:
+    """Full name of a user. Set in app.main, because maintenance must not import identity (ADR-002)."""
+    return request.app.state.user_names
+
+
+@router.post(
+    "/maintenance/records",
+    operation_id="createMaintenanceRecord",
+    status_code=status.HTTP_201_CREATED,
+    response_model=MaintenanceRecordResponse,
+    summary="Record completed maintenance, resolve related alerts and release the vehicle",
+)
+def create_maintenance_record(
+    body: NewMaintenanceRecordRequest,
+    user: Annotated[CurrentUser, Depends(require_role(Role.MAINTENANCE_OFFICER))],
+    session: Annotated[Session, Depends(get_session)],
+    user_names: Annotated[service.UserNameLookup, Depends(get_user_names)],
+) -> MaintenanceRecordResponse:
+    """US-15 · T-15.1 (#196)."""
+    new = NewMaintenanceRecord(
+        vehicle_id=body.vehicleId,
+        rule_codes=tuple(body.ruleCodes),
+        odometer_km=body.odometerKm,
+        performed_at=body.performedAt,
+        cost=None if body.cost is None else Decimal(str(body.cost)),
+        workshop=body.workshop,
+        notes=body.notes,
+    )
+    result = service.record_maintenance(session, new, user.id, user_names)
+    return MaintenanceRecordResponse(
+        id=result.id,
+        vehicleId=new.vehicle_id,
+        ruleCodes=list(new.rule_codes),
+        odometerKm=new.odometer_km,
+        performedAt=new.performed_at,
+        cost=body.cost,
+        workshop=new.workshop,
+        notes=new.notes,
+        recordedBy=UserSummary(id=result.recorded_by_id, fullName=result.recorded_by_name),
+        resolvedAlertIds=list(result.resolved_alert_ids),
+        vehicleStatus=result.vehicle_status,
     )
