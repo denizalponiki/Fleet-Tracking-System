@@ -1,8 +1,8 @@
 """Connects handover to the other modules, only through their api.py (ADR-002 rule 2).
 
-The reservation functions (`get_reservation`, `activate_reservation`) and the vehicle status
-function (`set_vehicle_status`) were agreed with their owners but are not merged yet. They are
-looked up when called, so this module imports cleanly today and works as soon as they land.
+The reservation functions (`get_reservation`, `activate_reservation`) and the vehicle functions
+(`change_vehicle_status`, `update_odometer`) were agreed with their owners but are not merged yet.
+They are looked up when called, so this module imports cleanly today and works as soon as they land.
 Tests replace this class with a fake through the `get_other_modules` dependency.
 """
 
@@ -44,8 +44,15 @@ class ModuleAdapters:
             else VehicleInfo(id=dto.id, odometer_km=dto.odometer_km, status=str(dto.status))
         )
 
-    def set_vehicle_status(self, vehicle_id: UUID, status: str) -> None:
-        vehicle_api.set_vehicle_status(self._session, vehicle_id, status)
+    def change_vehicle_status(
+        self, vehicle_id: UUID, to_status: str, *, reason: str, changed_by: UUID
+    ) -> None:
+        vehicle_api.change_vehicle_status(
+            self._session, vehicle_id, to_status, reason=reason, changed_by=changed_by
+        )
+
+    def update_odometer(self, vehicle_id: UUID, odometer_km: int) -> None:
+        vehicle_api.update_odometer(self._session, vehicle_id, odometer_km)
 
     def get_user(self, user_id: UUID) -> UserInfo:
         user = identity_api.get_user_summary(self._session, user_id)
