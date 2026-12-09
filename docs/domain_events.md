@@ -1,7 +1,7 @@
 # FleetSync · Domain Event Contracts
 
-> SENG 321 · Sprint 2. Owners: Mehmet Umut Oğuzcan (`handover`, publisher) and Ali Eren Kurt (Lead Architect, `maintenance` subscriber).
-> Version 0.2 · 2026-11-21 · Status: **agreed by both owners** (decisions in §7).
+> SENG 321 · Sprint 3. Owners: Mehmet Umut Oğuzcan (`handover`, publisher) and Ali Eren Kurt (Lead Architect, `maintenance` subscriber).
+> Version 0.3 · 2026-12-09 · Status: **agreed by both owners** (decisions in §7).
 > Related: [ADR-002](adr/ADR-002-modular-monolith.md) · [C4 §3.1](c4/README.md) · [SD-6](uml/sequence_diagrams.md) · [state machine](uml/state_diagrams.md) · [`openapi.yaml`](openapi.yaml) `recordReturn`
 
 This is the single source for domain events in FleetSync. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow, `TripCompletedEvent`, and two between `vehicle` and `maintenance`: `VehicleAddedEvent` (§10) and `VehiclesReadEvent` (§11).
@@ -130,7 +130,7 @@ sequenceDiagram
     HO->>VEH: updateOdometer(odometerKm)
     HO->>RES: complete(reservation)
     HO->>BUS: publish TripCompletedEvent
-    BUS->>MNT: onTripCompleted(event)
+    BUS->>MNT: on_trip_completed(event, session)
     MNT->>MNT: evaluate active rules, open or raise alerts
     MNT-->>BUS: TripEvaluationResult
     BUS-->>HO: [TripEvaluationResult]
@@ -146,7 +146,7 @@ sequenceDiagram
 
 | Owner | Level | Test |
 |---|---|---|
-| `maintenance` (Ali Eren Kurt) | Unit | `onTripCompleted` thresholds (US-13): 9,999 km → no `DUE`; 10,000 and 10,050 km → `DUE`, `any_rule_due=True`; an open `DUE_SOON` alert is raised, not duplicated |
+| `maintenance` (Ali Eren Kurt) | Unit | `on_trip_completed` / `evaluate_trip` thresholds (US-13): 9,999 km → no `DUE`; 10,000 and 10,050 km → `DUE`, `any_rule_due=True`; an open `DUE_SOON` alert is raised, not duplicated |
 | `handover` (Mehmet Umut Oğuzcan) | Integration | Full return: event published once with the right values (60,020 km, `trip_km = 570`); final status follows §3; a failing handler rolls back the return (reservation stays `ACTIVE`, no `RETURN` record) — task T-27.3 (#207) |
 | QA (Abdullah Tecimen) | E2E | Demo step 5 |
 
@@ -177,7 +177,9 @@ sequenceDiagram
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Publisher owner (`handover`) | Mehmet Umut Oğuzcan | Approved | 2026-11-21 |
-| Subscriber owner (`maintenance`), Lead Architect | Ali Eren Kurt | Approved in review, pending this revision | 2026-11-21 |
+| Subscriber owner (`maintenance`), Lead Architect | Ali Eren Kurt | Approved (0.2) | 2026-11-21 |
+| Publisher owner (`handover`) | Mehmet Umut Oğuzcan | Approved 0.3 (D8, subscription in `app/main.py`) | 2026-12-09 |
+| Subscriber owner (`maintenance`), Lead Architect | Ali Eren Kurt | Approved 0.3 (D8) | 2026-12-09 |
 
 ## 10. `VehicleAddedEvent`
 
