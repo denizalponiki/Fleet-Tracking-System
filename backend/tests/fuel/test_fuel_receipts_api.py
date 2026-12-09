@@ -14,6 +14,7 @@ import pytest
 
 from app.modules.fuel import router as fuel_router
 from app.modules.fuel.service import UserInfo, VehicleFuelInfo
+from app.modules.identity.api import UserDTO
 from app.shared.security import Role, issue_token
 
 URL = "/api/v1/fuel-receipts"
@@ -159,6 +160,44 @@ def test_receipt_for_unknown_vehicle_is_rejected(api, auth, repo):
 
 def test_request_without_token_is_rejected(api, repo):
     response = api.post(URL, json=valid_receipt())
+
+    assert_problem(response, 401, "UNAUTHORIZED")
+    assert repo.saved == []
+
+
+# ------------------------------------------------------------------ recordedBy from the identity module
+
+
+@pytest.fixture
+def api_with_identity(app, client, repo, monkeypatch):
+    """Like `api`, but the user name is read through the real identity facade (monkeypatched)."""
+    users = {
+        DRIVER_ID: UserDTO(
+            id=DRIVER_ID, email="driver@fleetsync.test", full_name="Ayşe Driver", role=Role.STAFF
+        ),
+    }
+    monkeypatch.setattr(
+        fuel_router.identity_api, "get_user_summary", lambda session, user_id: users.get(user_id)
+    )
+    app.dependency_overrides[fuel_router.get_session] = lambda: None
+    app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_vehicle_lookup] = lambda: FAKE_VEHICLES.get
+    yield client
+    app.dependency_overrides.clear()
+
+
+def test_recorded_by_name_comes_from_identity(api_with_identity, auth, repo):
+    response = api_with_identity.post(URL, json=valid_receipt(), headers=auth)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["recordedBy"] == {"id": str(DRIVER_ID), "fullName": "Ayşe Driver"}
+    assert len(repo.saved) == 1
+
+
+def test_token_of_a_deleted_user_is_rejected_and_nothing_is_saved(api_with_identity, repo):
+    unknown_user = {"Authorization": f"Bearer {issue_token(uuid4(), Role.STAFF)}"}
+
+    response = api_with_identity.post(URL, json=valid_receipt(), headers=unknown_user)
 
     assert_problem(response, 401, "UNAUTHORIZED")
     assert repo.saved == []
