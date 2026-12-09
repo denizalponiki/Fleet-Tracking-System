@@ -12,7 +12,7 @@ This is the single source for domain events in FleetSync. Domain events let a lo
 |---|---|
 | Base class | Every event derives from `DomainEvent` in `app/shared/events.py`, which adds `event_id` and `occurred_at`. |
 | Naming | Past tense with the `Event` suffix: `TripCompletedEvent` (the name used in `openapi.yaml`, RACI, the sprint reports, issue #207, C4 and UML). |
-| Location | The publisher owns the class: `backend/app/modules/<publisher>/events.py`, re-exported from its `api.py`. Subscribers import only from `api.py`. |
+| Location | The publisher owns the class: `backend/app/modules/<publisher>/events.py`, re-exported from its `api.py`. A subscriber in a lower or equal layer imports the class only from that `api.py`. When the subscriber is in a lower layer than the publisher (import-linter would reject the import), `app/main.py` subscribes the handler, which the subscriber exports from its `api.py` and which reads the event's fields by name (decision D8). |
 | Payload | Values and IDs only, never ORM objects. Immutable (`frozen=True`). |
 | Time | `occurred_at` is timezone-aware UTC. |
 | Delivery | Synchronous and in-process: the bus calls each handler immediately, inside the caller's database transaction (ADR-002 rule 4). |
@@ -37,7 +37,7 @@ class DomainEvent:
 ## 2. `TripCompletedEvent`
 
 **Publisher:** `handover`, in `POST /reservations/{reservationId}/return` (US-27), once per successful return.
-**Subscriber:** `maintenance` · `MaintenanceRuleEngine.onTripCompleted()` (US-13).
+**Subscriber:** `maintenance` · `maintenance/api.py` `on_trip_completed(event, session) -> TripEvaluationResult` (US-13). `maintenance` is below `handover`, so `app/main.py` subscribes it: `bus.subscribe(TripCompletedEvent, maintenance_api.on_trip_completed)` (D8).
 **Purpose:** evaluate the vehicle's maintenance rules with the new odometer and date, and open or raise alerts.
 
 | Field | Type | Meaning | Used by `maintenance` |
@@ -161,6 +161,7 @@ sequenceDiagram
 | D5 | Single document | This file replaces `docs/trip_completed_event.md`; diagrams link here. |
 | D6 | Vehicle status | `maintenance` returns the result; `handover` changes the status once (§3). |
 | D7 | Name | `TripCompletedEvent`, derived from `DomainEvent`. |
+| D8 | Subscription (2026-12-09, Ali Eren Kurt and Mehmet Umut Oğuzcan) | `maintenance` may not import `handover` (ADR-002 layers), so `app/main.py` subscribes `maintenance_api.on_trip_completed`; the handler reads the event's fields by name. `handover` imports `TripEvaluationResult` from `maintenance/api.py`. |
 
 ## 8. Traceability
 

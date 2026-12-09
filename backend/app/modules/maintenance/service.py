@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -219,6 +220,15 @@ def record_maintenance(
         resolved_alert_ids=tuple(resolved),
         vehicle_status=status,
     )
+
+
+def on_trip_completed(event: Any, session: Session) -> TripEvaluationResult:
+    """Handler of handover's TripCompletedEvent, subscribed in app.main (docs/domain_events.md §2).
+
+    maintenance is below handover in ADR-002, so it does not import the event class; it reads the
+    fields `vehicle_id`, `odometer_km` and `occurred_at` by name.
+    """
+    return evaluate_trip(session, event.vehicle_id, event.odometer_km, event.occurred_at)
 
 
 def list_alerts(

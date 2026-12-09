@@ -1,7 +1,8 @@
 """US-13 (#98): evaluate the maintenance rules when a vehicle is returned. TC-MNT-05 to TC-MNT-07."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -13,6 +14,7 @@ from app.modules.maintenance import api as maintenance_api
 from app.modules.maintenance.domain import add_months
 from app.modules.maintenance.models import MaintenanceAlertModel
 from app.modules.vehicle import api as vehicle_api
+from app.shared.events import DomainEvent, EventBus
 from app.shared.problems import DomainError
 from app.shared.security import Role, issue_token
 
@@ -133,3 +135,36 @@ def test_alert_raised_on_return_is_in_the_open_list(api: TestClient, session, ad
 
     assert res.status_code == 200
     assert [a["id"] for a in res.json()["content"]] == [str(alert.id)]
+
+
+@dataclass(frozen=True, kw_only=True)
+class _TripCompleted(DomainEvent):
+    """Same fields as handover's TripCompletedEvent (docs/domain_events.md §2)."""
+
+    reservation_id: UUID
+    vehicle_id: UUID
+    odometer_km: int
+    trip_km: int
+    severe_damage_reported: bool
+
+
+def test_handler_evaluates_the_trip_from_the_event(session, add_vehicle):
+    """app.main subscribes on_trip_completed; handover gets the result back from bus.publish."""
+    vehicle_id = add_vehicle(60020, OIL_CHANGE=(50000, TODAY))
+    bus = EventBus()
+    bus.subscribe(_TripCompleted, maintenance_api.on_trip_completed)
+    event = _TripCompleted(
+        reservation_id=uuid4(),
+        vehicle_id=vehicle_id,
+        odometer_km=60020,
+        trip_km=570,
+        severe_damage_reported=False,
+    )
+
+    [result] = bus.publish(event, session)
+
+    assert isinstance(result, maintenance_api.TripEvaluationResult)
+    assert result.any_rule_due is True
+    assert [(a.rule_code, a.level, a.odometer_km_at_alert) for a in result.alerts] == [
+        ("OIL_CHANGE", "DUE", 60020)
+    ]

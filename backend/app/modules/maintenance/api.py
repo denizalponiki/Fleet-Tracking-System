@@ -8,7 +8,7 @@ from app.modules.maintenance.domain import (
     TripEvaluationResult,
     TripMaintenance,
 )
-from app.modules.maintenance.service import assess_for_trip, evaluate_trip
+from app.modules.maintenance.service import assess_for_trip, evaluate_trip, on_trip_completed
 
 __all__ = [
     "MaintenanceAlertDTO",
@@ -17,4 +17,5 @@ __all__ = [
     "TripMaintenance",
     "assess_for_trip",
     "evaluate_trip",
+    "on_trip_completed",
 ]
