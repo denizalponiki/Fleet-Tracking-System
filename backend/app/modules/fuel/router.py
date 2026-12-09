@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.modules.fuel import schemas, service
 from app.modules.fuel.repository import FuelReceiptRepository
+from app.modules.identity import api as identity_api
 from app.shared.db import get_session
+from app.shared.problems import DomainError
 from app.shared.security import CurrentUser, current_user
 
 router = APIRouter(tags=["fuel"])
@@ -35,12 +37,17 @@ def get_vehicle_lookup() -> service.VehicleLookup:
     return _stub
 
 
-def get_user_lookup() -> service.UserLookup:
-    # TEMPORARY: fixed name until app.modules.identity.api exposes a user lookup (US-01).
-    def _stub(user_id: UUID) -> service.UserInfo:
-        return service.UserInfo(id=user_id, full_name="FleetSync User")
+def get_user_lookup(session: Annotated[Session, Depends(get_session)]) -> service.UserLookup:
+    """Name of the user who records the receipt, read through the identity facade (ADR-002)."""
 
-    return _stub
+    def _lookup(user_id: UUID) -> service.UserInfo:
+        user = identity_api.get_user_summary(session, user_id)
+        if user is None:
+            # The token is valid but the account it names no longer exists.
+            raise DomainError(401, "UNAUTHORIZED", "The signed-in user no longer exists.")
+        return service.UserInfo(id=user.id, full_name=user.full_name)
+
+    return _lookup
 
 
 # ------------------------------------------------------------------ routes
