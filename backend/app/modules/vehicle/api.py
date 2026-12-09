@@ -47,6 +47,28 @@ def _to_summary(vehicle: Vehicle) -> VehicleSummaryDTO:
     )
 
 
+def change_vehicle_status(
+    session: Session,
+    vehicle_id: UUID,
+    to_status: str,
+    *,
+    reason: str,
+    changed_by: UUID | None = None,
+) -> None:
+    """Move the vehicle to `to_status` (a VehicleStatus value) and record the change.
+
+    Allowed transitions: docs/uml/state_diagrams.md §1. Raises DomainError 404 NOT_FOUND,
+    400 VALIDATION_ERROR for an unknown status, 409 INVALID_STATUS_TRANSITION otherwise.
+    `reason` is 3 to 300 characters; `changed_by` is None when the system decides.
+    """
+    service.change_status(session, vehicle_id, to_status, reason, changed_by)
+
+
+def update_odometer(session: Session, vehicle_id: UUID, odometer_km: int) -> None:
+    """Set the vehicle's mileage. Raises 404 NOT_FOUND, or 422 ODOMETER_DECREASED if it would go down."""
+    service.update_odometer(session, vehicle_id, odometer_km)
+
+
 def get_required_license_class(session: Session, vehicle_id: UUID) -> str | None:
     """Licence class needed to drive the vehicle, or None if it does not exist (US-05)."""
     vehicle = service.find_vehicle(session, vehicle_id)
@@ -64,8 +86,10 @@ __all__ = [
     "VehicleAddedEvent",
     "VehicleSummaryDTO",
     "VehiclesReadEvent",
+    "change_vehicle_status",
     "get_required_license_class",
     "get_tank_capacity_liters",
     "get_vehicle",
     "list_vehicles",
+    "update_odometer",
 ]

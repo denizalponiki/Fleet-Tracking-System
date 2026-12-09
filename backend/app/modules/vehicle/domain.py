@@ -71,6 +71,54 @@ class MaintenanceSummary:
     remaining_days: int | None = None
 
 
+# The allowed transitions of docs/uml/state_diagrams.md §1; every other change is rejected.
+ALLOWED_TRANSITIONS: frozenset[tuple[VehicleStatus, VehicleStatus]] = frozenset(
+    {
+        (VehicleStatus.AVAILABLE, VehicleStatus.IN_USE),
+        (VehicleStatus.IN_USE, VehicleStatus.AVAILABLE),
+        (VehicleStatus.IN_USE, VehicleStatus.IN_MAINTENANCE),
+        (VehicleStatus.IN_USE, VehicleStatus.OUT_OF_SERVICE),
+        (VehicleStatus.AVAILABLE, VehicleStatus.IN_MAINTENANCE),
+        (VehicleStatus.AVAILABLE, VehicleStatus.OUT_OF_SERVICE),
+        (VehicleStatus.OUT_OF_SERVICE, VehicleStatus.IN_MAINTENANCE),
+        (VehicleStatus.IN_MAINTENANCE, VehicleStatus.AVAILABLE),
+    }
+)
+
+
+def parse_status(value: str) -> VehicleStatus:
+    try:
+        return VehicleStatus(value)
+    except ValueError:
+        raise DomainError(
+            400,
+            "VALIDATION_ERROR",
+            f"Unknown vehicle status: {value}.",
+            errors=[{"field": "status", "message": f"Must be one of {', '.join(VehicleStatus)}."}],
+        ) from None
+
+
+def ensure_transition_allowed(from_status: VehicleStatus, to_status: VehicleStatus) -> None:
+    """409 INVALID_STATUS_TRANSITION for a change the state machine does not allow."""
+    if (from_status, to_status) not in ALLOWED_TRANSITIONS:
+        raise DomainError(
+            409,
+            "INVALID_STATUS_TRANSITION",
+            f"A vehicle that is {from_status} cannot be set to {to_status}.",
+        )
+
+
+def ensure_odometer_not_decreased(current_km: int, new_km: int) -> None:
+    """422 ODOMETER_DECREASED: the recorded mileage never goes backwards."""
+    if new_km < current_km:
+        raise DomainError(
+            422,
+            "ODOMETER_DECREASED",
+            f"The new mileage ({new_km:,} km) cannot be lower than "
+            f"the vehicle's recorded mileage ({current_km:,} km).",
+        )
+
+
 def vehicle_not_found_error(vehicle_id: UUID) -> DomainError:
     return DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
 
