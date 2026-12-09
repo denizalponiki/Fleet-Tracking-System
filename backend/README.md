@@ -20,6 +20,8 @@ backend/
 │           ├── repository.py   # queries on this module's tables
 │           ├── models.py       # ORM tables (docs/uml/er_diagram.md), private
 │           └── events.py       # events published / handlers subscribed
+├── alembic.ini
+├── migrations/             # Alembic migrations, the only way the schema changes
 └── tests/
 ```
 
@@ -44,6 +46,22 @@ uv run uvicorn app.main:app --reload --port 8000
 ```
 
 `JWT_SECRET` must be set (in `.env` or the environment); `DATABASE_URL` defaults to the local `db` settings from `.env.example`.
+
+## Database migrations
+
+The schema is changed only through Alembic migrations in `migrations/versions/`, written by hand from [er_diagram.md](../docs/uml/er_diagram.md). Autogenerate is off on purpose (see `migrations/env.py`). `DATABASE_URL` and `JWT_SECRET` must be set.
+
+```bash
+uv run alembic upgrade head
+```
+
+To change the schema, agree on it with the Lead Architect, update `er_diagram.md` and add a migration in the same PR. Never edit a migration that is already on `develop`.
+
+```bash
+uv run alembic revision --rev-id 0002 -m "add vehicle colour"
+```
+
+The PostgreSQL tests in `tests/test_migrations.py` are skipped unless `TEST_DATABASE_URL` points to a disposable database whose name ends with `_test`. They delete everything in it.
 
 ## Rules for module owners
 

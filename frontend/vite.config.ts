@@ -4,6 +4,9 @@ import react from '@vitejs/plugin-react';
 
 // The browser always calls /api/v1 (same origin as in production behind Nginx, see docs/c4/README.md).
 // In development Vite forwards these calls either to the Prism mock (default) or to a running backend.
+// Tests format dates in the team's time zone so the expected strings are the same on every machine.
+process.env.TZ ??= 'Europe/Istanbul';
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const target = env.API_PROXY_TARGET || 'http://localhost:4010';

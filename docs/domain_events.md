@@ -4,7 +4,7 @@
 > Version 0.2 · 2026-11-21 · Status: **agreed by both owners** (decisions in §7).
 > Related: [ADR-002](adr/ADR-002-modular-monolith.md) · [C4 §3.1](c4/README.md) · [SD-6](uml/sequence_diagrams.md) · [state machine](uml/state_diagrams.md) · [`openapi.yaml`](openapi.yaml) `recordReturn`
 
-This is the single source for domain events in FleetSync. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow: `TripCompletedEvent`.
+This is the single source for domain events in FleetSync. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow, `TripCompletedEvent`, and two between `vehicle` and `maintenance`: `VehicleAddedEvent` (§10) and `VehiclesReadEvent` (§11).
 
 ## 1. General rules
 
@@ -16,6 +16,7 @@ This is the single source for domain events in FleetSync. Domain events let a lo
 | Payload | Values and IDs only, never ORM objects. Immutable (`frozen=True`). |
 | Time | `occurred_at` is timezone-aware UTC. |
 | Delivery | Synchronous and in-process: the bus calls each handler immediately, inside the caller's database transaction (ADR-002 rule 4). |
+| Database access | The publisher passes its session: `bus.publish(event, session)`. The handler receives it as `handler(event, session)`; it is not part of the event. |
 | Failure | An exception in a handler aborts the request; the whole transaction rolls back and the client gets the error. No retry. |
 | Duplicates | In a synchronous bus an event is never delivered twice; `event_id` is kept for logs and traceability. |
 
@@ -176,3 +177,30 @@ sequenceDiagram
 |---|---|---|---|
 | Publisher owner (`handover`) | Mehmet Umut Oğuzcan | Approved | 2026-11-21 |
 | Subscriber owner (`maintenance`), Lead Architect | Ali Eren Kurt | Approved in review, pending this revision | 2026-11-21 |
+
+## 10. `VehicleAddedEvent`
+
+**Publisher:** `vehicle`, in `POST /vehicles` (US-07), once per added vehicle.
+**Subscriber:** `maintenance` (both modules: Ali Eren Kurt).
+**Purpose:** create one maintenance plan per active rule, starting from the vehicle's mileage and today's date. `vehicle` must not import `maintenance` (ADR-002 rule 3).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `event_id`, `occurred_at` | UUID, datetime (UTC) | From `DomainEvent`; the date in Europe/Istanbul is the start date of the plans |
+| `vehicle_id` | UUID | Added vehicle |
+| `odometer_km` | int | Its mileage, the start of the plans |
+
+The handler returns a `MaintenanceSummary` (class in `vehicle/api.py`), which `vehicle` copies into `Vehicle.maintenance` in the response.
+
+## 11. `VehiclesReadEvent`
+
+**Publisher:** `vehicle`, in `GET /vehicles` and `GET /vehicles/{vehicleId}` (US-08), once per request.
+**Subscriber:** `maintenance` (both modules: Ali Eren Kurt).
+**Purpose:** get the maintenance summary of the vehicles in the response. The handler only reads.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `event_id`, `occurred_at` | UUID, datetime (UTC) | From `DomainEvent`; the date in Europe/Istanbul is used for the date-based rules |
+| `odometer_km_by_vehicle` | map of UUID to int | Current mileage of each vehicle in the response |
+
+The handler returns a map of vehicle id to `MaintenanceSummary` with an entry for every vehicle in the event. It reads all plans with one query.
