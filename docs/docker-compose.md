@@ -22,10 +22,10 @@ development dependencies and local secrets are excluded from the image.
 
 ## Scope and dependencies
 
+The backend image includes `alembic.ini`, `migrations/` and `scripts/`. The scripts package is initially empty until #104 merges. Run the demo seed explicitly after startup; no passwords or demo records are injected automatically by this PR.
+
 - A healthy API confirms database connectivity, **not schema or demo readiness**.
-- develop currently has no Alembic migration environment or revisions.
-  This setup does not create tables automatically. Schema initialization must be
-  coordinated with the database/module owners before testing database-backed login.
+- The backend runs `alembic upgrade head` before starting Uvicorn. Migration failure prevents API startup. The initial revision creates the schema and default maintenance rules.
 - The integrated frontend uses the real API through Nginx; Prism is not used.
 - Demo seed data belongs to #104 and follows sprint2_seed_data_design.md.
 - Existing backend tests and the coverage gate from #331 remain unchanged.
@@ -48,11 +48,9 @@ A 503 health response indicates that the backend cannot query the database.
 The default Compose command builds all three services from the current branch.
 Open http://localhost:8080/login. Nginx preserves /api/v1 when forwarding to
 backend:8000 and serves index.html for browser routes. Real login requires
-initialized application tables and demo accounts (#104).
+demo accounts (#104); tables are initialized by Alembic on startup.
 
 ## Validation scope
 
 Build the image, start the services, verify the health response, restart the
-services and confirm data persistence on a Docker-enabled machine. Then validate
-schema initialization, demo accounts and frontend login once those dependencies
-are available. Configuration review alone is not runtime evidence.
+services and confirm data persistence on a Docker-enabled machine. The smoke workflow also verifies the migration revision and default rules. Demo accounts and frontend login still require #104. Configuration review alone is not runtime evidence.

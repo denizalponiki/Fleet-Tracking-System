@@ -37,6 +37,11 @@ jobs:
               assert json.load(response) == {"status": "ok", "database": True}
           PY
           test "$(docker compose exec -T backend id -u)" != "0"
+      - name: Verify migrated PostgreSQL schema and default rules
+        run: |
+          test "$(docker compose exec -T db psql -tA -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'SELECT version_num FROM alembic_version')" = "0001"
+          test "$(docker compose exec -T db psql -tA -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM maintenance_rule WHERE code IN ('OIL_CHANGE','TIRE_LIFE','INSPECTION')")" = "3"
+          test "$(docker compose exec -T db psql -tA -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('app_user','vehicle','location','maintenance_plan')")" = "4"
       - name: Verify SPA routing and real backend proxy
         run: |
           python - <<'PY'
