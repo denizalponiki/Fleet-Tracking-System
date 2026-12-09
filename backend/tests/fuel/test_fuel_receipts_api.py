@@ -3,7 +3,7 @@
 These tests run the real route, validation and error handlers. The database and the vehicle
 module are replaced through FastAPI dependency overrides, so no PostgreSQL is needed:
 - `FakeFuelReceiptRepository` keeps saved receipts in a list.
-- `FAKE_VEHICLES` stands in for app.modules.vehicle.api until US-07 is merged.
+- `FAKE_VEHICLES` stands in for the vehicle module (its facade is tested at the end of this file).
 The same scenarios run against PostgreSQL once the Testcontainers setup is in CI (test plan §4).
 """
 
@@ -15,6 +15,7 @@ import pytest
 from app.modules.fuel import router as fuel_router
 from app.modules.fuel.service import UserInfo, VehicleFuelInfo
 from app.modules.identity.api import UserDTO
+from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.security import Role, issue_token
 
 URL = "/api/v1/fuel-receipts"
@@ -200,4 +201,55 @@ def test_token_of_a_deleted_user_is_rejected_and_nothing_is_saved(api_with_ident
     response = api_with_identity.post(URL, json=valid_receipt(), headers=unknown_user)
 
     assert_problem(response, 401, "UNAUTHORIZED")
+    assert repo.saved == []
+
+
+# ------------------------------------------------------------------ tank capacity from the vehicle module
+
+
+@pytest.fixture
+def api_with_vehicle(app, client, repo, monkeypatch):
+    """Like `api`, but the vehicle is read through the real vehicle facade (monkeypatched).
+
+    The vehicle has a 60 L tank, so the old fixed 90 L stub would have accepted 80 L.
+    """
+    vehicle = VehicleSummaryDTO(
+        id=VEHICLE_ID, plate="42 FS 060", type="SEDAN", seat_count=5, odometer_km=12000, status="AVAILABLE"
+    )
+    vehicles = {VEHICLE_ID: vehicle}
+    tanks = {VEHICLE_ID: Decimal("60")}
+    monkeypatch.setattr(fuel_router.vehicle_api, "get_vehicle", lambda session, vid: vehicles.get(vid))
+    monkeypatch.setattr(
+        fuel_router.vehicle_api, "get_tank_capacity_liters", lambda session, vid: tanks.get(vid)
+    )
+    app.dependency_overrides[fuel_router.get_session] = lambda: None
+    app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_user_lookup] = lambda: (
+        lambda user_id: UserInfo(id=user_id, full_name="Test Driver")
+    )
+    yield client
+    app.dependency_overrides.clear()
+
+
+def test_tank_capacity_comes_from_the_vehicle(api_with_vehicle, auth, repo):
+    response = api_with_vehicle.post(URL, json=valid_receipt(liters=80, totalPrice=3520.0), headers=auth)
+
+    assert_problem(response, 422, "FUEL_EXCEEDS_TANK")
+    assert "42 FS 060" in response.json()["detail"]
+    assert "60" in response.json()["detail"]
+    assert repo.saved == []
+
+
+def test_receipt_within_the_vehicle_tank_is_saved(api_with_vehicle, auth, repo):
+    response = api_with_vehicle.post(URL, json=valid_receipt(liters=60, totalPrice=2640.0), headers=auth)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["unitPrice"] == 44.0
+    assert len(repo.saved) == 1
+
+
+def test_receipt_for_a_vehicle_missing_in_the_vehicle_module_is_rejected(api_with_vehicle, auth, repo):
+    response = api_with_vehicle.post(URL, json=valid_receipt(vehicleId=str(uuid4())), headers=auth)
+
+    assert_problem(response, 404, "NOT_FOUND")
     assert repo.saved == []
