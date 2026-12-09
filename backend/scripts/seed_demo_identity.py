@@ -1,12 +1,13 @@
-"""Load fictional identity records into an initialized demo database."""
+"""Load fictional identity and destination records into an initialized demo database."""
 import os
 from datetime import UTC, datetime, timedelta
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.modules.identity.models import DriverProfileModel, DrivingLicenseModel, UserModel
+from app.modules.reservation.api import list_locations
 from app.shared.db import get_engine
 from app.shared.security import Role, hash_password
 
@@ -51,13 +52,35 @@ def seed(session: Session, password: str) -> None:
         ))
 
 
+def seed_locations(session: Session) -> None:
+    """Load the public reservation catalog with its canonical IDs; reject conflicting rows."""
+    for location in list_locations():
+        values = {
+            "id": str(location.id),
+            "name": location.name,
+            "city": location.city,
+            "distance": location.distance_km_from_base,
+        }
+        session.execute(text(
+            "INSERT INTO location (id, name, city, distance_km_from_base) "
+            "VALUES (CAST(:id AS uuid), :name, :city, :distance) "
+            "ON CONFLICT (id) DO NOTHING"
+        ), values)
+        row = session.execute(text(
+            "SELECT name, city, distance_km_from_base FROM location WHERE id = CAST(:id AS uuid)"
+        ), values).one()
+        if tuple(row) != (location.name, location.city, location.distance_km_from_base):
+            raise ValueError(f"Conflicting existing demo location: {location.id}")
+
+
 def main() -> None:
     password = os.environ.get("DEMO_SEED_PASSWORD", "")
     if len(password) < 8:
         raise SystemExit("Set DEMO_SEED_PASSWORD to a demo-only password of at least 8 characters.")
     with Session(get_engine()) as session, session.begin():
         seed(session, password)
-    print("Demo identity records are ready.")
+        seed_locations(session)
+    print("Demo identity and destination records are ready.")
 
 
 if __name__ == "__main__":
