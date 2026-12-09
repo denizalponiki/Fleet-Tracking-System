@@ -6,6 +6,7 @@ import { AuthProvider } from '../auth/AuthContext';
 import { useAuth } from '../auth/useAuth';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
 import { AppShell } from '../layout/AppShell';
+import { ROUTER_FUTURE } from '../App';
 import { LoginPage } from './LoginPage';
 import { validateLogin } from './login';
 
@@ -30,7 +31,7 @@ function Probe() {
 
 function renderAt(path: string, mockRolePicker = false) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage mockRolePicker={mockRolePicker} />} />
