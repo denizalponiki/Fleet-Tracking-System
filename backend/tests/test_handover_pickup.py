@@ -48,7 +48,8 @@ class FakeModules:
             VEHICLE_ID: VehicleInfo(id=VEHICLE_ID, odometer_km=vehicle_odometer_km, status="AVAILABLE")
         }
         self.activated: list[UUID] = []
-        self.vehicle_status: dict[UUID, str] = {}
+        self.vehicle_status: dict[UUID, tuple[str, str, UUID]] = {}
+        self.odometer: dict[UUID, int] = {}
 
     def get_reservation(self, reservation_id: UUID) -> ReservationInfo | None:
         return self.reservations.get(reservation_id)
@@ -59,8 +60,13 @@ class FakeModules:
     def get_vehicle(self, vehicle_id: UUID) -> VehicleInfo | None:
         return self.vehicles.get(vehicle_id)
 
-    def set_vehicle_status(self, vehicle_id: UUID, status: str) -> None:
-        self.vehicle_status[vehicle_id] = status
+    def change_vehicle_status(
+        self, vehicle_id: UUID, to_status: str, *, reason: str, changed_by: UUID
+    ) -> None:
+        self.vehicle_status[vehicle_id] = (to_status, reason, changed_by)
+
+    def update_odometer(self, vehicle_id: UUID, odometer_km: int) -> None:
+        self.odometer[vehicle_id] = odometer_km
 
     def get_user(self, user_id: UUID) -> UserInfo:
         return UserInfo(id=user_id, full_name="Elif Demir")
@@ -125,6 +131,7 @@ def _assert_nothing_changed(modules: FakeModules, store: FakeStore) -> None:
     assert store.saved == []
     assert modules.activated == []
     assert modules.vehicle_status == {}
+    assert modules.odometer == {}
 
 
 # ------------------------------------------------------------------ success (AC1)
@@ -148,10 +155,11 @@ def test_pickup_returns_the_handover_record(api, modules, store):
 
 
 def test_pickup_activates_the_reservation_and_puts_the_vehicle_in_use(api, modules, store):
-    api.post(URL, json=_body(), headers=_auth())
+    api.post(URL, json=_body(odometerKm=59500), headers=_auth())
 
     assert modules.activated == [RESERVATION_ID]
-    assert modules.vehicle_status == {VEHICLE_ID: "IN_USE"}
+    assert modules.vehicle_status == {VEHICLE_ID: ("IN_USE", "Pickup", DRIVER_ID)}
+    assert modules.odometer == {VEHICLE_ID: 59500}
     [record] = store.saved
     assert record.type == "PICKUP"
     assert record.recorded_by == DRIVER_ID
@@ -331,8 +339,16 @@ def test_adapters_call_the_agreed_module_functions(monkeypatch):
     )
     monkeypatch.setattr(
         adapters.vehicle_api,
-        "set_vehicle_status",
-        lambda s, vid, status: calls.append(("status", s, vid, status)),
+        "change_vehicle_status",
+        lambda s, vid, to_status, *, reason, changed_by: calls.append(
+            ("status", s, vid, to_status, reason, changed_by)
+        ),
+        raising=False,
+    )
+    monkeypatch.setattr(
+        adapters.vehicle_api,
+        "update_odometer",
+        lambda s, vid, km: calls.append(("odometer", s, vid, km)),
         raising=False,
     )
     monkeypatch.setattr(
@@ -349,8 +365,13 @@ def test_adapters_call_the_agreed_module_functions(monkeypatch):
     )
     assert modules.get_user(DRIVER_ID) == UserInfo(id=DRIVER_ID, full_name="Elif Demir")
     modules.activate_reservation(RESERVATION_ID)
-    modules.set_vehicle_status(VEHICLE_ID, "IN_USE")
-    assert calls == [("activate", session, RESERVATION_ID), ("status", session, VEHICLE_ID, "IN_USE")]
+    modules.change_vehicle_status(VEHICLE_ID, "IN_USE", reason="Pickup", changed_by=DRIVER_ID)
+    modules.update_odometer(VEHICLE_ID, 59500)
+    assert calls == [
+        ("activate", session, RESERVATION_ID),
+        ("status", session, VEHICLE_ID, "IN_USE", "Pickup", DRIVER_ID),
+        ("odometer", session, VEHICLE_ID, 59500),
+    ]
 
 
 def test_adapters_return_none_or_404_for_missing_rows(monkeypatch):
