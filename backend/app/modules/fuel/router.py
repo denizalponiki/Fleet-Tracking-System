@@ -4,7 +4,6 @@ Add one route per operation in docs/openapi.yaml with the same operationId, and 
 Depends(current_user) or Depends(require_role(...)) from app.shared.security.
 """
 
-from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -14,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.modules.fuel import schemas, service
 from app.modules.fuel.repository import FuelReceiptRepository
 from app.modules.identity import api as identity_api
+from app.modules.vehicle import api as vehicle_api
 from app.shared.db import get_session
 from app.shared.problems import DomainError
 from app.shared.security import CurrentUser, current_user
@@ -28,13 +28,17 @@ def get_repository(session: Annotated[Session, Depends(get_session)]) -> FuelRec
     return FuelReceiptRepository(session)
 
 
-def get_vehicle_lookup() -> service.VehicleLookup:
-    # TEMPORARY (Sprint 3 plan, "work without waiting"): fixed value until US-07 adds a lookup to
-    # app.modules.vehicle.api. Replace with a call to that facade and delete this stub.
-    def _stub(vehicle_id: UUID) -> service.VehicleFuelInfo:
-        return service.VehicleFuelInfo(id=vehicle_id, plate="06 FS 102", tank_capacity_liters=Decimal("90"))
+def get_vehicle_lookup(session: Annotated[Session, Depends(get_session)]) -> service.VehicleLookup:
+    """Plate and tank capacity of the vehicle, read through the vehicle facade (ADR-002)."""
 
-    return _stub
+    def _lookup(vehicle_id: UUID) -> service.VehicleFuelInfo | None:
+        vehicle = vehicle_api.get_vehicle(session, vehicle_id)
+        tank_capacity = vehicle_api.get_tank_capacity_liters(session, vehicle_id)
+        if vehicle is None or tank_capacity is None:
+            return None
+        return service.VehicleFuelInfo(id=vehicle.id, plate=vehicle.plate, tank_capacity_liters=tank_capacity)
+
+    return _lookup
 
 
 def get_user_lookup(session: Annotated[Session, Depends(get_session)]) -> service.UserLookup:
