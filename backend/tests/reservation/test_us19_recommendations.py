@@ -1,27 +1,33 @@
 """US-19 · Recommend safe vehicles for a trip. One test covers each acceptance criterion."""
 
-from datetime import datetime, timedelta
-from uuid import UUID
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.modules.identity import api as identity_api
 from app.modules.identity.domain import DriverEligibilityDTO
+from app.modules.identity.models import UserModel
 from app.modules.maintenance import api as maintenance_api
 from app.modules.maintenance.api import MaintenanceFinding, TripMaintenance
-from app.modules.reservation import repository
-from app.modules.reservation.repository import ReservationWindow
+from app.modules.reservation.domain import as_utc
+from app.modules.reservation.models import LocationModel, ReservationModel
 from app.modules.reservation.service import recommend
 from app.modules.vehicle import api as vehicle_api
 from app.modules.vehicle.api import VehicleSummaryDTO
-from app.shared.db import get_session
-from app.shared.security import Role, issue_token
+from app.shared.db import Base, get_session
+from app.shared.security import Role, hash_password, issue_token
 
 IST = ZoneInfo("Europe/Istanbul")
 START = datetime(2026, 11, 12, 8, 0, tzinfo=IST)
 END = datetime(2026, 11, 13, 19, 0, tzinfo=IST)
 DRIVER = UUID("5a8c3e10-0000-4000-8000-000000000001")
+KONYA_ID = UUID("9c2b0000-0000-4000-8000-00000000c042")
 SAFE_ID = UUID("0b6f1c2a-0000-4000-8000-000000000102")
 DUE_ID = UUID("0b6f1c2a-0000-4000-8000-000000000101")
 SMALL_ID = UUID("0b6f1c2a-0000-4000-8000-000000000103")
@@ -46,15 +52,61 @@ def _eligible(*_args, **_kwargs) -> DriverEligibilityDTO:
     return DriverEligibilityDTO(driver_id=DRIVER, vehicle_id=_args[2], eligible=True, reasons=[])
 
 
-def _clear_maintenance(*_args, **_kwargs) -> TripMaintenance:
+def _clear_maintenance(session, vehicle_id, estimated_km, end_at) -> TripMaintenance:
+    del session, vehicle_id, estimated_km, end_at
     return TripMaintenance()
 
 
-@pytest.fixture(autouse=True)
-def _reset_windows():
-    repository.clear()
-    yield
-    repository.clear()
+@pytest.fixture
+def db_session():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    session = factory()
+    session.add(
+        UserModel(
+            id=DRIVER,
+            email="elif.demir@campus.edu.tr",
+            full_name="Elif Demir",
+            role=Role.STAFF.value,
+            password_hash=hash_password("demo1234"),
+        )
+    )
+    session.add(LocationModel(id=KONYA_ID, name="Konya Campus", city="Konya", distance_km_from_base=200))
+    session.commit()
+    try:
+        yield session
+    finally:
+        session.close()
+        Base.metadata.drop_all(engine)
+        engine.dispose()
+
+
+def _reserve(
+    session: Session,
+    vehicle_id: UUID,
+    start_at: datetime,
+    end_at: datetime,
+    *,
+    status: str = "CONFIRMED",
+) -> None:
+    session.add(
+        ReservationModel(
+            id=uuid4(),
+            vehicle_id=vehicle_id,
+            requester_id=DRIVER,
+            destination_id=KONYA_ID,
+            purpose="Field trip",
+            start_at=as_utc(start_at),
+            end_at=as_utc(end_at),
+            estimated_km=400,
+            seats_needed=7,
+            allow_ride_sharing=True,
+            status=status,
+            created_at=datetime.now(UTC),
+        )
+    )
+    session.commit()
 
 
 @pytest.fixture
@@ -71,21 +123,24 @@ def fleet(monkeypatch):
     return vehicles
 
 
-def _recommend(**overrides):
+def _recommend(session: Session, **overrides):
     values = {
+        "session": session,
         "driver_id": DRIVER,
         "start_at": START,
         "end_at": END,
         "seats": 7,
         "estimated_km": 400,
-        "destination_id": UUID("9c2b0000-0000-4000-8000-00000000c042"),
+        "destination_id": KONYA_ID,
     }
     values.update(overrides)
     return recommend(**values)
 
 
-def test_ac1_only_vehicles_that_pass_every_rule_are_recommended(fleet, monkeypatch):
-    repository.add_window(ReservationWindow(BUSY_ID, START, END))
+def test_ac1_only_vehicles_that_pass_every_rule_are_recommended(
+    db_session: Session, fleet, monkeypatch
+):
+    _reserve(db_session, BUSY_ID, START, END)
 
     def maintenance(session, vehicle_id, estimated_km, end_at):
         del session, estimated_km, end_at
@@ -96,7 +151,7 @@ def test_ac1_only_vehicles_that_pass_every_rule_are_recommended(fleet, monkeypat
         return TripMaintenance()
 
     monkeypatch.setattr(maintenance_api, "assess_for_trip", maintenance)
-    result = _recommend()
+    result = _recommend(db_session)
     recommended_ids = {item.vehicle.id for item in result.recommended}
     blocked_ids = {item.vehicle.id for item in result.blocked}
     assert recommended_ids == {SAFE_ID}
@@ -106,7 +161,7 @@ def test_ac1_only_vehicles_that_pass_every_rule_are_recommended(fleet, monkeypat
     assert result.estimated_km == 400
 
 
-def test_ac2_maintenance_too_close_is_blocked(fleet, monkeypatch):
+def test_ac2_maintenance_too_close_is_blocked(db_session: Session, fleet, monkeypatch):
     def maintenance(session, vehicle_id, estimated_km, end_at):
         del session, estimated_km, end_at
         if vehicle_id == DUE_ID:
@@ -116,13 +171,13 @@ def test_ac2_maintenance_too_close_is_blocked(fleet, monkeypatch):
         return TripMaintenance()
 
     monkeypatch.setattr(maintenance_api, "assess_for_trip", maintenance)
-    result = _recommend()
+    result = _recommend(db_session)
     due = next(item for item in result.blocked if item.vehicle.id == DUE_ID)
     assert [reason.code for reason in due.reasons] == ["MAINTENANCE_DUE_SOON"]
     assert DUE_ID not in {item.vehicle.id for item in result.recommended}
 
 
-def test_ac2_maintenance_due_is_blocked(fleet, monkeypatch):
+def test_ac2_maintenance_due_is_blocked(db_session: Session, fleet, monkeypatch):
     def maintenance(session, vehicle_id, estimated_km, end_at):
         del session, estimated_km, end_at
         if vehicle_id == DUE_ID:
@@ -132,30 +187,36 @@ def test_ac2_maintenance_due_is_blocked(fleet, monkeypatch):
         return TripMaintenance()
 
     monkeypatch.setattr(maintenance_api, "assess_for_trip", maintenance)
-    result = _recommend()
+    result = _recommend(db_session)
     due = next(item for item in result.blocked if item.vehicle.id == DUE_ID)
     assert due.reasons[0].code == "MAINTENANCE_DUE"
 
 
-def test_ac3_fewer_seats_than_requested_is_blocked(fleet):
-    result = _recommend(seats=7)
+def test_ac3_fewer_seats_than_requested_is_blocked(db_session: Session, fleet):
+    result = _recommend(db_session, seats=7)
     small = next(item for item in result.blocked if item.vehicle.id == SMALL_ID)
     assert small.reasons[0].code == "INSUFFICIENT_SEATS"
     assert "5 seats" in small.reasons[0].message
     assert "7 are needed" in small.reasons[0].message
 
 
-def test_ac4_vehicle_already_reserved_in_the_period_is_blocked(fleet):
-    repository.add_window(ReservationWindow(BUSY_ID, START + timedelta(hours=2), END))
-    result = _recommend()
+def test_ac4_vehicle_already_reserved_in_the_period_is_blocked(db_session: Session, fleet):
+    _reserve(db_session, BUSY_ID, START + timedelta(hours=2), END)
+    result = _recommend(db_session)
     busy = next(item for item in result.blocked if item.vehicle.id == BUSY_ID)
     assert busy.reasons[0].code == "CALENDAR_CONFLICT"
     assert BUSY_ID not in {item.vehicle.id for item in result.recommended}
 
 
-def test_back_to_back_reservation_is_not_a_calendar_conflict(fleet):
-    repository.add_window(ReservationWindow(BUSY_ID, START - timedelta(hours=2), START))
-    result = _recommend()
+def test_cancelled_reservation_does_not_block_vehicle(db_session: Session, fleet):
+    _reserve(db_session, BUSY_ID, START, END, status="CANCELLED")
+    result = _recommend(db_session)
+    assert BUSY_ID in {item.vehicle.id for item in result.recommended}
+
+
+def test_back_to_back_reservation_is_not_a_calendar_conflict(db_session: Session, fleet):
+    _reserve(db_session, BUSY_ID, START - timedelta(hours=2), START)
+    result = _recommend(db_session)
     assert BUSY_ID in {item.vehicle.id for item in result.recommended}
 
 
@@ -164,17 +225,17 @@ def _auth(role: Role = Role.STAFF) -> dict[str, str]:
 
 
 @pytest.fixture
-def recommendation_client(app):
+def recommendation_client(app, db_session: Session):
     def _override_session():
-        yield None
+        yield db_session
 
     app.dependency_overrides[get_session] = _override_session
-    from fastapi.testclient import TestClient
-
     return TestClient(app)
 
 
-def test_recommendations_endpoint_returns_the_contract_shape(recommendation_client, fleet, monkeypatch):
+def test_recommendations_endpoint_returns_the_contract_shape(
+    recommendation_client: TestClient, fleet, monkeypatch
+):
     monkeypatch.setattr(maintenance_api, "assess_for_trip", _clear_maintenance)
     response = recommendation_client.get(
         "/api/v1/vehicles/recommendations",
@@ -183,7 +244,7 @@ def test_recommendations_endpoint_returns_the_contract_shape(recommendation_clie
             "endAt": END.isoformat(),
             "seats": 7,
             "estimatedKm": 400,
-            "destinationId": "9c2b0000-0000-4000-8000-00000000c042",
+            "destinationId": str(KONYA_ID),
         },
         headers=_auth(),
     )
@@ -191,7 +252,7 @@ def test_recommendations_endpoint_returns_the_contract_shape(recommendation_clie
     body = response.json()
     assert body["query"]["seats"] == 7
     assert body["query"]["estimatedKm"] == 400
-    assert body["query"]["destinationId"] == "9c2b0000-0000-4000-8000-00000000c042"
+    assert body["query"]["destinationId"] == str(KONYA_ID)
     assert {item["vehicle"]["id"] for item in body["recommended"]} == {
         str(SAFE_ID),
         str(DUE_ID),
@@ -201,7 +262,34 @@ def test_recommendations_endpoint_returns_the_contract_shape(recommendation_clie
     assert blocked == {str(SMALL_ID): "INSUFFICIENT_SEATS"}
 
 
-def test_ineligible_driver_is_not_recommended(fleet, monkeypatch):
+def test_mixed_naive_and_aware_timestamps_do_not_crash(recommendation_client: TestClient, fleet):
+    ok = recommendation_client.get(
+        "/api/v1/vehicles/recommendations",
+        params={
+            "startAt": "2026-11-12T08:00:00",
+            "endAt": "2026-11-12T18:00:00+03:00",
+            "seats": 1,
+            "estimatedKm": 50,
+        },
+        headers=_auth(),
+    )
+    assert ok.status_code == 200
+
+    bad = recommendation_client.get(
+        "/api/v1/vehicles/recommendations",
+        params={
+            "startAt": "2026-11-12T18:00:00",
+            "endAt": "2026-11-12T08:00:00+03:00",
+            "seats": 1,
+            "estimatedKm": 50,
+        },
+        headers=_auth(),
+    )
+    assert bad.status_code == 400
+    assert bad.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_ineligible_driver_is_not_recommended(db_session: Session, fleet, monkeypatch):
     monkeypatch.setattr(
         identity_api,
         "check_driver_eligibility",
@@ -212,12 +300,12 @@ def test_ineligible_driver_is_not_recommended(fleet, monkeypatch):
             reasons=[],
         ),
     )
-    result = _recommend(seats=1)
+    result = _recommend(db_session, seats=1)
     assert result.recommended == ()
     assert all(any(reason.code == "LICENSE_CLASS_MISMATCH" for reason in item.reasons) for item in result.blocked)
 
 
-def test_recommendations_without_a_token_are_unauthorized(recommendation_client):
+def test_recommendations_without_a_token_are_unauthorized(recommendation_client: TestClient):
     response = recommendation_client.get(
         "/api/v1/vehicles/recommendations",
         params={"startAt": START.isoformat(), "endAt": END.isoformat(), "seats": 1, "estimatedKm": 10},

@@ -1,47 +1,26 @@
-"""Predefined destinations and confirmed trip windows of the reservation module.
+"""SQLAlchemy queries and predefined destinations of the reservation module (docs/uml/er_diagram.md §3)."""
 
-Release 1 destinations are a fixed list (system_vision.md assumption A2), not created
-through the API. The same ids are what US-47 loads into the location table.
-US-20 replaces the in-memory window list with the reservation table. The overlap rule is the
-same half-open range: a trip that starts when another ends is allowed.
-"""
-
-from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination, periods_overlap
+from app.modules.reservation.models import ReservationModel
 
-_BLOCKING_STATUSES = frozenset({"CONFIRMED", "ACTIVE"})
-
-
-@dataclass(frozen=True, slots=True)
-class ReservationWindow:
-    vehicle_id: UUID
-    start_at: datetime
-    end_at: datetime
-    status: str = "CONFIRMED"
-
-
-_windows: list[ReservationWindow] = []
+_BLOCKING_STATUSES = ("CONFIRMED", "ACTIVE")
 
 
 def list_destinations() -> list[Destination]:
     return list(PREDEFINED_DESTINATIONS)
 
 
-def clear() -> None:
-    _windows.clear()
-
-
-def add_window(window: ReservationWindow) -> None:
-    _windows.append(window)
-
-
-def has_overlap(vehicle_id: UUID, start_at: datetime, end_at: datetime) -> bool:
-    return any(
-        window.vehicle_id == vehicle_id
-        and window.status in _BLOCKING_STATUSES
-        and periods_overlap(window.start_at, window.end_at, start_at, end_at)
-        for window in _windows
-    )
+def has_overlap(session: Session, vehicle_id: UUID, start_at: datetime, end_at: datetime) -> bool:
+    rows = session.scalars(
+        select(ReservationModel).where(
+            ReservationModel.vehicle_id == vehicle_id,
+            ReservationModel.status.in_(_BLOCKING_STATUSES),
+        )
+    ).all()
+    return any(periods_overlap(row.start_at, row.end_at, start_at, end_at) for row in rows)

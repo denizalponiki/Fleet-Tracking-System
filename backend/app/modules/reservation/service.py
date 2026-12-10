@@ -13,6 +13,7 @@ from app.modules.reservation.domain import (
     Destination,
     Reason,
     VehicleCandidate,
+    as_utc,
     classify_vehicle,
     validate_trip_window,
 )
@@ -39,16 +40,17 @@ def list_destinations() -> list[Destination]:
 
 def recommend(
     *,
+    session: Session,
     driver_id: UUID,
     start_at: datetime,
     end_at: datetime,
     seats: int,
     estimated_km: int,
     destination_id: UUID | None = None,
-    session: Session | None = None,
 ) -> Recommendation:
     """US-19: recommend vehicles that pass every rule, and list the others with reasons."""
     validate_trip_window(start_at, end_at)
+    start_utc, end_utc = as_utc(start_at), as_utc(end_at)
     recommended: list[ClassifiedVehicle] = []
     blocked: list[ClassifiedVehicle] = []
     for summary in vehicle_api.list_vehicles(session):
@@ -66,13 +68,13 @@ def recommend(
             driver_id,
             vehicle.id,
             vehicle.required_license_class,
-            end_at,
+            end_utc,
         )
-        maintenance = maintenance_api.assess_for_trip(session, vehicle.id, estimated_km, end_at)
+        maintenance = maintenance_api.assess_for_trip(session, vehicle.id, estimated_km, end_utc)
         classified = classify_vehicle(
             vehicle,
             seats=seats,
-            overlaps=has_overlap(vehicle.id, start_at, end_at),
+            overlaps=has_overlap(session, vehicle.id, start_utc, end_utc),
             eligible=eligibility.eligible,
             eligibility_reasons=tuple(Reason(reason.code, reason.message) for reason in eligibility.reasons),
             maintenance_blocks=tuple(Reason(finding.code, finding.message) for finding in maintenance.blocks),

@@ -36,21 +36,21 @@ def list_locations() -> list[LocationView]:
 
 def recommend(
     *,
+    session: Session,
     driver_id: UUID,
     start_at: datetime,
     end_at: datetime,
     seats: int,
     estimated_km: int,
     destination_id: UUID | None = None,
-    session: Session | None = None,
 ) -> Recommendation:
     """US-19. Other modules ask here; they do not import the recommendation service."""
     return recommend_trip(
+        session=session,
         driver_id=driver_id,
         start_at=start_at,
         end_at=end_at,
         seats=seats,
         estimated_km=estimated_km,
         destination_id=destination_id,
-        session=session,
     )
