@@ -44,6 +44,12 @@ class LocationResponse(_Camel):
     distance_km_from_base: int = Field(alias="distanceKmFromBase")
 
 
+class PassengerResponse(_Camel):
+    user_id: UUID = Field(alias="userId")
+    full_name: str = Field(alias="fullName")
+    joined_at: datetime = Field(alias="joinedAt")
+
+
 class ReservationResponse(_Camel):
     id: UUID
     vehicle: VehicleSummaryResponse
@@ -57,5 +63,5 @@ class ReservationResponse(_Camel):
     seats_available: int = Field(alias="seatsAvailable")
     allow_ride_sharing: bool = Field(alias="allowRideSharing")
     status: str
-    passengers: list = Field(default_factory=list)
+    passengers: list[PassengerResponse]
     created_at: datetime = Field(alias="createdAt")

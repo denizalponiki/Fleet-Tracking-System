@@ -11,6 +11,7 @@ from app.modules.reservation.schemas import (
     CancelRequest,
     Location,
     LocationResponse,
+    PassengerResponse,
     ReservationResponse,
     UserSummaryResponse,
     VehicleSummaryResponse,
@@ -24,6 +25,7 @@ router = APIRouter(tags=["reservations", "locations"])
 
 def _to_response(cancelled: CancelledReservation) -> ReservationResponse:
     reservation = cancelled.reservation
+    taken = reservation.seats_needed + len(cancelled.passengers)
     return ReservationResponse(
         id=reservation.id,
         vehicle=VehicleSummaryResponse(
@@ -46,10 +48,13 @@ def _to_response(cancelled: CancelledReservation) -> ReservationResponse:
         endAt=reservation.end_at,
         estimatedKm=reservation.estimated_km,
         seatsNeeded=reservation.seats_needed,
-        seatsAvailable=max(cancelled.vehicle.seat_count - reservation.seats_needed, 0),
+        seatsAvailable=max(cancelled.vehicle.seat_count - taken, 0),
         allowRideSharing=reservation.allow_ride_sharing,
         status=reservation.status,
-        passengers=[],
+        passengers=[
+            PassengerResponse(userId=item.user_id, fullName=item.full_name, joinedAt=item.joined_at)
+            for item in cancelled.passengers
+        ],
         createdAt=reservation.created_at,
     )
 
@@ -83,6 +88,11 @@ def post_cancel(
     session: Annotated[Session, Depends(get_session)],
     body: Annotated[CancelRequest | None, Body()] = None,
 ) -> ReservationResponse:
-    del body
-    cancelled = cancel_reservation(session, reservation_id=reservationId, user_id=user.id, role=user.role)
+    cancelled = cancel_reservation(
+        session,
+        reservation_id=reservationId,
+        user_id=user.id,
+        role=user.role,
+        reason=body.reason if body is not None else None,
+    )
     return _to_response(cancelled)

@@ -58,9 +58,12 @@ def periods_overlap(start_a: datetime, end_a: datetime, start_b: datetime, end_b
 
 
 def assert_cancellable(status: str) -> None:
-    if status != "CONFIRMED":
-        raise DomainError(
-            409,
-            "RESERVATION_NOT_CANCELLABLE",
-            f"The vehicle has already been picked up ({status}); the reservation cannot be cancelled.",
-        )
+    if status == "CONFIRMED":
+        return
+    if status == "CANCELLED":
+        detail = "The reservation is already cancelled."
+    elif status == "COMPLETED":
+        detail = "The trip has already been completed; the reservation cannot be cancelled."
+    else:
+        detail = f"The vehicle has already been picked up ({status}); the reservation cannot be cancelled."
+    raise DomainError(409, "RESERVATION_NOT_CANCELLABLE", detail)
