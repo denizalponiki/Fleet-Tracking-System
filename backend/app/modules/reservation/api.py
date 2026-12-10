@@ -35,14 +35,24 @@ class PassengerSeat:
 
 @dataclass(frozen=True, slots=True)
 class JoinedRide:
-    reservation: ReservationModel
-    vehicle: VehicleSummaryDTO
+    id: UUID
+    requester_id: UUID
     requester_name: str
+    destination_id: UUID
     destination_name: str
     destination_city: str
     distance_km_from_base: int
-    passengers: tuple[PassengerSeat, ...]
+    purpose: str
+    start_at: datetime
+    end_at: datetime
+    estimated_km: int
+    seats_needed: int
     seats_available: int
+    allow_ride_sharing: bool
+    status: str
+    created_at: datetime
+    vehicle: VehicleSummaryDTO
+    passengers: tuple[PassengerSeat, ...]
 
 
 def list_locations() -> list[LocationView]:
@@ -60,9 +70,22 @@ def list_locations() -> list[LocationView]:
 
 def join_ride(session: Session, reservation_id: UUID, user_id: UUID) -> JoinedRide:
     """Add the signed-in user as a passenger when the ride still has a free seat."""
-    reservation = session.get(ReservationModel, reservation_id)
+    reservation = session.scalar(
+        select(ReservationModel).where(ReservationModel.id == reservation_id).with_for_update()
+    )
     if reservation is None:
         raise DomainError(404, "NOT_FOUND", "No reservation exists with this id.")
+    if reservation.status != "CONFIRMED":
+        raise DomainError(
+            409,
+            "INVALID_RESERVATION_STATE",
+            "Passengers can only join a confirmed reservation; "
+            f"the reservation status is {reservation.status}.",
+        )
+    if not reservation.allow_ride_sharing:
+        raise DomainError(409, "INVALID_RESERVATION_STATE", "This reservation is closed to ride sharing.")
+    if user_id == reservation.requester_id:
+        raise DomainError(409, "ALREADY_JOINED", "You are already the driver of this ride.")
     rows = list(
         session.scalars(
             select(RidePassengerModel).where(RidePassengerModel.reservation_id == reservation_id)
@@ -89,14 +112,24 @@ def join_ride(session: Session, reservation_id: UUID, user_id: UUID) -> JoinedRi
     destination = session.get(LocationModel, reservation.destination_id)
     taken = reservation.seats_needed + len(passengers)
     return JoinedRide(
-        reservation=reservation,
-        vehicle=vehicle,
+        id=reservation.id,
+        requester_id=reservation.requester_id,
         requester_name=requester.full_name if requester is not None else "Unknown",
+        destination_id=reservation.destination_id,
         destination_name=destination.name if destination is not None else "Unknown",
         destination_city=destination.city if destination is not None else "Unknown",
         distance_km_from_base=destination.distance_km_from_base if destination is not None else 0,
-        passengers=passengers,
+        purpose=reservation.purpose,
+        start_at=reservation.start_at,
+        end_at=reservation.end_at,
+        estimated_km=reservation.estimated_km,
+        seats_needed=reservation.seats_needed,
         seats_available=max(vehicle.seat_count - taken, 0),
+        allow_ride_sharing=reservation.allow_ride_sharing,
+        status=reservation.status,
+        created_at=reservation.created_at,
+        vehicle=vehicle,
+        passengers=passengers,
     )
 
 

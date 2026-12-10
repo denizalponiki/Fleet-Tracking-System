@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.main import create_app
 from app.modules.identity.models import UserModel
+from app.modules.reservation import api as reservation_api
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.db import Base, get_session
@@ -63,7 +64,13 @@ def client(monkeypatch: pytest.MonkeyPatch):
     session.close()
 
 
-def _ride(session, seats_needed: int = 7) -> UUID:
+def _ride(
+    session,
+    *,
+    seats_needed: int = 7,
+    allow_ride_sharing: bool = True,
+    status: str = "CONFIRMED",
+) -> UUID:
     reservation_id = uuid4()
     session.add(
         ReservationModel(
@@ -76,8 +83,8 @@ def _ride(session, seats_needed: int = 7) -> UUID:
             end_at=START + timedelta(hours=2),
             estimated_km=400,
             seats_needed=seats_needed,
-            allow_ride_sharing=True,
-            status="CONFIRMED",
+            allow_ride_sharing=allow_ride_sharing,
+            status=status,
             created_at=START,
         )
     )
@@ -85,10 +92,10 @@ def _ride(session, seats_needed: int = 7) -> UUID:
     return reservation_id
 
 
-def _join(client: TestClient, reservation_id: UUID):
+def _join(client: TestClient, reservation_id: UUID, user_id: UUID = RIDER):
     return client.post(
         f"/api/v1/reservations/{reservation_id}/passengers",
-        headers={"Authorization": f"Bearer {issue_token(RIDER, Role.STAFF)}"},
+        headers={"Authorization": f"Bearer {issue_token(user_id, Role.STAFF)}"},
     )
 
 
@@ -100,6 +107,12 @@ def test_a_free_seat_adds_the_passenger_and_decreases_seats_available(client: Te
     assert body["seatsAvailable"] == 1
     assert body["passengers"][0]["fullName"] == "Can Yilmaz"
     assert body["passengers"][0]["userId"] == str(RIDER)
+
+
+def test_facade_returns_plain_dto_without_orm_model(client: TestClient) -> None:
+    reservation_id = _ride(client.db, seats_needed=7)  # type: ignore[attr-defined]
+    joined = reservation_api.join_ride(client.db, reservation_id, RIDER)  # type: ignore[attr-defined]
+    assert not any(isinstance(getattr(joined, f), Base) for f in joined.__slots__)
 
 
 def test_a_full_ride_returns_seat_capacity_exceeded(client: TestClient) -> None:
@@ -118,6 +131,30 @@ def test_joining_twice_returns_already_joined(client: TestClient) -> None:
     response = _join(client, reservation_id)
     assert response.status_code == 409
     assert response.json()["code"] == "ALREADY_JOINED"
+
+
+def test_owner_joining_own_ride_returns_already_joined(client: TestClient) -> None:
+    reservation_id = _ride(client.db, seats_needed=7)  # type: ignore[attr-defined]
+    response = _join(client, reservation_id, user_id=DRIVER)
+    assert response.status_code == 409
+    assert response.json()["code"] == "ALREADY_JOINED"
+
+
+@pytest.mark.parametrize("status", ["ACTIVE", "COMPLETED", "CANCELLED"])
+def test_joining_non_confirmed_ride_returns_invalid_reservation_state(
+    client: TestClient, status: str
+) -> None:
+    reservation_id = _ride(client.db, status=status)  # type: ignore[attr-defined]
+    response = _join(client, reservation_id)
+    assert response.status_code == 409
+    assert response.json()["code"] == "INVALID_RESERVATION_STATE"
+
+
+def test_joining_ride_closed_to_sharing_returns_409(client: TestClient) -> None:
+    reservation_id = _ride(client.db, allow_ride_sharing=False)  # type: ignore[attr-defined]
+    response = _join(client, reservation_id)
+    assert response.status_code == 409
+    assert response.json()["code"] == "INVALID_RESERVATION_STATE"
 
 
 def test_joining_requires_a_token(client: TestClient) -> None:

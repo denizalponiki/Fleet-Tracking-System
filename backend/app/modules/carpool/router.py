@@ -22,9 +22,8 @@ router = APIRouter(tags=["carpool"])
 
 
 def _to_response(ride: JoinedRide) -> ReservationResponse:
-    reservation = ride.reservation
     return ReservationResponse(
-        id=reservation.id,
+        id=ride.id,
         vehicle=VehicleSummaryResponse(
             id=ride.vehicle.id,
             plate=ride.vehicle.plate,
@@ -33,26 +32,26 @@ def _to_response(ride: JoinedRide) -> ReservationResponse:
             odometerKm=ride.vehicle.odometer_km,
             status=ride.vehicle.status,
         ),
-        requester=UserSummaryResponse(id=reservation.requester_id, fullName=ride.requester_name),
+        requester=UserSummaryResponse(id=ride.requester_id, fullName=ride.requester_name),
         destination=LocationResponse(
-            id=reservation.destination_id,
+            id=ride.destination_id,
             name=ride.destination_name,
             city=ride.destination_city,
             distanceKmFromBase=ride.distance_km_from_base,
         ),
-        purpose=reservation.purpose,
-        startAt=reservation.start_at,
-        endAt=reservation.end_at,
-        estimatedKm=reservation.estimated_km,
-        seatsNeeded=reservation.seats_needed,
+        purpose=ride.purpose,
+        startAt=ride.start_at,
+        endAt=ride.end_at,
+        estimatedKm=ride.estimated_km,
+        seatsNeeded=ride.seats_needed,
         seatsAvailable=ride.seats_available,
-        allowRideSharing=reservation.allow_ride_sharing,
-        status=reservation.status,
+        allowRideSharing=ride.allow_ride_sharing,
+        status=ride.status,
         passengers=[
             PassengerResponse(userId=seat.user_id, fullName=seat.full_name, joinedAt=seat.joined_at)
             for seat in ride.passengers
         ],
-        createdAt=reservation.created_at,
+        createdAt=ride.created_at,
     )
 
 
