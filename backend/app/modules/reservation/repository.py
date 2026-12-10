@@ -1,11 +1,16 @@
-"""Queries for removing a passenger from a ride (US-25)."""
+"""Queries for removing a passenger from a ride (US-25) and predefined destinations (US-18)."""
 
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination
 from app.modules.reservation.models import ReservationModel, RidePassengerModel
+
+
+def list_destinations() -> list[Destination]:
+    return list(PREDEFINED_DESTINATIONS)
 
 
 def get_reservation(session: Session, reservation_id: UUID) -> ReservationModel | None:
