@@ -87,8 +87,8 @@ def _recommend(**overrides):
 def test_ac1_only_vehicles_that_pass_every_rule_are_recommended(fleet, monkeypatch):
     repository.add_window(ReservationWindow(BUSY_ID, START, END))
 
-    def maintenance(vehicle_id, estimated_km, end_at):
-        del estimated_km, end_at
+    def maintenance(session, vehicle_id, estimated_km, end_at):
+        del session, estimated_km, end_at
         if vehicle_id == DUE_ID:
             return TripMaintenance(
                 blocks=(MaintenanceFinding("MAINTENANCE_DUE", "Oil change is too close for this trip."),)
@@ -107,8 +107,8 @@ def test_ac1_only_vehicles_that_pass_every_rule_are_recommended(fleet, monkeypat
 
 
 def test_ac2_maintenance_too_close_is_blocked(fleet, monkeypatch):
-    def maintenance(vehicle_id, estimated_km, end_at):
-        del estimated_km, end_at
+    def maintenance(session, vehicle_id, estimated_km, end_at):
+        del session, estimated_km, end_at
         if vehicle_id == DUE_ID:
             return TripMaintenance(
                 blocks=(MaintenanceFinding("MAINTENANCE_DUE_SOON", "Service falls inside the trip buffer."),)
@@ -123,8 +123,8 @@ def test_ac2_maintenance_too_close_is_blocked(fleet, monkeypatch):
 
 
 def test_ac2_maintenance_due_is_blocked(fleet, monkeypatch):
-    def maintenance(vehicle_id, estimated_km, end_at):
-        del estimated_km, end_at
+    def maintenance(session, vehicle_id, estimated_km, end_at):
+        del session, estimated_km, end_at
         if vehicle_id == DUE_ID:
             return TripMaintenance(
                 blocks=(MaintenanceFinding("MAINTENANCE_DUE", "Oil change is due before the trip ends."),)
@@ -199,10 +199,6 @@ def test_recommendations_endpoint_returns_the_contract_shape(recommendation_clie
     }
     blocked = {item["vehicle"]["id"]: item["reasons"][0]["code"] for item in body["blocked"]}
     assert blocked == {str(SMALL_ID): "INSUFFICIENT_SEATS"}
-
-
-def test_default_maintenance_stub_does_not_invent_blocks():
-    assert maintenance_api.assess_for_trip(SAFE_ID, 400, END).blocks == ()
 
 
 def test_ineligible_driver_is_not_recommended(fleet, monkeypatch):

@@ -68,7 +68,7 @@ def recommend(
             vehicle.required_license_class,
             end_at,
         )
-        maintenance = maintenance_api.assess_for_trip(vehicle.id, estimated_km, end_at)
+        maintenance = maintenance_api.assess_for_trip(session, vehicle.id, estimated_km, end_at)
         classified = classify_vehicle(
             vehicle,
             seats=seats,
