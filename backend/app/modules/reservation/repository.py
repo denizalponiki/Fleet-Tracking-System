@@ -1,11 +1,37 @@
-"""Predefined destinations of the reservation module (docs/uml/er_diagram.md, table location).
+"""Queries for rides that can be shared (US-23) and predefined destinations (US-18)."""
 
-Release 1 destinations are a fixed list (system_vision.md assumption A2), not created
-through the API. The same ids are what US-47 loads into the location table.
-"""
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination
+from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
+
+SHAREABLE_STATUSES = ("CONFIRMED",)
 
 
 def list_destinations() -> list[Destination]:
     return list(PREDEFINED_DESTINATIONS)
+
+
+def shareable_reservations(
+    session: Session, destination_id: UUID
+) -> list[tuple[ReservationModel, LocationModel, int]]:
+    passenger_count = (
+        select(func.count())
+        .select_from(RidePassengerModel)
+        .where(RidePassengerModel.reservation_id == ReservationModel.id)
+        .correlate(ReservationModel)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(ReservationModel, LocationModel, passenger_count)
+        .join(LocationModel, LocationModel.id == ReservationModel.destination_id)
+        .where(
+            ReservationModel.destination_id == destination_id,
+            ReservationModel.allow_ride_sharing.is_(True),
+            ReservationModel.status.in_(SHAREABLE_STATUSES),
+        )
+    )
+    return list(session.execute(stmt).all())
