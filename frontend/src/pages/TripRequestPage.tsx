@@ -361,7 +361,7 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
         </dl>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
-            to="/handover/pickup"
+            to={`/handover/pickup?reservation=${r.id}`}
             className="inline-flex items-center justify-center rounded-[10px] bg-primary px-[18px] py-3 text-sm font-semibold text-white hover:bg-primary-dark"
           >
             Start pickup checklist
