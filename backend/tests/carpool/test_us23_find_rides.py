@@ -63,7 +63,14 @@ def client(monkeypatch: pytest.MonkeyPatch):
     session.close()
 
 
-def _add(session, *, start: datetime, seats_needed: int = 7, sharing: bool = True) -> None:
+def _add(
+    session,
+    *,
+    start: datetime,
+    seats_needed: int = 7,
+    sharing: bool = True,
+    status: str = "CONFIRMED",
+) -> None:
     session.add(
         ReservationModel(
             id=uuid4(),
@@ -76,7 +83,7 @@ def _add(session, *, start: datetime, seats_needed: int = 7, sharing: bool = Tru
             estimated_km=400,
             seats_needed=seats_needed,
             allow_ride_sharing=sharing,
-            status="CONFIRMED",
+            status=status,
             created_at=DEPART,
         )
     )
@@ -111,6 +118,12 @@ def test_a_ride_thirty_one_minutes_later_is_not_returned(client: TestClient) -> 
 def test_a_full_ride_or_a_closed_ride_is_not_returned(client: TestClient) -> None:
     _add(client.db, start=DEPART + timedelta(minutes=10), seats_needed=9)  # type: ignore[attr-defined]
     _add(client.db, start=DEPART + timedelta(minutes=10), sharing=False)  # type: ignore[attr-defined]
+    assert _matches(client) == []
+
+
+@pytest.mark.parametrize("status", ["ACTIVE", "COMPLETED", "CANCELLED"])
+def test_non_confirmed_rides_are_not_returned(client: TestClient, status: str) -> None:
+    _add(client.db, start=DEPART + timedelta(minutes=10), status=status)  # type: ignore[attr-defined]
     assert _matches(client) == []
 
 

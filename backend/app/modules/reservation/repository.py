@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 
-SHAREABLE_STATUSES = ("CONFIRMED", "ACTIVE")
+SHAREABLE_STATUSES = ("CONFIRMED",)
 
 
 def list_destinations() -> list[Destination]:
