@@ -144,3 +144,15 @@ def test_missing_reservation_is_not_found(client: TestClient) -> None:
 def test_listing_requires_a_token(client: TestClient) -> None:
     response = client.get("/api/v1/reservations")
     assert response.status_code == 401
+
+
+def test_unknown_status_filter_returns_400_validation_error(client: TestClient) -> None:
+    response = client.get("/api/v1/reservations?status=FOO", headers=_auth(STAFF, Role.STAFF))
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_valid_status_filter_matches_reservations(client: TestClient) -> None:
+    response = client.get("/api/v1/reservations?status=CONFIRMED", headers=_auth(STAFF, Role.STAFF))
+    assert response.status_code == 200
+    assert len(response.json()["content"]) == 2

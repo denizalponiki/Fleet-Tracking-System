@@ -1,9 +1,17 @@
 """Pydantic request/response models of the reservation module. They must match docs/openapi.yaml (tags: reservations, locations)."""
 
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class ReservationStatus(StrEnum):
+    CONFIRMED = "CONFIRMED"
+    ACTIVE = "ACTIVE"
+    COMPLETED = "COMPLETED"
+    CANCELLED = "CANCELLED"
 
 
 class _Camel(BaseModel):

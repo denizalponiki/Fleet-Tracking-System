@@ -16,6 +16,7 @@ from app.modules.reservation.schemas import (
     PassengerResponse,
     ReservationPageResponse,
     ReservationResponse,
+    ReservationStatus,
     UserSummaryResponse,
     VehicleSummaryResponse,
 )
@@ -84,7 +85,7 @@ def list_locations(_user: Annotated[CurrentUser, Depends(current_user)]) -> list
 def get_reservations(
     user: Annotated[CurrentUser, Depends(current_user)],
     session: Annotated[Session, Depends(get_session)],
-    status: str | None = None,
+    status: ReservationStatus | None = None,
     vehicleId: UUID | None = None,
     start_from: Annotated[datetime | None, Query(alias="from")] = None,
     end_to: Annotated[datetime | None, Query(alias="to")] = None,
@@ -95,7 +96,7 @@ def get_reservations(
         session,
         user_id=user.id,
         role=user.role,
-        status=status,
+        status=status.value if status is not None else None,
         vehicle_id=vehicleId,
         start_from=start_from,
         end_to=end_to,
