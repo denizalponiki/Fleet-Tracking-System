@@ -1,4 +1,4 @@
-"""Queries for cancelling a reservation and freeing its period (US-22)."""
+"""Queries for cancelling a reservation and predefined destinations (US-18, US-22)."""
 
 from datetime import datetime
 from uuid import UUID
@@ -6,10 +6,14 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.reservation.domain import periods_overlap
+from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination, periods_overlap
 from app.modules.reservation.models import ReservationModel
 
 BLOCKING_STATUSES = ("CONFIRMED", "ACTIVE")
+
+
+def list_destinations() -> list[Destination]:
+    return list(PREDEFINED_DESTINATIONS)
 
 
 def get_reservation(session: Session, reservation_id: UUID) -> ReservationModel | None:

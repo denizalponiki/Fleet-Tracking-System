@@ -6,9 +6,10 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
-from app.modules.reservation.domain import assert_cancellable
+from app.modules.reservation.domain import Destination, assert_cancellable
 from app.modules.reservation.models import LocationModel, ReservationModel
 from app.modules.reservation.repository import get_reservation
+from app.modules.reservation.repository import list_destinations as load_destinations
 from app.modules.vehicle import api as vehicle_api
 from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.problems import DomainError
@@ -23,6 +24,11 @@ class CancelledReservation:
     destination_name: str
     destination_city: str
     distance_km_from_base: int
+
+
+def list_destinations() -> list[Destination]:
+    """Destinations a staff member can choose, each with its distance from the main campus."""
+    return load_destinations()
 
 
 def cancel_reservation(
