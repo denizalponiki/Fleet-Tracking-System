@@ -19,6 +19,17 @@ class Location(BaseModel):
     distanceKmFromBase: int
 
 
+class NewReservationRequest(_Camel):
+    vehicle_id: UUID = Field(alias="vehicleId")
+    destination_id: UUID = Field(alias="destinationId")
+    purpose: str = Field(min_length=3, max_length=200)
+    start_at: datetime = Field(alias="startAt")
+    end_at: datetime = Field(alias="endAt")
+    estimated_km: int = Field(alias="estimatedKm", ge=1, le=5000)
+    seats_needed: int = Field(alias="seatsNeeded", ge=1, le=60)
+    allow_ride_sharing: bool = Field(default=True, alias="allowRideSharing")
+
+
 class VehicleSummaryResponse(_Camel):
     id: UUID
     plate: str
@@ -56,3 +67,32 @@ class RecommendationResultResponse(BaseModel):
     query: RecommendationQueryResponse
     recommended: list[VehicleOptionResponse]
     blocked: list[BlockedVehicleResponse]
+
+
+class UserSummaryResponse(_Camel):
+    id: UUID
+    full_name: str = Field(alias="fullName")
+
+
+class LocationResponse(_Camel):
+    id: UUID
+    name: str
+    city: str
+    distance_km_from_base: int = Field(alias="distanceKmFromBase")
+
+
+class ReservationResponse(_Camel):
+    id: UUID
+    vehicle: VehicleSummaryResponse
+    requester: UserSummaryResponse
+    destination: LocationResponse
+    purpose: str
+    start_at: datetime = Field(alias="startAt")
+    end_at: datetime = Field(alias="endAt")
+    estimated_km: int = Field(alias="estimatedKm")
+    seats_needed: int = Field(alias="seatsNeeded")
+    seats_available: int = Field(alias="seatsAvailable")
+    allow_ride_sharing: bool = Field(alias="allowRideSharing")
+    status: str
+    passengers: list = Field(default_factory=list)
+    created_at: datetime = Field(alias="createdAt")
