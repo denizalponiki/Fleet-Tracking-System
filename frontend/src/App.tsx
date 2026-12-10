@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
+import { HandoverPage } from './pages/HandoverPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { TripRequestPage } from './pages/TripRequestPage';
 import { VehiclesPage } from './pages/VehiclesPage';
@@ -12,8 +13,6 @@ export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: t
 /** Routes follow the screen list in docs/ui_ux_flow_and_dashboard.md §6.4. */
 const SCREENS: { path: string; title: string; story: string }[] = [
   { path: '/reservations', title: 'Reservations', story: 'US-40' },
-  { path: '/handover/pickup', title: 'Pickup checklist', story: 'US-42' },
-  { path: '/handover/return', title: 'Return checklist', story: 'US-42' },
   { path: '/rides', title: 'Ride matches', story: 'US-41' },
   { path: '/fuel-receipts', title: 'Fuel receipts', story: 'US-44' },
   { path: '/maintenance/alerts', title: 'Maintenance alerts', story: 'US-43' },
@@ -34,6 +33,8 @@ export function App() {
         <Route element={<AppShell />}>
           <Route index element={null} />
           <Route path="/trips/new" element={<TripRequestPage />} />
+          <Route path="/handover/pickup" element={<HandoverPage key="pickup" mode="pickup" />} />
+          <Route path="/handover/return" element={<HandoverPage key="return" mode="return" />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
           {SCREENS.map((s) => (
             <Route key={s.path} path={s.path} element={<PlaceholderPage title={s.title} story={s.story} />} />
