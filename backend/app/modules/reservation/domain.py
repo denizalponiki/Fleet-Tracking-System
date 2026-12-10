@@ -1,11 +1,10 @@
-"""Entities, value objects and business rules of the reservation module.
-
-Trip destinations are a predefined list (system_vision.md assumption A2). Each one carries
-the one-way road distance from the main campus, which is what US-18 returns.
-"""
+"""Entities, value objects and cancellation rules of the reservation module (US-18, US-22)."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from uuid import UUID
+
+from app.shared.problems import DomainError
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,8 +22,6 @@ class Destination:
             raise ValueError("distance from the main campus must be a positive integer")
 
 
-# Stable ids. Konya matches the Location example in docs/openapi.yaml (200 km one way).
-# The other campuses are the rest of the predefined list a staff member chooses from.
 KONYA_CAMPUS_ID = UUID("9c2b0000-0000-4000-8000-00000000c042")
 ESKISEHIR_CAMPUS_ID = UUID("9c2b0000-0000-4000-8000-00000000c043")
 ISTANBUL_CAMPUS_ID = UUID("9c2b0000-0000-4000-8000-00000000c044")
@@ -45,3 +42,28 @@ PREDEFINED_DESTINATIONS: tuple[Destination, ...] = _catalog(
     Destination(ESKISEHIR_CAMPUS_ID, "Eskisehir Campus", "Eskisehir", 230),
     Destination(ISTANBUL_CAMPUS_ID, "Istanbul Campus", "Istanbul", 450),
 )
+
+
+def as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def periods_overlap(start_a: datetime, end_a: datetime, start_b: datetime, end_b: datetime) -> bool:
+    """Half-open intervals [start, end) overlap when each starts before the other ends."""
+    start_a, end_a = as_utc(start_a), as_utc(end_a)
+    start_b, end_b = as_utc(start_b), as_utc(end_b)
+    return start_a < end_b and start_b < end_a
+
+
+def assert_cancellable(status: str) -> None:
+    if status == "CONFIRMED":
+        return
+    if status == "CANCELLED":
+        detail = "The reservation is already cancelled."
+    elif status == "COMPLETED":
+        detail = "The trip has already been completed; the reservation cannot be cancelled."
+    else:
+        detail = f"The vehicle has already been picked up ({status}); the reservation cannot be cancelled."
+    raise DomainError(409, "RESERVATION_NOT_CANCELLABLE", detail)
