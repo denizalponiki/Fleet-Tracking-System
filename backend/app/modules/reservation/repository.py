@@ -1,4 +1,4 @@
-"""Queries for listing and opening reservations (US-21)."""
+"""Queries for listing and opening reservations (US-21) and predefined destinations (US-18)."""
 
 from datetime import datetime
 from uuid import UUID
@@ -6,10 +6,15 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.shared.security import Role
 
 KONYA_ID = UUID("9c2b0000-0000-4000-8000-00000000c042")
+
+
+def list_destinations() -> list[Destination]:
+    return list(PREDEFINED_DESTINATIONS)
 
 
 def ensure_konya(session: Session) -> LocationModel:

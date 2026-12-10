@@ -8,8 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
+from app.modules.reservation.domain import Destination
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.modules.reservation.repository import can_view, get_reservation, list_visible, passenger_ids
+from app.modules.reservation.repository import list_destinations as load_destinations
 from app.modules.vehicle import api as vehicle_api
 from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.problems import DomainError
@@ -32,6 +34,11 @@ class ReservationView:
     destination_city: str
     distance_km_from_base: int
     passengers: tuple[PassengerView, ...]
+
+
+def list_destinations() -> list[Destination]:
+    """Destinations a staff member can choose, each with its distance from the main campus."""
+    return load_destinations()
 
 
 def _vehicle(session: Session, vehicle_id: UUID) -> VehicleSummaryDTO:
