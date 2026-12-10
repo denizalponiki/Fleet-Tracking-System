@@ -7,11 +7,12 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.modules.identity import api as identity_api
-from app.modules.identity.domain import DriverEligibilityDTO
+from app.modules.identity.domain import DriverEligibilityDTO, EligibilityReasonDTO
 from app.modules.identity.models import UserModel
 from app.modules.maintenance import api as maintenance_api
 from app.modules.maintenance.api import MaintenanceFinding, TripMaintenance
@@ -75,7 +76,11 @@ def reservation_client(app, db_session: Session, staff: UserModel, monkeypatch: 
             driver_id=staff.id, vehicle_id=VEHICLE_ID, eligible=True, reasons=[]
         ),
     )
-    monkeypatch.setattr(maintenance_api, "assess_for_trip", lambda *args, **kwargs: TripMaintenance())
+    monkeypatch.setattr(
+        maintenance_api,
+        "assess_for_trip",
+        lambda session, vehicle_id, estimated_km, end_at: TripMaintenance(),
+    )
 
     def _override_session():
         try:
@@ -155,7 +160,7 @@ def test_ac4_maintenance_block_is_rejected(
     monkeypatch.setattr(
         maintenance_api,
         "assess_for_trip",
-        lambda *args, **kwargs: TripMaintenance(
+        lambda session, vehicle_id, estimated_km, end_at: TripMaintenance(
             blocks=(MaintenanceFinding("MAINTENANCE_DUE", "Oil change is due before the trip ends."),)
         ),
     )
@@ -182,3 +187,52 @@ def test_ac5_more_than_14_days_is_rejected(reservation_client: TestClient, staff
     )
     assert response.status_code == 400
     assert response.json()["code"] == "VALIDATION_ERROR"
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        ("LICENSE_CLASS_MISMATCH", "The vehicle requires a verified class D1 licence."),
+        ("LICENSE_EXPIRED", "The class B licence expires before the trip ends."),
+    ],
+)
+def test_ineligible_licence_returns_422(
+    reservation_client: TestClient,
+    staff: UserModel,
+    monkeypatch: pytest.MonkeyPatch,
+    code: str,
+    message: str,
+):
+    monkeypatch.setattr(
+        identity_api,
+        "check_driver_eligibility",
+        lambda *args, **kwargs: DriverEligibilityDTO(
+            driver_id=staff.id,
+            vehicle_id=VEHICLE_ID,
+            eligible=False,
+            reasons=[EligibilityReasonDTO(code=code, message=message)],
+        ),
+    )
+    response = reservation_client.post(
+        "/api/v1/reservations", json=_body(_at(10), _at(12)), headers=_headers(staff.id)
+    )
+    assert response.status_code == 422
+    assert response.json()["code"] == code
+
+
+def test_concurrent_overlap_exclusion_constraint_maps_to_409(
+    reservation_client: TestClient, staff: UserModel, monkeypatch: pytest.MonkeyPatch
+):
+    class _PgExclusionError(Exception):
+        sqlstate = "23P01"
+
+    def _raise_exclusion(session, reservation):
+        del session, reservation
+        raise IntegrityError("INSERT INTO reservation ...", {}, _PgExclusionError())
+
+    monkeypatch.setattr("app.modules.reservation.service.add_reservation", _raise_exclusion)
+    response = reservation_client.post(
+        "/api/v1/reservations", json=_body(_at(10), _at(12)), headers=_headers(staff.id)
+    )
+    assert response.status_code == 409
+    assert response.json()["code"] == "RESERVATION_CONFLICT"

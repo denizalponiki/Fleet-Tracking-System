@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
@@ -28,6 +29,14 @@ class CreatedReservation:
     destination_name: str
     destination_city: str
     distance_km_from_base: int
+
+
+def _is_overlap_exclusion_error(exc: IntegrityError) -> bool:
+    orig = getattr(exc, "orig", None)
+    sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    if sqlstate == "23P01":
+        return True
+    return "ex_reservation_no_overlap" in str(exc)
 
 
 def list_destinations() -> list[Destination]:
@@ -70,8 +79,10 @@ def create_reservation(
         session, requester_id, vehicle_id, vehicle.required_license_class, end_at
     )
     if not eligibility.eligible:
-        reason = eligibility.reasons[0]
-        raise DomainError(409, reason.code, reason.message)
+        if eligibility.reasons:
+            reason = eligibility.reasons[0]
+            raise DomainError(422, reason.code, reason.message)
+        raise DomainError(422, "LICENSE_CLASS_MISMATCH", "The driver is not eligible for this vehicle.")
     maintenance = maintenance_api.assess_for_trip(session, vehicle_id, estimated_km, end_at)
     if maintenance.blocks:
         raise DomainError(409, "VEHICLE_MAINTENANCE_DUE", maintenance.blocks[0].message)
@@ -93,7 +104,14 @@ def create_reservation(
         status="CONFIRMED",
         created_at=datetime.now(UTC),
     )
-    add_reservation(session, reservation)
+    try:
+        add_reservation(session, reservation)
+    except IntegrityError as exc:
+        if _is_overlap_exclusion_error(exc):
+            raise DomainError(
+                409, "RESERVATION_CONFLICT", f"{vehicle.plate} is already reserved in this period."
+            ) from exc
+        raise
     return CreatedReservation(
         reservation=reservation,
         plate=vehicle.plate,
