@@ -72,7 +72,7 @@ def create_reservation(
     if not eligibility.eligible:
         reason = eligibility.reasons[0]
         raise DomainError(409, reason.code, reason.message)
-    maintenance = maintenance_api.assess_for_trip(vehicle_id, estimated_km, end_at)
+    maintenance = maintenance_api.assess_for_trip(session, vehicle_id, estimated_km, end_at)
     if maintenance.blocks:
         raise DomainError(409, "VEHICLE_MAINTENANCE_DUE", maintenance.blocks[0].message)
     if find_overlap(session, vehicle_id, start_at, end_at) is not None:

@@ -51,6 +51,7 @@ def record_fuel_receipt(
     liters = Decimal(str(data.liters))
     total_price = Decimal(str(data.totalPrice))
     domain.check_tank_capacity(liters, vehicle.tank_capacity_liters, vehicle.plate)
+    user = find_user(recorded_by)  # before saving, so an unknown user saves nothing
 
     receipt = receipts.add(
         FuelReceipt(
@@ -66,7 +67,6 @@ def record_fuel_receipt(
             recorded_by=recorded_by,
         )
     )
-    user = find_user(recorded_by)
     return _to_schema(receipt, user)
 
 
