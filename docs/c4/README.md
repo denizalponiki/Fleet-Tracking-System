@@ -153,8 +153,8 @@ Every module also uses the `shared` components (security, problem handler, unit 
 | Module | Responsibility | Depends on (public API only) | Publishes / consumes events | Owner |
 |---|---|---|---|---|
 | `identity` | Accounts, password hashing, login and JWT, roles, driver profile, licences, licence verification, eligibility for a vehicle and period | – | – | Ahmet Can Vurmaz |
-| `vehicle` | Vehicle registry, plate uniqueness, odometer (never decreases), status state machine ([`state_diagrams.md`](../uml/state_diagrams.md)) | – | – | Ali Eren Kurt |
-| `maintenance` | Rules and intervals, per-vehicle maintenance plans, evaluation (`OK` / `DUE_SOON` / `DUE`), trip blocking check, alerts, service records, calendar | `vehicle` | consumes `TripCompletedEvent` | Ali Eren Kurt |
+| `vehicle` | Vehicle registry, plate uniqueness, odometer (never decreases), status state machine ([`state_diagrams.md`](../uml/state_diagrams.md)) | – | publishes `VehicleAddedEvent`, `VehiclesReadEvent` | Ali Eren Kurt |
+| `maintenance` | Rules and intervals, per-vehicle maintenance plans, evaluation (`OK` / `DUE_SOON` / `DUE`), trip blocking check, alerts, service records, calendar | `vehicle` | consumes `TripCompletedEvent`, `VehicleAddedEvent`, `VehiclesReadEvent` | Ali Eren Kurt |
 | `reservation` | Destinations, recommendation and scoring, reservation lifecycle, no-overlap rule | `identity`, `vehicle`, `maintenance` | publishes `ReservationCancelled` | Ahmet Tarık Orhan |
 | `carpool` | Ride matching within the tolerance window, join/leave, seat accounting | `reservation` | consumes `ReservationCancelled` | Ahmet Tarık Orhan |
 | `handover` | Checklist templates, pickup and return records, km limit check, damage reports | `reservation`, `vehicle` | publishes `TripCompletedEvent` ([contract](../domain_events.md)) | Mehmet Umut Oğuzcan |

@@ -1,13 +1,18 @@
-"""Queries for rides that can be shared (US-23)."""
+"""Queries for rides that can be shared (US-23) and predefined destinations (US-18)."""
 
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 
 SHAREABLE_STATUSES = ("CONFIRMED", "ACTIVE")
+
+
+def list_destinations() -> list[Destination]:
+    return list(PREDEFINED_DESTINATIONS)
 
 
 def shareable_reservations(
