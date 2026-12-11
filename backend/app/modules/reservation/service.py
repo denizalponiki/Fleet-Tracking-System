@@ -11,7 +11,12 @@ from app.modules.identity import api as identity_api
 from app.modules.maintenance import api as maintenance_api
 from app.modules.reservation.domain import Destination, as_utc, validate_reservation_window
 from app.modules.reservation.models import ReservationModel
-from app.modules.reservation.repository import add_reservation, find_overlap, get_destination
+from app.modules.reservation.repository import (
+    add_reservation,
+    find_overlap,
+    get_destination,
+    get_reservation,
+)
 from app.modules.reservation.repository import list_destinations as load_destinations
 from app.modules.vehicle import api as vehicle_api
 from app.shared.problems import DomainError
@@ -124,3 +129,39 @@ def create_reservation(
         destination_city=destination.city,
         distance_km_from_base=destination.distance_km_from_base,
     )
+
+
+def find_reservation(session: Session, reservation_id: UUID) -> ReservationModel | None:
+    return get_reservation(session, reservation_id)
+
+
+def activate_reservation(session: Session, reservation_id: UUID) -> ReservationModel:
+    """US-26 (SD-5): move a CONFIRMED reservation to ACTIVE at pickup."""
+    reservation = get_reservation(session, reservation_id)
+    if reservation is None:
+        raise DomainError(404, "NOT_FOUND", f"No reservation with id {reservation_id}.")
+    if reservation.status != "CONFIRMED":
+        raise DomainError(
+            409,
+            "INVALID_RESERVATION_STATE",
+            f"Only a CONFIRMED reservation can be activated; current status is {reservation.status}.",
+        )
+    reservation.status = "ACTIVE"
+    session.flush()
+    return reservation
+
+
+def complete_reservation(session: Session, reservation_id: UUID) -> ReservationModel:
+    """US-27 (SD-6): move an ACTIVE reservation to COMPLETED at return."""
+    reservation = get_reservation(session, reservation_id)
+    if reservation is None:
+        raise DomainError(404, "NOT_FOUND", f"No reservation with id {reservation_id}.")
+    if reservation.status != "ACTIVE":
+        raise DomainError(
+            409,
+            "INVALID_RESERVATION_STATE",
+            f"Only an ACTIVE reservation can be completed; current status is {reservation.status}.",
+        )
+    reservation.status = "COMPLETED"
+    session.flush()
+    return reservation
