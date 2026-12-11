@@ -4,7 +4,8 @@ import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { NAV_BY_ROLE, ROLE_LABEL } from '../navigation/nav';
 
-export function Sidebar({ role, onSignOut }: { role: Role; onSignOut: () => void }) {
+/** `badges` puts a count next to an item, keyed by its path (e.g. open alerts). */
+export function Sidebar({ role, onSignOut, badges }: { role: Role; onSignOut: () => void; badges?: Record<string, number> }) {
   return (
     <aside className="flex w-[260px] shrink-0 flex-col gap-1 bg-navy px-4 py-5 text-tint-100">
       <div className="flex items-center gap-2.5">
@@ -29,6 +30,12 @@ export function Sidebar({ role, onSignOut }: { role: Role; onSignOut: () => void
           >
             {item.icon && <Icon name={item.icon} />}
             {item.label}
+            {badges?.[item.to] ? (
+              <span className="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+                {badges[item.to]}
+                <span className="sr-only"> open</span>
+              </span>
+            ) : null}
           </NavLink>
         ))}
       </nav>
