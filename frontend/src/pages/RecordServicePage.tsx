@@ -132,9 +132,9 @@ export function RecordServicePage() {
     const { record, plate } = saved;
     const resolved = record.resolvedAlertIds.length;
     return (
-      <>
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
         <PageHeader title="Service recorded" subtitle="The alerts of the serviced rules are resolved." />
-        <div className="mt-6 flex max-w-[720px] flex-col gap-6">
+        <div className="mt-6 flex flex-col gap-6">
           <Banner tone="success" title="Service recorded">
             {plate} is {record.vehicleStatus}
             {record.vehicleStatus === 'AVAILABLE' ? ' again' : ''}. {resolved === 1 ? '1 alert was resolved.' : `${resolved} alerts were resolved.`}
@@ -162,7 +162,7 @@ export function RecordServicePage() {
             </button>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
