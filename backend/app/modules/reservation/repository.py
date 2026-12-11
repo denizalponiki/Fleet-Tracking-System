@@ -55,6 +55,10 @@ def find_overlap(
     return None
 
 
+def has_overlap(session: Session, vehicle_id: UUID, start_at: datetime, end_at: datetime) -> bool:
+    return find_overlap(session, vehicle_id, start_at, end_at) is not None
+
+
 def add_reservation(session: Session, reservation: ReservationModel) -> ReservationModel:
     session.add(reservation)
     session.flush()
