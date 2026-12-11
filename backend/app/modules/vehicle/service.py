@@ -15,10 +15,13 @@ from app.modules.vehicle.domain import (
     VehicleStatus,
     VehicleType,
     duplicate_plate_error,
+    ensure_odometer_not_decreased,
+    ensure_transition_allowed,
+    parse_status,
     vehicle_not_found_error,
 )
 from app.modules.vehicle.events import VehicleAddedEvent, VehiclesReadEvent
-from app.modules.vehicle.models import VehicleModel
+from app.modules.vehicle.models import VehicleModel, VehicleStatusChangeModel
 from app.shared.events import bus
 
 # Name of the unique constraint on vehicle.plate in PostgreSQL, and of the column in SQLite (tests).
@@ -55,6 +58,39 @@ def add_vehicle(session: Session, new: NewVehicle) -> tuple[Vehicle, Maintenance
         VehicleAddedEvent(vehicle_id=model.id, odometer_km=model.odometer_km), session
     )
     return _to_vehicle(model), maintenance
+
+
+def change_status(
+    session: Session, vehicle_id: UUID, to_status: str, reason: str, changed_by: UUID | None
+) -> None:
+    """Apply one transition of docs/uml/state_diagrams.md §1 and record it in vehicle_status_change."""
+    target = parse_status(to_status)
+    model = repository.get_vehicle_for_update(session, vehicle_id)
+    if model is None:
+        raise vehicle_not_found_error(vehicle_id)
+    current = VehicleStatus(model.status)
+    ensure_transition_allowed(current, target)
+    model.status = target.value
+    repository.add_status_change(
+        session,
+        VehicleStatusChangeModel(
+            vehicle_id=vehicle_id,
+            from_status=current.value,
+            to_status=target.value,
+            reason=reason,
+            changed_by=changed_by,
+        ),
+    )
+
+
+def update_odometer(session: Session, vehicle_id: UUID, odometer_km: int) -> None:
+    """Record a new mileage (pickup and return); it may stay the same but never decrease."""
+    model = repository.get_vehicle_for_update(session, vehicle_id)
+    if model is None:
+        raise vehicle_not_found_error(vehicle_id)
+    ensure_odometer_not_decreased(model.odometer_km, odometer_km)
+    model.odometer_km = odometer_km
+    session.flush()
 
 
 def find_vehicle(session: Session, vehicle_id: UUID) -> Vehicle | None:

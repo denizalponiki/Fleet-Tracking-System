@@ -2,7 +2,20 @@
 
 Expose plain functions or DTOs here; never ORM objects."""
 
-from app.modules.maintenance.domain import MaintenanceFinding, TripMaintenance
-from app.modules.maintenance.service import assess_for_trip
+from app.modules.maintenance.domain import (
+    MaintenanceAlertDTO,
+    MaintenanceFinding,
+    TripEvaluationResult,
+    TripMaintenance,
+)
+from app.modules.maintenance.service import assess_for_trip, evaluate_trip, on_trip_completed
 
-__all__ = ["MaintenanceFinding", "TripMaintenance", "assess_for_trip"]
+__all__ = [
+    "MaintenanceAlertDTO",
+    "MaintenanceFinding",
+    "TripEvaluationResult",
+    "TripMaintenance",
+    "assess_for_trip",
+    "evaluate_trip",
+    "on_trip_completed",
+]

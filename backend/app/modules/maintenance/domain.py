@@ -4,10 +4,12 @@ from calendar import monthrange
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
 from app.modules.vehicle.api import MaintenanceSummary
+from app.shared.problems import DomainError
 
 SAFETY_BUFFER_KM = 100  # system_vision.md section 8, trip blocking
 
@@ -176,3 +178,76 @@ def _blocking_message(item: RuleEvaluation, estimated_km: int, trip_end: datetim
         if due_at < trip_end:
             return f"{item.rule_name} is due on {item.next_due_date.isoformat()}, before the trip ends."
     return None
+
+
+class AlertStatus(StrEnum):
+    OPEN = "OPEN"
+    RESOLVED = "RESOLVED"
+
+
+class AlertLevel(StrEnum):
+    DUE_SOON = "DUE_SOON"
+    DUE = "DUE"
+
+
+@dataclass(frozen=True, slots=True)
+class MaintenanceAlertDTO:
+    """openapi.yaml · MaintenanceAlert."""
+
+    id: UUID
+    vehicle_id: UUID
+    plate: str
+    rule_code: str
+    level: str
+    status: str
+    message: str
+    odometer_km_at_alert: int | None
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class TripEvaluationResult:
+    """docs/domain_events.md §3: handover sets the final vehicle status from `any_rule_due`."""
+
+    vehicle_id: UUID
+    any_rule_due: bool
+    alerts: tuple[MaintenanceAlertDTO, ...]  # opened or raised in this evaluation, most critical first
+
+
+def alert_message(item: RuleEvaluation) -> str:
+    """The text of an alert, e.g. "Periodic oil service: the 10,000 km service is due (at 60,000 km)."."""
+    if item.status == EvaluationStatus.DUE:
+        if item.remaining_km is not None and item.remaining_km <= 0:
+            interval_km = item.next_due_km - item.last_service_km
+            return f"{item.rule_name}: the {interval_km:,} km service is due (at {item.next_due_km:,} km)."
+        return f"{item.rule_name}: the service was due on {item.next_due_date.isoformat()}."
+    left = f"{item.remaining_km:,} km" if item.km_comes_first else f"{item.remaining_days} days"
+    return f"{item.rule_name} due in {left}."
+
+
+@dataclass(frozen=True, slots=True)
+class NewMaintenanceRecord:
+    vehicle_id: UUID
+    rule_codes: tuple[str, ...]
+    odometer_km: int
+    performed_at: date
+    cost: Decimal | None = None
+    workshop: str | None = None
+    notes: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MaintenanceRecordResult:
+    """openapi.yaml · MaintenanceRecord."""
+
+    id: UUID
+    record: NewMaintenanceRecord
+    recorded_by_id: UUID
+    recorded_by_name: str
+    resolved_alert_ids: tuple[UUID, ...]
+    vehicle_status: str
+
+
+def validation_error(field: str, message: str) -> DomainError:
+    return DomainError(400, "VALIDATION_ERROR", message, errors=[{"field": field, "message": message}])
