@@ -63,3 +63,7 @@ def add_reservation(session: Session, reservation: ReservationModel) -> Reservat
     session.add(reservation)
     session.flush()
     return reservation
+
+
+def get_reservation(session: Session, reservation_id: UUID) -> ReservationModel | None:
+    return session.get(ReservationModel, reservation_id)

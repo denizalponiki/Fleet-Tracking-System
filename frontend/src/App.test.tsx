@@ -59,15 +59,16 @@ describe('App', () => {
     expect(login.url).toMatch(/\/api\/v1\/auth\/login$/);
     expect(login.headers.get('Authorization')).toBeNull();
 
+    // The maintenance screen also polls its alerts, so look the calls up by URL instead of position.
+    const meCalls = () => fetchMock.mock.calls.map(([r]) => r as Request).filter((r) => r.url.endsWith('/api/v1/me'));
     await api.GET('/me');
-    const me = fetchMock.mock.calls[1]![0] as Request;
-    expect(me.url).toMatch(/\/api\/v1\/me$/);
+    const me = meCalls()[0]!;
     expect(me.headers.get('Authorization')).toBe('Bearer token-1');
 
     await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
     await screen.findByRole('button', { name: 'Sign in' });
     await api.GET('/me');
-    const afterSignOut = fetchMock.mock.calls[2]![0] as Request;
+    const afterSignOut = meCalls()[1]!;
     expect(afterSignOut.headers.get('Authorization')).toBeNull();
   });
 
