@@ -1,4 +1,4 @@
-"""ORM models of the reservation module. Private to this module."""
+"""ORM models of the reservation module. Subclass app.shared.db.Base. Private to this module."""
 
 from datetime import UTC, datetime
 from uuid import UUID, uuid4

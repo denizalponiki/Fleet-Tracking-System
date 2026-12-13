@@ -1,4 +1,4 @@
-"""Pydantic models for joining a ride. They must match docs/openapi.yaml Reservation."""
+"""Pydantic models for the carpool module. They must match docs/openapi.yaml."""
 
 from datetime import datetime
 from uuid import UUID
@@ -29,6 +29,17 @@ class LocationResponse(_Camel):
     name: str
     city: str
     distance_km_from_base: int = Field(alias="distanceKmFromBase")
+
+
+class RideMatchResponse(_Camel):
+    reservation_id: UUID = Field(alias="reservationId")
+    vehicle: VehicleSummaryResponse
+    driver: UserSummaryResponse
+    destination: LocationResponse
+    start_at: datetime = Field(alias="startAt")
+    end_at: datetime = Field(alias="endAt")
+    seats_available: int = Field(alias="seatsAvailable")
+    departure_diff_minutes: int = Field(alias="departureDiffMinutes")
 
 
 class PassengerResponse(_Camel):
