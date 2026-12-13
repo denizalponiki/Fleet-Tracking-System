@@ -303,6 +303,34 @@ describe('maintenance helpers', () => {
 });
 
 describe('RecordServicePage on its own', () => {
+  it('falls back to the vehicle maintenance status when the rule list is not available', async () => {
+    fakeBackend(OFFICER, {
+      'GET /maintenance/rules': () => json({ title: 'Not found', status: 404, detail: 'Not Found' }, 404),
+      'GET /vehicles/v102/maintenance-status': () =>
+        json({
+          vehicleId: 'v102',
+          plate: '06 FS 102',
+          odometerKm: 60020,
+          overallStatus: 'DUE',
+          evaluations: [
+            { ruleCode: 'OIL_CHANGE', ruleName: 'Periodic oil service', status: 'DUE' },
+            { ruleCode: 'TIRE_LIFE', ruleName: 'Tyre life', status: 'OK' },
+          ],
+        }),
+    });
+    render(
+      <MemoryRouter initialEntries={['/maintenance/records/new?vehicleId=v102&rule=OIL_CHANGE&alert=a1']} future={ROUTER_FUTURE}>
+        <Routes>
+          <Route path="/maintenance/records/new" element={<RecordServicePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('checkbox', { name: /OIL_CHANGE/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /TIRE_LIFE/ })).not.toBeChecked();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+
   it('reports when the vehicles cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))));
     render(
