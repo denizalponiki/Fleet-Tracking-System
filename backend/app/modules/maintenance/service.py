@@ -1,7 +1,8 @@
 """Use cases of the maintenance module. Runs inside the request's unit of work; never commits (ADR-002 rule 5)."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -9,17 +10,30 @@ from sqlalchemy.orm import Session
 
 from app.modules.maintenance import repository
 from app.modules.maintenance.domain import (
+    AlertLevel,
+    AlertStatus,
     EvaluationStatus,
+    MaintenanceAlertDTO,
+    MaintenanceRecordResult,
+    NewMaintenanceRecord,
     Rule,
     RuleEvaluation,
+    TripEvaluationResult,
     TripMaintenance,
     VehicleMaintenanceStatus,
+    alert_message,
     assess_trip,
     by_criticality,
     evaluate,
     summarize,
+    validation_error,
 )
-from app.modules.maintenance.models import MaintenancePlanModel, MaintenanceRuleModel
+from app.modules.maintenance.models import (
+    MaintenanceAlertModel,
+    MaintenancePlanModel,
+    MaintenanceRecordModel,
+    MaintenanceRuleModel,
+)
 from app.modules.vehicle import api as vehicle_api
 from app.modules.vehicle.api import MaintenanceSummary, VehicleSummaryDTO
 from app.shared.problems import DomainError
@@ -72,6 +86,182 @@ def assess_for_trip(
     """US-12: the maintenance rules that block this trip, and warnings for the ones that are due soon."""
     _, evaluations = _evaluate_vehicle(session, vehicle_id, _local_date(datetime.now(UTC)))
     return assess_trip(evaluations, estimated_km, end_at.astimezone(_LOCAL_ZONE))
+
+
+def evaluate_trip(session: Session, vehicle_id: UUID, odometer_km: int, at: datetime) -> TripEvaluationResult:
+    """US-13: evaluate every active rule after a return and open or raise alerts (domain_events.md §2-3).
+
+    `odometer_km` is the return mileage and `at` the time of the return. One OPEN alert per rule: a
+    DUE_SOON alert is raised to DUE instead of opening a second one (state_diagrams.md §3). The
+    vehicle status is not changed here; handover sets it once from `any_rule_due`.
+    """
+    vehicle = vehicle_api.get_vehicle(session, vehicle_id)
+    if vehicle is None:
+        raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+    today = _local_date(at)
+    open_alerts = repository.open_alerts_by_rule(session, vehicle_id)
+    evaluated = []
+    for plan, rule in repository.list_active_plans(session, [vehicle_id]):
+        item = evaluate(_to_rule(rule), plan.last_service_km, plan.last_service_date, odometer_km, today)
+        evaluated.append((item, rule))
+    order = {item.rule_code: index for index, item in enumerate(by_criticality(i for i, _ in evaluated))}
+
+    changed: list[MaintenanceAlertModel] = []
+    for item, rule in sorted(evaluated, key=lambda pair: order[pair[0].rule_code]):
+        if item.status == EvaluationStatus.OK:
+            continue
+        alert = open_alerts.get(rule.id)
+        if alert is None:
+            alert = MaintenanceAlertModel(
+                vehicle_id=vehicle_id,
+                rule_id=rule.id,
+                level=item.status.value,
+                status=AlertStatus.OPEN.value,
+                message=alert_message(item),
+                odometer_km_at_alert=odometer_km,
+                created_at=at,
+            )
+            repository.add_alert(session, alert)
+        elif alert.level == AlertLevel.DUE_SOON and item.status == EvaluationStatus.DUE:
+            alert.level = AlertLevel.DUE.value
+            alert.message = alert_message(item)
+            alert.odometer_km_at_alert = odometer_km
+        else:
+            continue
+        changed.append(alert)
+    session.flush()
+
+    codes = {rule.id: rule.code for _, rule in evaluated}
+    return TripEvaluationResult(
+        vehicle_id=vehicle_id,
+        any_rule_due=any(item.status == EvaluationStatus.DUE for item, _ in evaluated),
+        alerts=tuple(_to_alert(alert, codes[alert.rule_id], vehicle.plate) for alert in changed),
+    )
+
+
+UserNameLookup = Callable[[Session, UUID], str | None]
+
+
+def record_maintenance(
+    session: Session, new: NewMaintenanceRecord, user_id: UUID, user_names: UserNameLookup
+) -> MaintenanceRecordResult:
+    """US-15: store the service, restart the intervals, resolve the alerts of those rules, and release
+    an IN_MAINTENANCE vehicle when no rule is DUE any more (state_diagrams.md §1 and §3)."""
+    vehicle = vehicle_api.get_vehicle(session, new.vehicle_id)
+    if vehicle is None:
+        raise DomainError(404, "NOT_FOUND", f"No vehicle with id {new.vehicle_id}.")
+    plans = {
+        rule.code: (plan, rule) for plan, rule in repository.list_active_plans(session, [new.vehicle_id])
+    }
+    duplicates = sorted({code for code in new.rule_codes if new.rule_codes.count(code) > 1})
+    if duplicates:
+        raise validation_error("ruleCodes", f"Rule sent more than once: {', '.join(duplicates)}.")
+    unknown = sorted(code for code in new.rule_codes if code not in plans)
+    if unknown:
+        raise validation_error(
+            "ruleCodes", f"No active maintenance rule for this vehicle: {', '.join(unknown)}."
+        )
+    today = _local_date(datetime.now(UTC))
+    if new.performed_at > today:
+        raise validation_error("performedAt", "The service date cannot be in the future.")
+    if new.odometer_km < vehicle.odometer_km:
+        raise DomainError(
+            422,
+            "ODOMETER_DECREASED",
+            f"The maintenance mileage ({new.odometer_km:,} km) cannot be lower than "
+            f"the vehicle's recorded mileage ({vehicle.odometer_km:,} km).",
+        )
+    user_name = user_names(session, user_id)
+    if user_name is None:
+        raise DomainError(404, "NOT_FOUND", f"No user with id {user_id}.")
+
+    if new.odometer_km > vehicle.odometer_km:
+        vehicle_api.update_odometer(session, new.vehicle_id, new.odometer_km)
+    record = MaintenanceRecordModel(
+        vehicle_id=new.vehicle_id,
+        odometer_km=new.odometer_km,
+        performed_at=new.performed_at,
+        cost=new.cost,
+        workshop=new.workshop,
+        notes=new.notes,
+        recorded_by=user_id,
+    )
+    rule_ids = [plans[code][1].id for code in new.rule_codes]
+    repository.add_record(session, record, rule_ids)
+    for code in new.rule_codes:
+        plan, _ = plans[code]
+        plan.last_service_km = new.odometer_km
+        plan.last_service_date = new.performed_at
+
+    open_alerts = repository.open_alerts_by_rule(session, new.vehicle_id)
+    resolved: list[UUID] = []
+    for rule_id in rule_ids:
+        alert = open_alerts.get(rule_id)
+        if alert is not None:
+            alert.status = AlertStatus.RESOLVED.value
+            alert.resolved_at = datetime.now(UTC)
+            alert.resolved_by_record_id = record.id
+            resolved.append(alert.id)
+    session.flush()
+
+    status = vehicle.status
+    if status == "IN_MAINTENANCE":
+        evaluations = _evaluate_vehicles(session, {new.vehicle_id: new.odometer_km}, today)[new.vehicle_id]
+        if all(item.status != EvaluationStatus.DUE for item in evaluations):
+            vehicle_api.change_vehicle_status(
+                session, new.vehicle_id, "AVAILABLE", reason="Maintenance recorded", changed_by=user_id
+            )
+            status = "AVAILABLE"
+    return MaintenanceRecordResult(
+        id=record.id,
+        record=new,
+        recorded_by_id=user_id,
+        recorded_by_name=user_name,
+        resolved_alert_ids=tuple(resolved),
+        vehicle_status=status,
+    )
+
+
+def on_trip_completed(event: Any, session: Session) -> TripEvaluationResult:
+    """Handler of handover's TripCompletedEvent, subscribed in app.main (docs/domain_events.md §2).
+
+    maintenance is below handover in ADR-002, so it does not import the event class; it reads the
+    fields `vehicle_id`, `odometer_km` and `occurred_at` by name.
+    """
+    return evaluate_trip(session, event.vehicle_id, event.odometer_km, event.occurred_at)
+
+
+def list_alerts(
+    session: Session,
+    status: AlertStatus | None,
+    level: AlertLevel | None,
+    vehicle_id: UUID | None,
+    page: int,
+    size: int,
+) -> tuple[list[MaintenanceAlertDTO], int]:
+    """US-14: one page of alerts, newest first, and the total number (also the notification badge, ADR-006)."""
+    rows, total = repository.find_alerts(session, status, level, vehicle_id, page, size)
+    plates: dict[UUID, str] = {}
+    for alert, _ in rows:
+        if alert.vehicle_id not in plates:
+            vehicle = vehicle_api.get_vehicle(session, alert.vehicle_id)
+            plates[alert.vehicle_id] = "" if vehicle is None else vehicle.plate
+    return [_to_alert(alert, code, plates[alert.vehicle_id]) for alert, code in rows], total
+
+
+def _to_alert(model: MaintenanceAlertModel, rule_code: str, plate: str) -> MaintenanceAlertDTO:
+    return MaintenanceAlertDTO(
+        id=model.id,
+        vehicle_id=model.vehicle_id,
+        plate=plate,
+        rule_code=rule_code,
+        level=model.level,
+        status=model.status,
+        message=model.message,
+        odometer_km_at_alert=model.odometer_km_at_alert,
+        created_at=model.created_at,
+        resolved_at=model.resolved_at,
+    )
 
 
 def _evaluate_vehicle(

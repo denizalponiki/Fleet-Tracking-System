@@ -1,7 +1,7 @@
 # FleetSync · Domain Event Contracts
 
-> SENG 321 · Sprint 2. Owners: Mehmet Umut Oğuzcan (`handover`, publisher) and Ali Eren Kurt (Lead Architect, `maintenance` subscriber).
-> Version 0.2 · 2026-11-21 · Status: **agreed by both owners** (decisions in §7).
+> SENG 321 · Sprint 3. Owners: Mehmet Umut Oğuzcan (`handover`, publisher) and Ali Eren Kurt (Lead Architect, `maintenance` subscriber).
+> Version 0.3 · 2026-12-09 · Status: **agreed by both owners** (decisions in §7).
 > Related: [ADR-002](adr/ADR-002-modular-monolith.md) · [C4 §3.1](c4/README.md) · [SD-6](uml/sequence_diagrams.md) · [state machine](uml/state_diagrams.md) · [`openapi.yaml`](openapi.yaml) `recordReturn`
 
 This is the single source for domain events in FleetSync. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow, `TripCompletedEvent`, and two between `vehicle` and `maintenance`: `VehicleAddedEvent` (§10) and `VehiclesReadEvent` (§11).
@@ -12,7 +12,7 @@ This is the single source for domain events in FleetSync. Domain events let a lo
 |---|---|
 | Base class | Every event derives from `DomainEvent` in `app/shared/events.py`, which adds `event_id` and `occurred_at`. |
 | Naming | Past tense with the `Event` suffix: `TripCompletedEvent` (the name used in `openapi.yaml`, RACI, the sprint reports, issue #207, C4 and UML). |
-| Location | The publisher owns the class: `backend/app/modules/<publisher>/events.py`, re-exported from its `api.py`. Subscribers import only from `api.py`. |
+| Location | The publisher owns the class: `backend/app/modules/<publisher>/events.py`, re-exported from its `api.py`. A subscriber in a lower or equal layer imports the class only from that `api.py`. When the subscriber is in a lower layer than the publisher (import-linter would reject the import), `app/main.py` subscribes the handler, which the subscriber exports from its `api.py` and which reads the event's fields by name (decision D8). |
 | Payload | Values and IDs only, never ORM objects. Immutable (`frozen=True`). |
 | Time | `occurred_at` is timezone-aware UTC. |
 | Delivery | Synchronous and in-process: the bus calls each handler immediately, inside the caller's database transaction (ADR-002 rule 4). |
@@ -37,7 +37,7 @@ class DomainEvent:
 ## 2. `TripCompletedEvent`
 
 **Publisher:** `handover`, in `POST /reservations/{reservationId}/return` (US-27), once per successful return.
-**Subscriber:** `maintenance` · `MaintenanceRuleEngine.onTripCompleted()` (US-13).
+**Subscriber:** `maintenance` · `maintenance/api.py` `on_trip_completed(event, session) -> TripEvaluationResult` (US-13). `maintenance` is below `handover`, so `app/main.py` subscribes it: `bus.subscribe(TripCompletedEvent, maintenance_api.on_trip_completed)` (D8).
 **Purpose:** evaluate the vehicle's maintenance rules with the new odometer and date, and open or raise alerts.
 
 | Field | Type | Meaning | Used by `maintenance` |
@@ -130,7 +130,7 @@ sequenceDiagram
     HO->>VEH: updateOdometer(odometerKm)
     HO->>RES: complete(reservation)
     HO->>BUS: publish TripCompletedEvent
-    BUS->>MNT: onTripCompleted(event)
+    BUS->>MNT: on_trip_completed(event, session)
     MNT->>MNT: evaluate active rules, open or raise alerts
     MNT-->>BUS: TripEvaluationResult
     BUS-->>HO: [TripEvaluationResult]
@@ -146,7 +146,7 @@ sequenceDiagram
 
 | Owner | Level | Test |
 |---|---|---|
-| `maintenance` (Ali Eren Kurt) | Unit | `onTripCompleted` thresholds (US-13): 9,999 km → no `DUE`; 10,000 and 10,050 km → `DUE`, `any_rule_due=True`; an open `DUE_SOON` alert is raised, not duplicated |
+| `maintenance` (Ali Eren Kurt) | Unit | `on_trip_completed` / `evaluate_trip` thresholds (US-13): 9,999 km → no `DUE`; 10,000 and 10,050 km → `DUE`, `any_rule_due=True`; an open `DUE_SOON` alert is raised, not duplicated |
 | `handover` (Mehmet Umut Oğuzcan) | Integration | Full return: event published once with the right values (60,020 km, `trip_km = 570`); final status follows §3; a failing handler rolls back the return (reservation stays `ACTIVE`, no `RETURN` record) — task T-27.3 (#207) |
 | QA (Abdullah Tecimen) | E2E | Demo step 5 |
 
@@ -161,6 +161,7 @@ sequenceDiagram
 | D5 | Single document | This file replaces `docs/trip_completed_event.md`; diagrams link here. |
 | D6 | Vehicle status | `maintenance` returns the result; `handover` changes the status once (§3). |
 | D7 | Name | `TripCompletedEvent`, derived from `DomainEvent`. |
+| D8 | Subscription (2026-12-09, Ali Eren Kurt and Mehmet Umut Oğuzcan) | `maintenance` may not import `handover` (ADR-002 layers), so `app/main.py` subscribes `maintenance_api.on_trip_completed`; the handler reads the event's fields by name. `handover` imports `TripEvaluationResult` from `maintenance/api.py`. |
 
 ## 8. Traceability
 
@@ -176,7 +177,9 @@ sequenceDiagram
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Publisher owner (`handover`) | Mehmet Umut Oğuzcan | Approved | 2026-11-21 |
-| Subscriber owner (`maintenance`), Lead Architect | Ali Eren Kurt | Approved in review, pending this revision | 2026-11-21 |
+| Subscriber owner (`maintenance`), Lead Architect | Ali Eren Kurt | Approved (0.2) | 2026-11-21 |
+| Publisher owner (`handover`) | Mehmet Umut Oğuzcan | Approved 0.3 (D8, subscription in `app/main.py`) | 2026-12-09 |
+| Subscriber owner (`maintenance`), Lead Architect | Ali Eren Kurt | Approved 0.3 (D8) | 2026-12-09 |
 
 ## 10. `VehicleAddedEvent`
 
