@@ -82,7 +82,7 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
 
   if (state.error) {
     return (
-      <div className="mt-6 max-w-[720px]">
+      <div className="mt-6">
         <Banner tone="danger" title={state.error.title}>
           {state.error.detail}
         </Banner>
@@ -98,7 +98,7 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
   }
   if (state.list.length === 0) {
     return (
-      <div className="mt-6 flex max-w-[720px] flex-col items-start gap-4 rounded-2xl bg-white p-6 shadow-card">
+      <div className="mt-6 flex flex-col items-start gap-4 rounded-2xl bg-white p-6 shadow-card">
         <p className="text-[15px] text-slate-700">{TEXT[mode].none}</p>
         <Link to="/trips/new" className={LINK_SECONDARY}>
           New trip request
@@ -107,7 +107,7 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
     );
   }
   return (
-    <section aria-labelledby="pick-title" className="mt-6 max-w-[720px] rounded-2xl bg-white p-6 shadow-card">
+    <section aria-labelledby="pick-title" className="mt-6 rounded-2xl bg-white p-6 shadow-card">
       <h2 id="pick-title" className="text-lg font-semibold text-slate-900">
         {TEXT[mode].choose}
       </h2>
@@ -237,7 +237,7 @@ function ChecklistForm({
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="mt-6 max-w-[720px] rounded-2xl bg-white p-6 shadow-card">
+    <form ref={formRef} noValidate onSubmit={submit} className="mt-6 rounded-2xl bg-white p-6 shadow-card">
       <h2 className="text-lg font-semibold text-slate-900">{TEXT[mode].title}</h2>
       <p className="mt-1 text-sm text-slate-600">
         {reservation.vehicle.plate} · {reservation.destination.name} · {formatRange(reservation.startAt, reservation.endAt)}
@@ -355,7 +355,7 @@ function ChecklistForm({
 
 function PickupDone({ reservation, record }: { reservation: Reservation; record: HandoverRecord }) {
   return (
-    <div className="mt-6 flex max-w-[720px] flex-col gap-6">
+    <div className="mt-6 flex flex-col gap-6">
       <Banner tone="success" title="Pickup recorded">
         {reservation.vehicle.plate}: {km(record.odometerKm)}, fuel {record.fuelLevelPercent}%. Reservation status: ACTIVE. Have a safe trip.
       </Banner>
@@ -376,7 +376,7 @@ function PickupDone({ reservation, record }: { reservation: Reservation; record:
 function ReturnResultView({ reservation, result, damages }: { reservation: Reservation; result: ReturnResult; damages: DamageForm[] }) {
   const severe = damages.filter((d) => d.severity === 'SEVERE');
   return (
-    <div className="mt-6 flex max-w-[720px] flex-col gap-6">
+    <div className="mt-6 flex flex-col gap-6">
       <Banner tone="success" title="Vehicle returned">
         Trip distance: {km(result.tripKm)}. Reservation status: COMPLETED.
       </Banner>
@@ -545,14 +545,14 @@ export function HandoverPage({ mode }: { mode: HandoverMode }) {
   const wrongStatus = reservation && !finished && reservation.status !== MODE[mode].status;
 
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
       <PageHeader title={header.title} subtitle={header.subtitle} />
       <div className="mt-6">
         <Stepper steps={TRIP_STEPS} current={step} />
       </div>
 
       {loadError && (
-        <div className="mt-6 max-w-[720px]">
+        <div className="mt-6">
           <Banner tone="danger" title={loadError.title}>
             {loadError.detail}
           </Banner>
@@ -568,7 +568,7 @@ export function HandoverPage({ mode }: { mode: HandoverMode }) {
       )}
 
       {wrongStatus && (
-        <div className="mt-6 max-w-[720px]">
+        <div className="mt-6">
           <Banner tone="warning" title={`This reservation is ${reservation.status}`}>
             {mode === 'pickup'
               ? 'Pickup is only possible for a CONFIRMED reservation.'
@@ -583,6 +583,6 @@ export function HandoverPage({ mode }: { mode: HandoverMode }) {
 
       {reservation && done?.kind === 'pickup' && <PickupDone reservation={reservation} record={done.record} />}
       {reservation && done?.kind === 'return' && <ReturnResultView reservation={reservation} result={done.result} damages={done.damages} />}
-    </>
+    </div>
   );
 }

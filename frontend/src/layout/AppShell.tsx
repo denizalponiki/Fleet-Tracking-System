@@ -73,7 +73,9 @@ export function AppShell() {
             </span>
           </header>
           <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-6 p-8 outline-none">
-            <Outlet />
+            <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>
