@@ -39,6 +39,36 @@ class VehicleSummaryResponse(_Camel):
     status: str
 
 
+class ReasonResponse(BaseModel):
+    code: str
+    message: str
+
+
+class VehicleOptionResponse(BaseModel):
+    vehicle: VehicleSummaryResponse
+    score: float
+    warnings: list[ReasonResponse]
+
+
+class BlockedVehicleResponse(BaseModel):
+    vehicle: VehicleSummaryResponse
+    reasons: list[ReasonResponse]
+
+
+class RecommendationQueryResponse(_Camel):
+    start_at: datetime = Field(alias="startAt")
+    end_at: datetime = Field(alias="endAt")
+    seats: int
+    estimated_km: int = Field(alias="estimatedKm")
+    destination_id: UUID | None = Field(default=None, alias="destinationId")
+
+
+class RecommendationResultResponse(BaseModel):
+    query: RecommendationQueryResponse
+    recommended: list[VehicleOptionResponse]
+    blocked: list[BlockedVehicleResponse]
+
+
 class UserSummaryResponse(_Camel):
     id: UUID
     full_name: str = Field(alias="fullName")
