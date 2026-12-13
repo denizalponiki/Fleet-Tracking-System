@@ -9,9 +9,13 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.modules.identity import api as identity_api
 from app.modules.reservation import service
 from app.modules.reservation.models import ReservationModel
+from app.modules.reservation.repository import shareable_reservations
 from app.modules.reservation.service import Recommendation
+from app.modules.vehicle import api as vehicle_api
+from app.modules.vehicle.api import VehicleSummaryDTO
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +35,21 @@ class ReservationSummaryDTO:
     requester_id: UUID
     status: str
     estimated_km: int
+
+
+@dataclass(frozen=True, slots=True)
+class RideOffer:
+    reservation_id: UUID
+    vehicle: VehicleSummaryDTO
+    driver_id: UUID
+    driver_name: str
+    destination_id: UUID
+    destination_name: str
+    destination_city: str
+    distance_km_from_base: int
+    start_at: datetime
+    end_at: datetime
+    seats_available: int
 
 
 def _to_summary(reservation: ReservationModel) -> ReservationSummaryDTO:
@@ -94,13 +113,43 @@ def complete_reservation(session: Session, reservation_id: UUID) -> ReservationS
     return _to_summary(service.complete_reservation(session, reservation_id))
 
 
+def list_ride_offers(session: Session, destination_id: UUID) -> list[RideOffer]:
+    """Reservations at this destination that allow sharing and still have a free seat."""
+    offers: list[RideOffer] = []
+    for reservation, destination, passengers in shareable_reservations(session, destination_id):
+        vehicle = vehicle_api.get_vehicle(session, reservation.vehicle_id)
+        seat_count = vehicle.seat_count if vehicle is not None else reservation.seats_needed
+        free = seat_count - reservation.seats_needed - int(passengers or 0)
+        if free < 1 or vehicle is None:
+            continue
+        driver = identity_api.get_user_summary(session, reservation.requester_id)
+        offers.append(
+            RideOffer(
+                reservation_id=reservation.id,
+                vehicle=vehicle,
+                driver_id=reservation.requester_id,
+                driver_name=driver.full_name if driver is not None else "Unknown",
+                destination_id=destination.id,
+                destination_name=destination.name,
+                destination_city=destination.city,
+                distance_km_from_base=destination.distance_km_from_base,
+                start_at=reservation.start_at,
+                end_at=reservation.end_at,
+                seats_available=free,
+            )
+        )
+    return offers
+
+
 __all__ = [
     "LocationView",
     "Recommendation",
     "ReservationSummaryDTO",
+    "RideOffer",
     "activate_reservation",
     "complete_reservation",
     "get_reservation",
     "list_locations",
+    "list_ride_offers",
     "recommend",
 ]

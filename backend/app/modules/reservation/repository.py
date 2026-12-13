@@ -11,6 +11,7 @@ from app.modules.reservation.models import LocationModel, ReservationModel, Ride
 from app.shared.security import Role
 
 _BLOCKING = ("CONFIRMED", "ACTIVE")
+SHAREABLE_STATUSES = ("CONFIRMED",)
 
 
 def list_destinations() -> list[Destination]:
@@ -116,3 +117,25 @@ def list_visible(
     total = session.scalar(count_stmt) or 0
     rows = list(session.scalars(rows_stmt.offset(page * size).limit(size)).all())
     return rows, total
+
+
+def shareable_reservations(
+    session: Session, destination_id: UUID
+) -> list[tuple[ReservationModel, LocationModel, int]]:
+    passenger_count = (
+        select(func.count())
+        .select_from(RidePassengerModel)
+        .where(RidePassengerModel.reservation_id == ReservationModel.id)
+        .correlate(ReservationModel)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(ReservationModel, LocationModel, passenger_count)
+        .join(LocationModel, LocationModel.id == ReservationModel.destination_id)
+        .where(
+            ReservationModel.destination_id == destination_id,
+            ReservationModel.allow_ride_sharing.is_(True),
+            ReservationModel.status.in_(SHAREABLE_STATUSES),
+        )
+    )
+    return list(session.execute(stmt).all())
