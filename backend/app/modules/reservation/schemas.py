@@ -1,9 +1,17 @@
 """Pydantic request/response models of the reservation module. They must match docs/openapi.yaml (tags: reservations, locations)."""
 
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class ReservationStatus(StrEnum):
+    CONFIRMED = "CONFIRMED"
+    ACTIVE = "ACTIVE"
+    COMPLETED = "COMPLETED"
+    CANCELLED = "CANCELLED"
 
 
 class _Camel(BaseModel):
@@ -39,6 +47,36 @@ class VehicleSummaryResponse(_Camel):
     status: str
 
 
+class ReasonResponse(BaseModel):
+    code: str
+    message: str
+
+
+class VehicleOptionResponse(BaseModel):
+    vehicle: VehicleSummaryResponse
+    score: float
+    warnings: list[ReasonResponse]
+
+
+class BlockedVehicleResponse(BaseModel):
+    vehicle: VehicleSummaryResponse
+    reasons: list[ReasonResponse]
+
+
+class RecommendationQueryResponse(_Camel):
+    start_at: datetime = Field(alias="startAt")
+    end_at: datetime = Field(alias="endAt")
+    seats: int
+    estimated_km: int = Field(alias="estimatedKm")
+    destination_id: UUID | None = Field(default=None, alias="destinationId")
+
+
+class RecommendationResultResponse(BaseModel):
+    query: RecommendationQueryResponse
+    recommended: list[VehicleOptionResponse]
+    blocked: list[BlockedVehicleResponse]
+
+
 class UserSummaryResponse(_Camel):
     id: UUID
     full_name: str = Field(alias="fullName")
@@ -49,6 +87,12 @@ class LocationResponse(_Camel):
     name: str
     city: str
     distance_km_from_base: int = Field(alias="distanceKmFromBase")
+
+
+class PassengerResponse(_Camel):
+    user_id: UUID = Field(alias="userId")
+    full_name: str = Field(alias="fullName")
+    joined_at: datetime = Field(alias="joinedAt")
 
 
 class ReservationResponse(_Camel):
@@ -64,5 +108,17 @@ class ReservationResponse(_Camel):
     seats_available: int = Field(alias="seatsAvailable")
     allow_ride_sharing: bool = Field(alias="allowRideSharing")
     status: str
-    passengers: list = Field(default_factory=list)
+    passengers: list[PassengerResponse] = Field(default_factory=list)
     created_at: datetime = Field(alias="createdAt")
+
+
+class PageMetaResponse(BaseModel):
+    page: int
+    size: int
+    totalElements: int
+    totalPages: int
+
+
+class ReservationPageResponse(BaseModel):
+    content: list[ReservationResponse]
+    page: PageMetaResponse

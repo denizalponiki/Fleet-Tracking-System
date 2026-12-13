@@ -2,11 +2,14 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
+import { FuelReceiptPage } from './pages/FuelReceiptPage';
 import { HandoverPage } from './pages/HandoverPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { MaintenanceAlertsPage } from './pages/MaintenanceAlertsPage';
 import { MaintenanceCalendarPage } from './pages/MaintenanceCalendarPage';
 import { RecordServicePage } from './pages/RecordServicePage';
+import { ReservationsPage } from './pages/ReservationsPage';
+import { RideMatchesPage } from './pages/RideMatchesPage';
 import { TripRequestPage } from './pages/TripRequestPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 
@@ -15,9 +18,6 @@ export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: t
 
 /** Routes follow the screen list in docs/ui_ux_flow_and_dashboard.md §6.4. */
 const SCREENS: { path: string; title: string; story: string }[] = [
-  { path: '/reservations', title: 'Reservations', story: 'US-40' },
-  { path: '/rides', title: 'Ride matches', story: 'US-41' },
-  { path: '/fuel-receipts', title: 'Fuel receipts', story: 'US-44' },
   { path: '/dashboard', title: 'Fleet overview', story: 'US-45' },
   { path: '/users', title: 'Users & licences', story: 'a supporting screen' },
   { path: '/reports/cost', title: 'Cost report', story: 'US-45' },
@@ -36,6 +36,9 @@ export function App() {
           <Route path="/handover/pickup" element={<HandoverPage key="pickup" mode="pickup" />} />
           <Route path="/handover/return" element={<HandoverPage key="return" mode="return" />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
+          <Route path="/fuel-receipts" element={<FuelReceiptPage />} />
+          <Route path="/reservations" element={<ReservationsPage />} />
+          <Route path="/rides" element={<RideMatchesPage />} />
           <Route path="/maintenance/alerts" element={<MaintenanceAlertsPage />} />
           <Route path="/maintenance/calendar" element={<MaintenanceCalendarPage />} />
           <Route path="/maintenance/records/new" element={<RecordServicePage />} />

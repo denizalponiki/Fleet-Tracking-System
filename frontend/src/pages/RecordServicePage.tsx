@@ -30,7 +30,7 @@ export function RecordServicePage() {
   const [params] = useSearchParams();
   const { refresh } = useOpenAlerts();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [rules, setRules] = useState<MaintenanceRule[]>([]);
+  const [rules, setRules] = useState<MaintenanceRule[] | null>([]);
   const [alerts, setAlerts] = useState<MaintenanceAlert[]>([]);
   const [loadError, setLoadError] = useState<Message | null>(null);
   const [form, setForm] = useState<ServiceForm>(() => ({
@@ -52,17 +52,19 @@ export function RecordServicePage() {
     let active = true;
     Promise.all([
       api.GET('/vehicles', { params: { query: { size: 100 } } }),
-      api.GET('/maintenance/rules'),
+      api.GET('/maintenance/rules').catch(() => null),
       api.GET('/maintenance/alerts', { params: { query: { status: 'OPEN', size: 100 } } }),
     ])
       .then(([v, r, a]) => {
         if (!active) return;
-        if (!v.data || !Array.isArray(r.data)) {
-          setLoadError(problemMessage(v.error ?? r.error, 'The vehicles and rules could not be loaded.'));
+        if (!v.data) {
+          setLoadError(problemMessage(v.error, 'The vehicles could not be loaded.'));
           return;
         }
         setVehicles(v.data.content);
-        setRules(r.data.filter((rule) => rule.active));
+        // Without the rule list (e.g. the endpoint is not deployed yet) the rules of the chosen
+        // vehicle are read from GET /vehicles/{id}/maintenance-status below.
+        setRules(Array.isArray(r?.data) ? r.data.filter((rule) => rule.active) : null);
         setAlerts(a.data?.content ?? []);
       })
       .catch(() => active && setLoadError(UNREACHABLE));
@@ -70,6 +72,23 @@ export function RecordServicePage() {
       active = false;
     };
   }, []);
+
+  // Fallback rule list: the evaluations of the chosen vehicle (same codes and names).
+  const [vehicleRules, setVehicleRules] = useState<{ code: string; name: string }[]>([]);
+  useEffect(() => {
+    if (rules !== null || !form.vehicleId) return;
+    let active = true;
+    api
+      .GET('/vehicles/{vehicleId}/maintenance-status', { params: { path: { vehicleId: form.vehicleId } } })
+      .then(({ data }) => {
+        if (active) setVehicleRules((data?.evaluations ?? []).map((e) => ({ code: e.ruleCode, name: e.ruleName })));
+      })
+      .catch(() => active && setVehicleRules([]));
+    return () => {
+      active = false;
+    };
+  }, [rules, form.vehicleId]);
+  const ruleChoices = rules ?? vehicleRules;
 
   const vehicle = vehicles.find((v) => v.id === form.vehicleId);
 
@@ -132,9 +151,9 @@ export function RecordServicePage() {
     const { record, plate } = saved;
     const resolved = record.resolvedAlertIds.length;
     return (
-      <>
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
         <PageHeader title="Service recorded" subtitle="The alerts of the serviced rules are resolved." />
-        <div className="mt-6 flex max-w-[720px] flex-col gap-6">
+        <div className="mt-6 flex flex-col gap-6">
           <Banner tone="success" title="Service recorded">
             {plate} is {record.vehicleStatus}
             {record.vehicleStatus === 'AVAILABLE' ? ' again' : ''}. {resolved === 1 ? '1 alert was resolved.' : `${resolved} alerts were resolved.`}
@@ -162,7 +181,7 @@ export function RecordServicePage() {
             </button>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
@@ -194,7 +213,10 @@ export function RecordServicePage() {
             <fieldset className="md:col-span-2" aria-describedby={errors.ruleCodes ? 'rules-error' : undefined}>
               <legend className="text-[13px] font-semibold text-navy">Rules serviced</legend>
               <div className="mt-2 flex flex-wrap gap-3">
-                {rules.map((rule) => {
+                {ruleChoices.length === 0 && (
+                  <p className="text-sm text-slate-600">{form.vehicleId ? 'Loading the rules of this vehicle…' : 'Choose a vehicle to see its rules.'}</p>
+                )}
+                {ruleChoices.map((rule) => {
                   const on = form.ruleCodes.includes(rule.code);
                   return (
                     <label
