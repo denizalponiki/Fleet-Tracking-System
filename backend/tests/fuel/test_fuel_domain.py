@@ -48,3 +48,25 @@ def test_litres_just_above_tank_capacity_are_rejected():
     # boundary: 0.01 L over the limit is already physically impossible
     with pytest.raises(DomainError):
         check_tank_capacity(Decimal("90.01"), Decimal("90"), plate="06 FS 102")
+
+
+@pytest.mark.parametrize(
+    ("liters", "capacity", "expected"),
+    [
+        # values as they come from the database (Numeric(6, 2)) and from the request (float -> Decimal)
+        (Decimal("120.0"), Decimal("90.00"), "The tank of 06 FS 102 holds 90 L; the receipt shows 120 L."),
+        (Decimal("62.5"), Decimal("60.00"), "The tank of 06 FS 102 holds 60 L; the receipt shows 62.5 L."),
+        (Decimal("90.01"), Decimal("90.00"), "The tank of 06 FS 102 holds 90 L; the receipt shows 90.01 L."),
+        (
+            Decimal("55.50"),
+            Decimal("55.25"),
+            "The tank of 06 FS 102 holds 55.25 L; the receipt shows 55.5 L.",
+        ),
+    ],
+)
+def test_tank_message_shows_litres_without_trailing_zeros(liters, capacity, expected):
+    # shown as-is on the fuel receipt screen, so "90.00 L" or "120.0 L" would look wrong in the demo
+    with pytest.raises(DomainError) as exc_info:
+        check_tank_capacity(liters, capacity, plate="06 FS 102")
+
+    assert exc_info.value.detail == expected

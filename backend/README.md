@@ -47,6 +47,18 @@ uv run uvicorn app.main:app --reload --port 8000
 
 `JWT_SECRET` must be set (in `.env` or the environment); `DATABASE_URL` defaults to the local `db` settings from `.env.example`.
 
+## Tests and coverage
+
+`uv run pytest` runs every test with coverage (pytest-cov) and prints a per-file table with the missed lines. The run fails if total coverage is below 50% (`fail_under` in `pyproject.toml`). Coverage measures `app/` only: tests and `migrations/` are outside it, and `app/shared/config.py` is omitted.
+
+```bash
+uv run pytest                      # all tests with the coverage table
+uv run pytest tests/fuel -v        # one module's tests
+uv run pytest --cov-report=html    # browsable report in htmlcov/index.html
+```
+
+CI runs the same command on every pull request and on every push to `develop` and `main` (`.github/workflows/backend-tests.yml`). The coverage table is in the run's job summary and `coverage.xml` is uploaded as an artifact.
+
 ## Database migrations
 
 The schema is changed only through Alembic migrations in `migrations/versions/`, written by hand from [er_diagram.md](../docs/uml/er_diagram.md). Autogenerate is off on purpose (see `migrations/env.py`). `DATABASE_URL` and `JWT_SECRET` must be set.

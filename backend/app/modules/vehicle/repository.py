@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.vehicle.models import VehicleModel
+from app.modules.vehicle.models import VehicleModel, VehicleStatusChangeModel
 
 
 def plate_exists(session: Session, plate: str) -> bool:
@@ -19,6 +19,16 @@ def add_vehicle(session: Session, vehicle: VehicleModel) -> None:
 
 def get_vehicle(session: Session, vehicle_id: UUID) -> VehicleModel | None:
     return session.get(VehicleModel, vehicle_id)
+
+
+def get_vehicle_for_update(session: Session, vehicle_id: UUID) -> VehicleModel | None:
+    """The vehicle, locked until the transaction ends so two requests cannot change it at once."""
+    return session.get(VehicleModel, vehicle_id, with_for_update=True)
+
+
+def add_status_change(session: Session, change: VehicleStatusChangeModel) -> None:
+    session.add(change)
+    session.flush()
 
 
 def list_vehicles(session: Session) -> list[VehicleModel]:
