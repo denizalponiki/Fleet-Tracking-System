@@ -1,19 +1,20 @@
 """Connects handover to the other modules, only through their api.py (ADR-002 rule 2).
 
-The reservation functions (`get_reservation`, `activate_reservation`) and the vehicle functions
-(`change_vehicle_status`, `update_odometer`) were agreed with their owners but are not merged yet.
-They are looked up when called, so this module imports cleanly today and works as soon as they land.
 Tests replace this class with a fake through the `get_other_modules` dependency.
+`TripCompletedEvent` goes to maintenance through the event bus; app/main.py subscribes the
+maintenance handler (docs/domain_events.md D8).
 """
 
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.modules.handover.service import ReservationInfo, UserInfo, VehicleInfo
+from app.modules.handover.events import TripCompletedEvent
+from app.modules.handover.service import AlertInfo, ReservationInfo, TripEvaluation, UserInfo, VehicleInfo
 from app.modules.identity import api as identity_api
 from app.modules.reservation import api as reservation_api
 from app.modules.vehicle import api as vehicle_api
+from app.shared.events import bus
 from app.shared.problems import DomainError
 
 
@@ -59,3 +60,28 @@ class ModuleAdapters:
         if user is None:
             raise DomainError(404, "NOT_FOUND", f"No user with id {user_id}.")
         return UserInfo(id=user.id, full_name=user.full_name)
+
+    def complete_reservation(self, reservation_id: UUID) -> None:
+        reservation_api.complete_reservation(self._session, reservation_id)
+
+    def publish_trip_completed(self, event: TripCompletedEvent) -> TripEvaluation:
+        """Exactly one subscriber (maintenance) must answer; anything else is a wiring error."""
+        [result] = bus.publish(event, self._session)
+        return TripEvaluation(
+            any_rule_due=result.any_rule_due,
+            alerts=tuple(
+                AlertInfo(
+                    id=a.id,
+                    vehicle_id=a.vehicle_id,
+                    plate=a.plate,
+                    rule_code=a.rule_code,
+                    level=str(a.level),
+                    status=str(a.status),
+                    message=a.message,
+                    odometer_km_at_alert=a.odometer_km_at_alert,
+                    created_at=a.created_at,
+                    resolved_at=a.resolved_at,
+                )
+                for a in result.alerts
+            ),
+        )
