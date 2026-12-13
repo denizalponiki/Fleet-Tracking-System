@@ -12,6 +12,7 @@ from app.modules.maintenance import repository
 from app.modules.maintenance.domain import (
     AlertLevel,
     AlertStatus,
+    CalendarEntry,
     EvaluationStatus,
     MaintenanceAlertDTO,
     MaintenanceRecordResult,
@@ -25,6 +26,7 @@ from app.modules.maintenance.domain import (
     assess_trip,
     by_criticality,
     evaluate,
+    expected_date,
     summarize,
     validation_error,
 )
@@ -78,6 +80,36 @@ def get_maintenance_status(session: Session, vehicle_id: UUID, now: datetime) ->
         overall_status=evaluations[0].status if evaluations else EvaluationStatus.OK,
         evaluations=evaluations,
     )
+
+
+def list_rules(session: Session) -> list[MaintenanceRuleModel]:
+    """US-10: the maintenance rules, also the ones that are switched off."""
+    return repository.list_rules(session)
+
+
+def get_calendar(session: Session, start: date, end: date, now: datetime) -> list[CalendarEntry]:
+    """US-16: the services expected from `start` to `end` (both included), sorted by date."""
+    if start > end:
+        raise validation_error("to", "The end date cannot be before the start date.")
+    today = _local_date(now)
+    vehicles = {vehicle.id: vehicle for vehicle in vehicle_api.list_vehicles(session)}
+    evaluations = _evaluate_vehicles(session, {v.id: v.odometer_km for v in vehicles.values()}, today)
+    entries = []
+    for vehicle_id, items in evaluations.items():
+        for item in items:
+            due = expected_date(item, today)
+            if due is not None and start <= due <= end:
+                entries.append(
+                    CalendarEntry(
+                        vehicle_id=vehicle_id,
+                        plate=vehicles[vehicle_id].plate,
+                        rule_code=item.rule_code,
+                        expected_date=due,
+                        expected_km=item.next_due_km,
+                        status=item.status,
+                    )
+                )
+    return sorted(entries, key=lambda entry: (entry.expected_date, entry.plate, entry.rule_code))
 
 
 def assess_for_trip(

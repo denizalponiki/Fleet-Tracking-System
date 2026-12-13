@@ -20,6 +20,11 @@ def list_active_rules(session: Session) -> list[MaintenanceRuleModel]:
     return list(session.scalars(stmt))
 
 
+def list_rules(session: Session) -> list[MaintenanceRuleModel]:
+    """Every rule, also the ones that are switched off."""
+    return list(session.scalars(select(MaintenanceRuleModel).order_by(MaintenanceRuleModel.code)))
+
+
 def add_plans(session: Session, plans: Iterable[MaintenancePlanModel]) -> None:
     session.add_all(plans)
     session.flush()

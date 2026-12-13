@@ -5,7 +5,7 @@ Depends(current_user) or Depends(require_role(...)) from app.shared.security.
 """
 
 import math
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -16,9 +16,11 @@ from sqlalchemy.orm import Session
 from app.modules.maintenance import service
 from app.modules.maintenance.domain import AlertLevel, AlertStatus, MaintenanceAlertDTO, NewMaintenanceRecord
 from app.modules.maintenance.schemas import (
+    CalendarEntryResponse,
     MaintenanceAlertPage,
     MaintenanceAlertResponse,
     MaintenanceRecordResponse,
+    MaintenanceRuleResponse,
     NewMaintenanceRecordRequest,
     PageMeta,
     RuleEvaluationResponse,
@@ -63,6 +65,59 @@ def get_maintenance_status(
             for item in result.evaluations
         ],
     )
+
+
+@router.get(
+    "/maintenance/rules",
+    operation_id="listMaintenanceRules",
+    response_model=list[MaintenanceRuleResponse],
+    summary="List maintenance rules",
+)
+def list_maintenance_rules(
+    _user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> list[MaintenanceRuleResponse]:
+    """US-10 · T-10.1 (#192), read part."""
+    return [
+        MaintenanceRuleResponse(
+            id=rule.id,
+            code=rule.code,
+            name=rule.name,
+            intervalKm=rule.interval_km,
+            intervalMonths=rule.interval_months,
+            warnKm=rule.warn_km,
+            warnDays=rule.warn_days,
+            active=rule.active,
+        )
+        for rule in service.list_rules(session)
+    ]
+
+
+@router.get(
+    "/maintenance/calendar",
+    operation_id="getMaintenanceCalendar",
+    response_model=list[CalendarEntryResponse],
+    summary="Return expected maintenance in a date range for the calendar view",
+)
+def get_maintenance_calendar(
+    _user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    start: Annotated[date, Query(alias="from")],
+    end: Annotated[date, Query(alias="to")],
+) -> list[CalendarEntryResponse]:
+    """US-16 · T-16.1 (#198)."""
+    return [
+        CalendarEntryResponse(
+            vehicleId=entry.vehicle_id,
+            plate=entry.plate,
+            ruleCode=entry.rule_code,
+            expectedDate=entry.expected_date,
+            expectedKm=entry.expected_km,
+            estimated=entry.estimated,
+            status=entry.status,
+        )
+        for entry in service.get_calendar(session, start, end, datetime.now(UTC))
+    ]
 
 
 @router.get(

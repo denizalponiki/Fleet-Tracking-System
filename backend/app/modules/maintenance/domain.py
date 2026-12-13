@@ -97,6 +97,18 @@ def _status(remaining: int, warn: int | None) -> EvaluationStatus:
     return EvaluationStatus.OK
 
 
+def expected_date(evaluation: RuleEvaluation, today: date) -> date | None:
+    """US-16: the day the service is due. It is today when the km interval is already used up.
+
+    None for a rule with km left and no month interval: estimating that day needs the average daily
+    mileage of the last 30 days, and the mileage history is not stored yet.
+    """
+    due = evaluation.next_due_date
+    if evaluation.remaining_km is not None and evaluation.remaining_km <= 0:
+        return today if due is None else min(due, today)
+    return due
+
+
 def by_criticality(evaluations: Iterable[RuleEvaluation]) -> list[RuleEvaluation]:
     """Worst status first, then the smallest share of the interval left, then the fewest days."""
 
@@ -119,6 +131,19 @@ def summarize(evaluations: Iterable[RuleEvaluation]) -> MaintenanceSummary:
         remaining_km=worst.remaining_km,
         remaining_days=worst.remaining_days,
     )
+
+
+@dataclass(frozen=True)
+class CalendarEntry:
+    """An expected service of one vehicle (US-16)."""
+
+    vehicle_id: UUID
+    plate: str
+    rule_code: str
+    expected_date: date
+    expected_km: int | None
+    status: EvaluationStatus
+    estimated: bool = False  # no entry is estimated from the mileage yet, see `expected_date`
 
 
 @dataclass(frozen=True)
