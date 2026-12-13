@@ -27,6 +27,17 @@ class Location(BaseModel):
     distanceKmFromBase: int
 
 
+class NewReservationRequest(_Camel):
+    vehicle_id: UUID = Field(alias="vehicleId")
+    destination_id: UUID = Field(alias="destinationId")
+    purpose: str = Field(min_length=3, max_length=200)
+    start_at: datetime = Field(alias="startAt")
+    end_at: datetime = Field(alias="endAt")
+    estimated_km: int = Field(alias="estimatedKm", ge=1, le=5000)
+    seats_needed: int = Field(alias="seatsNeeded", ge=1, le=60)
+    allow_ride_sharing: bool = Field(default=True, alias="allowRideSharing")
+
+
 class VehicleSummaryResponse(_Camel):
     id: UUID
     plate: str
@@ -34,6 +45,36 @@ class VehicleSummaryResponse(_Camel):
     seat_count: int = Field(alias="seatCount")
     odometer_km: int = Field(alias="odometerKm")
     status: str
+
+
+class ReasonResponse(BaseModel):
+    code: str
+    message: str
+
+
+class VehicleOptionResponse(BaseModel):
+    vehicle: VehicleSummaryResponse
+    score: float
+    warnings: list[ReasonResponse]
+
+
+class BlockedVehicleResponse(BaseModel):
+    vehicle: VehicleSummaryResponse
+    reasons: list[ReasonResponse]
+
+
+class RecommendationQueryResponse(_Camel):
+    start_at: datetime = Field(alias="startAt")
+    end_at: datetime = Field(alias="endAt")
+    seats: int
+    estimated_km: int = Field(alias="estimatedKm")
+    destination_id: UUID | None = Field(default=None, alias="destinationId")
+
+
+class RecommendationResultResponse(BaseModel):
+    query: RecommendationQueryResponse
+    recommended: list[VehicleOptionResponse]
+    blocked: list[BlockedVehicleResponse]
 
 
 class UserSummaryResponse(_Camel):
@@ -67,7 +108,7 @@ class ReservationResponse(_Camel):
     seats_available: int = Field(alias="seatsAvailable")
     allow_ride_sharing: bool = Field(alias="allowRideSharing")
     status: str
-    passengers: list[PassengerResponse]
+    passengers: list[PassengerResponse] = Field(default_factory=list)
     created_at: datetime = Field(alias="createdAt")
 
 
