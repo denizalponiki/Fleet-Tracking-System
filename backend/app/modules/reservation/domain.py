@@ -2,10 +2,19 @@
 
 Trip destinations are a predefined list (system_vision.md assumption A2). Each one carries
 the one-way road distance from the main campus, which is what US-18 returns.
+Recommendation checks run in the order fixed by docs/openapi.yaml `getVehicleRecommendations`:
+seat capacity, driver licence, calendar conflict, maintenance, then scoring.
+Overlap uses a half-open range so back-to-back trips are allowed (ADR-004).
 """
 
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
+
+from app.shared.problems import DomainError
+
+MAINTENANCE_BLOCK_CODES = frozenset({"MAINTENANCE_DUE", "MAINTENANCE_DUE_SOON"})
+MAX_TRIP = timedelta(days=14)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,3 +54,115 @@ PREDEFINED_DESTINATIONS: tuple[Destination, ...] = _catalog(
     Destination(ESKISEHIR_CAMPUS_ID, "Eskisehir Campus", "Eskisehir", 230),
     Destination(ISTANBUL_CAMPUS_ID, "Istanbul Campus", "Istanbul", 450),
 )
+
+
+@dataclass(frozen=True, slots=True)
+class Reason:
+    code: str
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
+class VehicleCandidate:
+    id: UUID
+    plate: str
+    type: str
+    seat_count: int
+    odometer_km: int
+    status: str
+    required_license_class: str
+
+
+@dataclass(frozen=True, slots=True)
+class ClassifiedVehicle:
+    vehicle: VehicleCandidate
+    blocked: bool
+    reasons: tuple[Reason, ...]
+    warnings: tuple[Reason, ...]
+    score: float
+
+
+def as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def validate_trip_window(start_at: datetime, end_at: datetime) -> None:
+    if as_utc(end_at) <= as_utc(start_at):
+        raise DomainError(
+            400,
+            "VALIDATION_ERROR",
+            "1 field is invalid.",
+            errors=[{"field": "endAt", "message": "endAt must be after startAt."}],
+        )
+
+
+def periods_overlap(start_a: datetime, end_a: datetime, start_b: datetime, end_b: datetime) -> bool:
+    """Half-open ranges [start, end). A trip that starts when another ends does not overlap."""
+    start_a, end_a, start_b, end_b = as_utc(start_a), as_utc(end_a), as_utc(start_b), as_utc(end_b)
+    return start_a < end_b and start_b < end_a
+
+
+def validate_reservation_window(start_at: datetime, end_at: datetime) -> None:
+    start_at, end_at = as_utc(start_at), as_utc(end_at)
+    errors: list[dict[str, str]] = []
+    if end_at <= start_at:
+        errors.append({"field": "endAt", "message": "endAt must be after startAt."})
+    elif end_at > start_at + MAX_TRIP:
+        errors.append({"field": "endAt", "message": "endAt must be at most 14 days after startAt."})
+    if errors:
+        detail = f"{len(errors)} field{'s are' if len(errors) != 1 else ' is'} invalid."
+        raise DomainError(400, "VALIDATION_ERROR", detail, errors=errors)
+
+
+def classify_vehicle(
+    vehicle: VehicleCandidate,
+    *,
+    seats: int,
+    overlaps: bool,
+    eligible: bool,
+    eligibility_reasons: tuple[Reason, ...],
+    maintenance_blocks: tuple[Reason, ...],
+    maintenance_warnings: tuple[Reason, ...],
+) -> ClassifiedVehicle:
+    reasons: list[Reason] = []
+    if vehicle.seat_count < seats:
+        reasons.append(
+            Reason(
+                "INSUFFICIENT_SEATS",
+                f"The vehicle has {vehicle.seat_count} seats; {seats} are needed.",
+            )
+        )
+    if not eligible:
+        reasons.extend(
+            eligibility_reasons
+            or (
+                Reason(
+                    "LICENSE_CLASS_MISMATCH",
+                    "The driver is not eligible for this vehicle.",
+                ),
+            )
+        )
+    if overlaps:
+        reasons.append(Reason("CALENDAR_CONFLICT", f"{vehicle.plate} is already reserved in this period."))
+    if vehicle.status != "AVAILABLE":
+        reasons.append(Reason("VEHICLE_NOT_AVAILABLE", f"{vehicle.plate} is {vehicle.status}."))
+    reasons.extend(reason for reason in maintenance_blocks if reason.code in MAINTENANCE_BLOCK_CODES)
+    if reasons:
+        return ClassifiedVehicle(vehicle, True, tuple(reasons), (), 0.0)
+    warnings = tuple(reason for reason in maintenance_warnings if reason.code == "MAINTENANCE_DUE_SOON")
+    score = 0.72 if warnings else 1.0
+    return ClassifiedVehicle(vehicle, False, (), warnings, score)
+
+
+def assert_cancellable(status: str) -> None:
+    if status == "CONFIRMED":
+        return
+    if status == "CANCELLED":
+        detail = "The reservation is already cancelled."
+    elif status == "COMPLETED":
+        detail = "The trip has already been completed; the reservation cannot be cancelled."
+    else:
+        detail = f"The vehicle has already been picked up ({status}); the reservation cannot be cancelled."
+    raise DomainError(409, "RESERVATION_NOT_CANCELLABLE", detail)

@@ -63,6 +63,26 @@ class ChecklistItemResult:
     note: str | None = None
 
 
+def ensure_known_unique_codes(handover_type: HandoverType, items: Iterable[ChecklistItemResult]) -> None:
+    """Every code must be in the template and appear once (400 VALIDATION_ERROR).
+
+    handover_item has PRIMARY KEY (handover_id, code), so a duplicate would otherwise fail in the
+    database with a 500; an unknown code would be stored although no template asks for it.
+    """
+    known = {t.code for t in get_template(handover_type).items}
+    codes = [item.code for item in items]
+    unknown = sorted({code for code in codes if code not in known})
+    duplicates = sorted({code for code in codes if codes.count(code) > 1})
+    errors = [{"field": "items", "message": f"Unknown checklist item: {code}."} for code in unknown]
+    errors += [
+        {"field": "items", "message": f"Checklist item sent more than once: {code}."} for code in duplicates
+    ]
+    if errors:
+        raise DomainError(
+            400, "VALIDATION_ERROR", f"{len(errors)} checklist item(s) are invalid.", errors=errors
+        )
+
+
 def ensure_checklist_complete(handover_type: HandoverType, items: Iterable[ChecklistItemResult]) -> None:
     """US-26 AC2: every required item of the template must be in the submitted list (422 CHECKLIST_INCOMPLETE)."""
     template = get_template(handover_type)
@@ -95,3 +115,52 @@ def trip_km(pickup_odometer_km: int, return_odometer_km: int) -> int:
 def is_km_limit_exceeded(trip_distance_km: int, estimated_km: int) -> bool:
     """US-27 AC3/AC4: tripKm > estimatedKm × 1.3, in integers to avoid float rounding (130 of 100 km is not flagged)."""
     return trip_distance_km * 100 > estimated_km * KM_LIMIT_PERCENT
+
+
+def ensure_can_pick_up(reservation_status: str) -> None:
+    """US-26: only a CONFIRMED reservation can be picked up (409 INVALID_RESERVATION_STATE)."""
+    if reservation_status != "CONFIRMED":
+        raise DomainError(
+            409,
+            "INVALID_RESERVATION_STATE",
+            f"The reservation must be CONFIRMED to be picked up; its current status is {reservation_status}.",
+        )
+
+
+def ensure_can_return(reservation_status: str) -> None:
+    """US-27: only an ACTIVE reservation (picked up) can be returned (409 INVALID_RESERVATION_STATE)."""
+    if reservation_status != "ACTIVE":
+        raise DomainError(
+            409,
+            "INVALID_RESERVATION_STATE",
+            f"The reservation must be ACTIVE to be returned; its current status is {reservation_status}.",
+        )
+
+
+@dataclass(frozen=True)
+class NewDamage:
+    """A damage reported during the return (openapi.yaml NewDamage)."""
+
+    area: str
+    severity: str
+    description: str
+    photo_url: str | None = None
+
+
+def severe_damage_reported(damages: Iterable[NewDamage]) -> bool:
+    return any(damage.severity == "SEVERE" for damage in damages)
+
+
+def final_vehicle_status(severe_damage: bool, any_rule_due: bool) -> str:
+    """docs/domain_events.md §3: handover sets the vehicle status once, from IN_USE."""
+    if severe_damage:
+        return "OUT_OF_SERVICE"
+    return "IN_MAINTENANCE" if any_rule_due else "AVAILABLE"
+
+
+def return_status_reason(final_status: str) -> str:
+    """Reason written to vehicle_status_change."""
+    return {
+        "OUT_OF_SERVICE": "Return: severe damage reported",
+        "IN_MAINTENANCE": "Return: maintenance due",
+    }.get(final_status, "Return")
