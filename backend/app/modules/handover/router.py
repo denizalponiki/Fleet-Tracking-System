@@ -12,14 +12,17 @@ from sqlalchemy.orm import Session
 
 from app.modules.handover import service
 from app.modules.handover.adapters import ModuleAdapters
-from app.modules.handover.domain import ChecklistItemResult, ChecklistTemplate
+from app.modules.handover.domain import ChecklistItemResult, ChecklistTemplate, NewDamage
 from app.modules.handover.repository import HandoverRepository
 from app.modules.handover.schemas import (
     ChecklistItemResultResponse,
     ChecklistTemplateItemResponse,
     ChecklistTemplateResponse,
     HandoverRecordResponse,
+    MaintenanceAlertResponse,
     PickupRequest,
+    ReturnRequest,
+    ReturnResultResponse,
     UserSummaryResponse,
 )
 from app.shared.db import get_session
@@ -67,6 +70,30 @@ def _record_response(view: service.HandoverRecordView) -> HandoverRecordResponse
     )
 
 
+def _return_response(view: service.ReturnView) -> ReturnResultResponse:
+    return ReturnResultResponse(
+        handover=_record_response(view.handover),
+        trip_km=view.trip_km,
+        km_limit_exceeded=view.km_limit_exceeded,
+        vehicle_status=view.vehicle_status,
+        maintenance_alerts=[
+            MaintenanceAlertResponse(
+                id=a.id,
+                vehicle_id=a.vehicle_id,
+                plate=a.plate,
+                rule_code=a.rule_code,
+                level=a.level,
+                status=a.status,
+                message=a.message,
+                odometer_km_at_alert=a.odometer_km_at_alert,
+                created_at=a.created_at,
+                resolved_at=a.resolved_at,
+            )
+            for a in view.maintenance_alerts
+        ],
+    )
+
+
 # ------------------------------------------------------------------ routes
 
 
@@ -105,3 +132,32 @@ def record_pickup(
         notes=body.notes,
     )
     return _record_response(service.record_pickup(reservation_id, data, user, store, modules))
+
+
+@router.post(
+    "/reservations/{reservationId}/return",
+    operation_id="recordReturn",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ReturnResultResponse,
+    response_model_exclude_none=True,
+    summary="Return the vehicle, update its mileage and run the maintenance rule engine",
+)
+def record_return(
+    reservation_id: Annotated[UUID, Path(alias="reservationId")],
+    body: ReturnRequest,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    store: Annotated[service.HandoverStore, Depends(get_store)],
+    modules: Annotated[service.OtherModules, Depends(get_other_modules)],
+) -> ReturnResultResponse:
+    """US-27 · T-27.1 (#205), T-27.2 (#206), T-27.3 (#207)."""
+    data = service.ReturnInput(
+        odometer_km=body.odometer_km,
+        fuel_level_percent=body.fuel_level_percent,
+        items=[ChecklistItemResult(code=i.code, ok=i.ok, note=i.note) for i in body.items],
+        damages=[
+            NewDamage(area=d.area, severity=d.severity, description=d.description, photo_url=d.photo_url)
+            for d in body.damages
+        ],
+        notes=body.notes,
+    )
+    return _return_response(service.record_return(reservation_id, data, user, store, modules))

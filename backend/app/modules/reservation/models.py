@@ -32,6 +32,7 @@ class ReservationModel(Base):
     seats_needed: Mapped[int] = mapped_column(Integer, nullable=False)
     allow_ride_sharing: Mapped[bool] = mapped_column(nullable=False, default=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="CONFIRMED")
+    cancel_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )

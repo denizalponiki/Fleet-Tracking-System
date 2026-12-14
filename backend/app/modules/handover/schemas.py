@@ -1,6 +1,7 @@
 """Pydantic request/response models of the handover module. They must match docs/openapi.yaml (tags: handover)."""
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -63,3 +64,59 @@ class HandoverRecordResponse(BaseModel):
     notes: str | None = None
     recorded_by: UserSummaryResponse = Field(alias="recordedBy")
     recorded_at: datetime = Field(alias="recordedAt")
+
+
+DamageArea = Literal["FRONT", "REAR", "LEFT", "RIGHT", "ROOF", "INTERIOR", "WINDSHIELD", "TIRES", "OTHER"]
+DamageSeverity = Literal["MINOR", "MODERATE", "SEVERE"]
+
+
+class NewDamageRequest(BaseModel):
+    """NewDamage in docs/openapi.yaml."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    area: DamageArea
+    severity: DamageSeverity
+    description: str = Field(min_length=3, max_length=500)
+    photo_url: str | None = Field(default=None, alias="photoUrl", max_length=2000)
+
+
+class ReturnRequest(BaseModel):
+    """Body of POST /reservations/{reservationId}/return. Out-of-range numbers give 400 VALIDATION_ERROR."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    odometer_km: int = Field(alias="odometerKm", ge=0)
+    fuel_level_percent: int = Field(alias="fuelLevelPercent", ge=0, le=100)
+    items: list[ChecklistItemResultRequest]
+    damages: list[NewDamageRequest] = Field(default_factory=list)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class MaintenanceAlertResponse(BaseModel):
+    """MaintenanceAlert in docs/openapi.yaml."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: UUID
+    vehicle_id: UUID = Field(alias="vehicleId")
+    plate: str
+    rule_code: str = Field(alias="ruleCode")
+    level: str
+    status: str
+    message: str
+    odometer_km_at_alert: int | None = Field(default=None, alias="odometerKmAtAlert")
+    created_at: datetime = Field(alias="createdAt")
+    resolved_at: datetime | None = Field(default=None, alias="resolvedAt")
+
+
+class ReturnResultResponse(BaseModel):
+    """ReturnResult in docs/openapi.yaml."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    handover: HandoverRecordResponse
+    trip_km: int = Field(alias="tripKm")
+    km_limit_exceeded: bool = Field(alias="kmLimitExceeded")
+    vehicle_status: str = Field(alias="vehicleStatus")
+    maintenance_alerts: list[MaintenanceAlertResponse] = Field(alias="maintenanceAlerts")

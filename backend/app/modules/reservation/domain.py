@@ -154,3 +154,15 @@ def classify_vehicle(
     warnings = tuple(reason for reason in maintenance_warnings if reason.code == "MAINTENANCE_DUE_SOON")
     score = 0.72 if warnings else 1.0
     return ClassifiedVehicle(vehicle, False, (), warnings, score)
+
+
+def assert_cancellable(status: str) -> None:
+    if status == "CONFIRMED":
+        return
+    if status == "CANCELLED":
+        detail = "The reservation is already cancelled."
+    elif status == "COMPLETED":
+        detail = "The trip has already been completed; the reservation cannot be cancelled."
+    else:
+        detail = f"The vehicle has already been picked up ({status}); the reservation cannot be cancelled."
+    raise DomainError(409, "RESERVATION_NOT_CANCELLABLE", detail)
