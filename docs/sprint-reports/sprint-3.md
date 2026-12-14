@@ -55,6 +55,29 @@ The modules depend on each other (ADR-002), so they are built in this order:
 | Frontend screens US-38 – US-43 | Mustafa Düşünceli | #111–#116 | | Not started |
 | `develop` → `main`, tag `v0.3.0-mvp` | Deniz Alp Oniki | | | Not started |
 
+## 4a. Status at close (2026-12-14)
+
+All 31 Must stories (116 SP) are merged into `develop`, each through a reviewed pull request with passing CI.
+
+| Stories | Owner | Pull requests | Status |
+|---|---|---|---|
+| `identity` US-01 – US-05 | Ahmet Can Vurmaz | #317 – #321 | Done |
+| `vehicle` US-07, US-08; status and odometer API | Ali Eren Kurt | #347, #349, #355 | Done |
+| `maintenance` US-11 – US-15 | Ali Eren Kurt | #350, #351, #356 | Done |
+| Initial migration; commit before response | Ali Eren Kurt | #346, #326 | Done |
+| `reservation` US-18 – US-21; handover facade | Ahmet Tarık Orhan | #323, #332 – #334, #358 | Done |
+| `carpool` US-23, US-24 | Ahmet Tarık Orhan | #335, #336 | Done |
+| `handover` US-26, US-27 | Mehmet Umut Oğuzcan | #329, #330, #352, #366 | Done |
+| `fuel` US-29 | Abdullah Tecimen | #324, #344, #353, #363 | Done |
+| Coverage ≥ 50% US-49 | Abdullah Tecimen | #331, #354 | Done (total about 97.5%) |
+| Docker Compose US-46, seed data US-47, CI pipeline US-48 | Deniz Alp Oniki | #340, #341, #331, #342 | Done |
+| Frontend US-38 – US-43 | Mustafa Düşünceli | #310, #339, #343, #348, #359 – #362, #364 | Done |
+| PO traceability, MVP demo scenario and PO log | Ahmet Can Vurmaz | #322; #367 (demo step 2 licence class) | Done; #367 in review |
+| Ahead of the Final release | Ahmet Tarık Orhan, Mustafa Düşünceli | #337 (US-22), #338 (US-25), #361 (US-44 form) | Merged early |
+| `develop` → `main`, tag `v0.3.0-mvp` | Deniz Alp Oniki | | Release step |
+
+Moved to the Final release: US-28 damage report endpoint (#208, #209; damages are already stored on return), fuel history (#117), reports dashboard (US-45, #118).
+
 ## 5. Burndown
 
 Remaining story points of the 116 SP Sprint 3 scope, counted from merged PRs. Updated at every stand-up.
@@ -63,10 +86,10 @@ Remaining story points of the 116 SP Sprint 3 scope, counted from merged PRs. Up
 |---|---|---|---|
 | 2026-12-04 | 116 | 116 | Sprint 3 starts (planning message) |
 | 2026-12-07 | 100 | 81 | `identity` US-01 – US-05 merged (16 SP) |
-| 2026-12-09 | 67 | 58 | US-07, US-08, US-11, US-12, US-18, US-38, US-39, US-40, US-49 merged (33 SP). US-29 is merged (#324, #344) but counted when #79 closes (tank capacity from `vehicle`). `reservation` / `carpool` (US-19 – US-24) and `handover` (US-26, US-27) are in open PRs waiting for review or dependencies |
-| 2026-12-11 | | 35 | |
-| 2026-12-13 | | 12 | |
-| 2026-12-14 | | 0 | Submission |
+| 2026-12-09 | 70 | 58 | US-07, US-08, US-11, US-12, US-18, US-38, US-39, US-40, US-49 merged (30 SP; first recorded as 67 because of an addition error, corrected at sprint close). US-29 is merged (#324, #344) but counted when #79 closes (tank capacity from `vehicle`). `reservation` / `carpool` (US-19 – US-24) and `handover` (US-26, US-27) are in open PRs waiting for review or dependencies |
+| 2026-12-11 | 44 | 35 | US-14, US-15, US-20, US-29 (#79 closed with #353), US-42, US-43, US-47 merged (26 SP) |
+| 2026-12-13 | 18 | 12 | US-19, US-21, US-23, US-24, US-26, US-41 merged (26 SP) |
+| 2026-12-14 | 0 | 0 | US-13, US-27, US-46, US-48 merged (18 SP). All 31 stories in `develop` |
 
 ## 6. Working rules agreed from the Sprint 2 retrospective
 
@@ -98,7 +121,7 @@ Collected asynchronously on WhatsApp, 2026-12-04 – 12-07.
 | Meeting | When | Where |
 |---|---|---|
 | Sprint 2 retrospective | 2026-12-04 – 12-07 (async) | WhatsApp |
-| Sprint 3 planning | | |
+| Sprint 3 planning | 2026-12-04 – 12-07 (async) | WhatsApp |
 | Stand-up | Every second day (async allowed) | WhatsApp |
 | Demo rehearsal 1 | 2026-12-13 | Micup |
 
@@ -132,6 +155,29 @@ Present (async, WhatsApp, 2026-12-08 – 12-09): all seven members · Absent: �
 | Ahmet Tarık Orhan | Merged #323 (US-18); reviewed and approved #344, #341, #346; `list_vehicles` stub in #332 aligned with the real `vehicle/api.py`; #332 and #333 updated with `develop` and conflicts resolved; shared the `reservation/api.py` signatures for handover | Merge #332 → #336 in order after review; add `get_reservation`, `activate_reservation`, `complete_reservation` in a small PR (12-10) | Ill on 12-09; #332 – #336 wait for review |
 | Mustafa Düşünceli | #310 frontend skeleton and Frontend CI, #339 US-38 login, #343 US-39 vehicle status cards, #348 US-40 trip request → recommendation → reservation merged; reviewed #323; 3 of 6 frontend stories done, 48 tests, coverage about 99% | US-42 pickup and return checklist (S6 – S8b), US-43 maintenance alerts and calendar (M1 – M3), US-41 my reservations and shared rides (S5); move from the Prism mock to the real API on 12-12 | None for coding (Prism). The real API needs #332, #333 (`reservation`), #341 (demo accounts) and #340 (Compose) in `develop` |
 
+### Stand-up · 2026-12-11
+No stand-up was collected on 2026-12-11; no pull request was merged between 2026-12-11 08:25 and 2026-12-13 20:24.
+
+### Stand-up · 2026-12-13 – 12-14 (final)
+Present (async, WhatsApp): all seven members · Absent: —
+
+| Member | Done since last stand-up | Next | Blocker |
+|---|---|---|---|
+| Ahmet Can Vurmaz | `identity` and PO documentation merged (#317 – #322); approved #357; demo scenario step 2 licence class set to D1 (#367) | Final release: PO acceptance and backlog | None |
+| Mehmet Umut Oğuzcan | Pickup endpoint merged (#352); return endpoint with `TripCompletedEvent`, maintenance evaluation and final vehicle status merged (#366), US-26 and US-27 done; reviewed #355, #356, #358, #359 | Final report, contributions, release checklist; Final release: US-28 damage reports | None |
+| Ali Eren Kurt | `vehicle` and `maintenance` merged (#347, #349, #350, #351, #355, #356); #326, #346; `domain_events.md` v0.3; reviews across the team | Close US-13 now that #366 is merged; Final: US-09, US-10, US-16, US-17 | None (US-13 waited for #366) |
+| Abdullah Tecimen | US-29 (#324, #344, #353, #363) and US-49 (#331, #354) merged, total coverage about 97.5%; #210 – #212, #223 – #226 closed; pickup checked on PostgreSQL (7/7); demo rehearsal check on 12-13 | Final: US-50 (end-to-end demo test), US-51 (API integration tests on PostgreSQL), US-30 – US-32 | None for Sprint 3 |
+| Deniz Alp Oniki | #340 synced with `develop` and merged; #341 merged with vehicles, locations, maintenance and demo users; #342 ready and merged | Final integration check; `develop` → `main`, tag `v0.3.0-mvp` | Waited for the remaining PRs |
+| Ahmet Tarık Orhan | US-18 – US-21, US-23, US-24 merged (#323, #332 – #336); facade for handover (#358); US-22 (#337) and US-25 (#338) merged ahead of the Final release | Final release stories | None |
+| Mustafa Düşünceli | US-44 fuel form (#361), US-41 ride matches and my reservations (#362), service rule fallback (#364) merged; reviewed #335, #336; reservation and ride flow tested end to end on the real backend | Final: fuel history (#117), reports dashboard (US-45, #118) | None (pickup and return waited for #352 and #366) |
+
+## 8a. Sprint review (2026-12-14, written by the Scrum Master from repository evidence)
+
+- **Increment:** all 31 Must stories of the Sprint 3 scope are in `develop`; the backend has 400+ tests with about 97.5% coverage; architecture tests (import-linter) pass; Docker Compose starts the stack with migrations and seed data.
+- **Demo journey:** rehearsal on 2026-12-13 (Micup) ran the steps that were in `develop`; Mustafa ran recommendation → reservation → list → match → join against the real backend. Pickup and return (steps 4 – 5) were merged afterwards (#352 on 12-13, #366 on 12-14); they are covered by an end-to-end test through the real modules: 570 km trip, `kmLimitExceeded`, `OIL_CHANGE` DUE alert, vehicle `IN_MAINTENANCE` (#366) and by Abdullah's PostgreSQL check of pickup.
+- **Not done in Sprint 3:** nothing from the committed scope. Final release items are listed in §4a.
+- **Process:** most work landed in the last two days again (burndown above the ideal line from 12-07 to 12-13); review waiting on one code owner was the main delay (IMP-07). The Sprint 3 retrospective is collected at the start of the Final sprint, as for Sprint 2.
+
 ## 9. Risks
 
 | Risk | Impact | Response |
@@ -145,10 +191,10 @@ Present (async, WhatsApp, 2026-12-08 – 12-09): all seven members · Absent: �
 
 ## 10. Submission checklist
 
-- [ ] Demo journey runs end to end on the seed data (06 FS 101 blocked, 06 FS 102 recommended, maintenance on return)
-- [ ] CI runs build + tests on every PR; coverage report visible and ≥ 50%
-- [ ] Architecture tests (import-linter) green
-- [ ] `docker compose up` starts the stack
-- [ ] `CONTRIBUTIONS.md` updated with Sprint 3 work
+- [x] Demo journey covered end to end: steps 1 – 3 on the real backend (rehearsal, 12-13), steps 4 – 5 by the end-to-end test in #366; full run on `docker compose up` to repeat on `main` after the tag
+- [x] CI runs build + tests on every PR; coverage report visible and ≥ 50% (#331, about 97.5%)
+- [x] Architecture tests (import-linter) green
+- [x] `docker compose up` starts the stack (#340, Compose Smoke)
+- [x] `CONTRIBUTIONS.md` updated with Sprint 3 work
 - [ ] `v0.3.0-mvp` tag on `main`
 - [ ] ZIP and repository link uploaded on Teams
