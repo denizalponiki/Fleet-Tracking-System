@@ -135,11 +135,11 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - Synthetic jury demo seed data design: [`docs/sprint2_seed_data_design.md`](docs/sprint2_seed_data_design.md) (#284 → #285)
   - DD-4 backup and restore verification plan: [`docs/backup_restore_design.md`](docs/backup_restore_design.md) (#304 → #305)
   - Review with requested changes on #291 (two inconsistencies fixed by the author); approvals on #289, #303
-- **Sprint 3 work (2026-12-07; in progress, not merged):**
-  - US-46 / #103: backend image, PostgreSQL readiness and persistence, and frontend reverse-proxy preview ([#340](https://github.com/denizalponiki/Fleet-Tracking-System/pull/340)); backend-only [smoke run](https://github.com/denizalponiki/Fleet-Tracking-System/actions/runs/47898285361) passed; three-service verification remains pending.
-  - US-47 / #104: fictional identity seed command across three roles and verified licence ([#341](https://github.com/denizalponiki/Fleet-Tracking-System/pull/341)); runtime database verification and additional fixtures remain pending.
-  - US-48 / #105: verified required backend tests and OpenAPI checks and recorded delivery evidence ([#342](https://github.com/denizalponiki/Fleet-Tracking-System/pull/342)); QA coverage implementation credited to Abdullah (#331). Frontend required-check integration remains pending.
-  - DevOps review of [#310](https://github.com/denizalponiki/Fleet-Tracking-System/pull/310#pullrequestreview-6227913337) and approval of [#339](https://github.com/denizalponiki/Fleet-Tracking-System/pull/339#pullrequestreview-6228625235); neither PR was merged by Deniz.
+- **Sprint 3 work (2026-12-14; release verification pending):**
+  - US-46 / #103: Docker Compose for React, FastAPI and PostgreSQL; automatic Alembic upgrade, Nginx API proxy, non-root runtime and persistence ([#340](https://github.com/denizalponiki/Fleet-Tracking-System/pull/340)); [successful full-stack smoke run](https://github.com/denizalponiki/Fleet-Tracking-System/actions/runs/48839346261). Latest develop synchronization requires fresh CI before merge.
+  - US-47 / #104: four fictional users, verified D1 licence, three canonical destinations, three vehicles and maintenance plans; idempotent explicit seed command and tests ([#341](https://github.com/denizalponiki/Fleet-Tracking-System/pull/341), merged into develop).
+  - US-48 / #105: verified required backend tests and OpenAPI checks; QA coverage implementation credited to Abdullah (#331). Release-commit evidence and frontend required-check integration remain pending.
+  - DevOps reviews of #310 and #339, and approval of initial Alembic migration #346.
 - **Pull requests opened in Sprint 1:** #1–#7, #10, #12, #14, #37, #68, #110, #134
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=denizalponiki)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3Adenizalponiki) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3Adenizalponiki)
