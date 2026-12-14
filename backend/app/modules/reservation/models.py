@@ -35,3 +35,11 @@ class ReservationModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
+
+
+class RidePassengerModel(Base):
+    __tablename__ = "ride_passenger"
+
+    reservation_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("reservation.id"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("app_user.id"), primary_key=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
