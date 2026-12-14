@@ -70,10 +70,26 @@ def add_reservation(session: Session, reservation: ReservationModel) -> Reservat
     session.add(reservation)
     session.flush()
     return reservation
-
-
 def get_reservation(session: Session, reservation_id: UUID) -> ReservationModel | None:
     return session.get(ReservationModel, reservation_id)
+
+
+def get_passenger(session: Session, reservation_id: UUID, user_id: UUID) -> RidePassengerModel | None:
+    return session.get(RidePassengerModel, (reservation_id, user_id))
+
+
+def passenger_count(session: Session, reservation_id: UUID) -> int:
+    total = session.scalar(
+        select(func.count())
+        .select_from(RidePassengerModel)
+        .where(RidePassengerModel.reservation_id == reservation_id)
+    )
+    return int(total or 0)
+
+
+def delete_passenger(session: Session, passenger: RidePassengerModel) -> None:
+    session.delete(passenger)
+    session.flush()
 
 
 def passenger_ids(session: Session, reservation_id: UUID) -> set[UUID]:
@@ -127,7 +143,7 @@ def list_visible(
 def shareable_reservations(
     session: Session, destination_id: UUID
 ) -> list[tuple[ReservationModel, LocationModel, int]]:
-    passenger_count = (
+    joined_count = (
         select(func.count())
         .select_from(RidePassengerModel)
         .where(RidePassengerModel.reservation_id == ReservationModel.id)
@@ -135,7 +151,7 @@ def shareable_reservations(
         .scalar_subquery()
     )
     stmt = (
-        select(ReservationModel, LocationModel, passenger_count)
+        select(ReservationModel, LocationModel, joined_count)
         .join(LocationModel, LocationModel.id == ReservationModel.destination_id)
         .where(
             ReservationModel.destination_id == destination_id,
