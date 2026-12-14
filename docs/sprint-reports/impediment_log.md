@@ -11,7 +11,8 @@
 | IMP-04 | 2026-11-02 | Files are added with "Add files via upload" and default `<user>-patch-N` branches; several PRs were merged within minutes without review. | Changes are hard to review; history does not show what changed. | Mehmet Umut Oğuzcan, Deniz Alp Oniki | Share `docs/git_flow.md`; enable branch protection (1 approval, no self-approval). | Closed | 2026-11-05 |
 | IMP-05 | 2026-11-02 | No `sprint-1` tag yet; `main` contains only the initial commit. | Sprint 1 submission evidence incomplete. | Deniz Alp Oniki | Merge `develop` → `main` through a reviewed PR and tag `sprint-1` before submission. | Closed | 2026-11-05 |
 | IMP-06 | 2026-11-21 | No repository activity between 2026-11-06 and 2026-11-21; Sprint 2 not started. | Sprint 2 (20%) runs in four days; individual contribution evidence gaps. | Mehmet Umut Oğuzcan | Compressed plan in `sprint-2.md`: drafts as PRs by 2026-11-22, reviews and merges on 2026-11-23, submission on 2026-11-24. | Closed | 2026-11-23 |
+| IMP-07 | 2026-12-08 | Nearly every backend PR waited for one code owner (Ali Eren Kurt); on 2026-12-09, 21 PRs were open and the burndown was above the ideal line although most PRs were ready. Reviews submitted as "Comment" instead of "Approve" did not count. | Merges and integration slipped to 12-13 – 12-14; demo steps 4 – 5 merged on the last day. | Mehmet Umut Oğuzcan | Raised at the 12-09 stand-up; Ahmet Tarık Orhan second reviewer on backend PRs; reviewers reminded to submit "Approve"; merge order agreed in the team group. For the Final release: a second code owner per backend module in `CODEOWNERS`. | Closed | 2026-12-14 |
 
 <!-- Add a row:
-| IMP-07 | YYYY-MM-DD | what blocks us | what it affects | who solves it | next step | Open / In progress / Closed | YYYY-MM-DD |
+| IMP-08 | YYYY-MM-DD | what blocks us | what it affects | who solves it | next step | Open / In progress / Closed | YYYY-MM-DD |
 -->

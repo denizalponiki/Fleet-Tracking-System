@@ -150,6 +150,12 @@ def test_event_bus_calls_handlers_in_order_and_returns_results():
     assert bus.publish(_trip(60020)) == ["alert for 60020", "second"]
 
 
+def test_event_bus_passes_the_publishers_session_to_the_handlers():
+    bus = EventBus()
+    bus.subscribe(TripCompletedEvent, lambda e, session: (e.odometer_km, session))
+    assert bus.publish(_trip(5), "session") == [(5, "session")]
+
+
 def test_event_bus_handler_error_propagates():
     bus = EventBus()
 
