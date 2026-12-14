@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.modules.carpool.schemas import (
@@ -114,3 +114,24 @@ def join_ride(
     session: Annotated[Session, Depends(get_session)],
 ) -> ReservationResponse:
     return _to_response(reservation_api.join_ride(session, reservationId, user.id))
+
+
+@router.delete(
+    "/reservations/{reservationId}/passengers/{userId}",
+    operation_id="leaveRide",
+    status_code=204,
+)
+def leave_ride(
+    reservationId: UUID,
+    userId: UUID,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> Response:
+    reservation_api.remove_passenger(
+        session,
+        reservation_id=reservationId,
+        passenger_id=userId,
+        actor_id=user.id,
+        actor_role=user.role,
+    )
+    return Response(status_code=204)

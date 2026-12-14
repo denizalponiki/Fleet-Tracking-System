@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Body, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.modules.reservation.api import list_locations as list_location_views
@@ -17,6 +17,7 @@ from app.modules.reservation.api import recommend
 from app.modules.reservation.domain import ClassifiedVehicle
 from app.modules.reservation.schemas import (
     BlockedVehicleResponse,
+    CancelRequest,
     Location,
     LocationResponse,
     NewReservationRequest,
@@ -35,6 +36,7 @@ from app.modules.reservation.schemas import (
 from app.modules.reservation.service import (
     CreatedReservation,
     ReservationView,
+    cancel_reservation,
     create_reservation,
     list_reservations,
     open_reservation,
@@ -261,3 +263,24 @@ def get_reservation_by_id(
 ) -> ReservationResponse:
     view = open_reservation(session, reservation_id=reservationId, user_id=user.id, role=user.role)
     return _view_to_response(view)
+
+
+@router.post(
+    "/reservations/{reservationId}/cancel",
+    operation_id="cancelReservation",
+    response_model=ReservationResponse,
+)
+def post_cancel(
+    reservationId: UUID,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    body: Annotated[CancelRequest | None, Body()] = None,
+) -> ReservationResponse:
+    cancelled = cancel_reservation(
+        session,
+        reservation_id=reservationId,
+        user_id=user.id,
+        role=user.role,
+        reason=body.reason if body is not None else None,
+    )
+    return _view_to_response(cancelled)

@@ -38,6 +38,10 @@ class NewReservationRequest(_Camel):
     allow_ride_sharing: bool = Field(default=True, alias="allowRideSharing")
 
 
+class CancelRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=300)
+
+
 class VehicleSummaryResponse(_Camel):
     id: UUID
     plate: str
