@@ -16,6 +16,7 @@ from app.modules.reservation.domain import (
     Reason,
     VehicleCandidate,
     as_utc,
+    assert_cancellable,
     classify_vehicle,
     validate_reservation_window,
     validate_trip_window,
@@ -298,6 +299,27 @@ def open_reservation(session: Session, *, reservation_id: UUID, user_id: UUID, r
     riders = passenger_ids(session, reservation.id)
     if not can_view(reservation, user_id, role, riders):
         raise DomainError(403, "FORBIDDEN", "You can only open your own reservations.")
+    return _view(session, reservation)
+
+
+def cancel_reservation(
+    session: Session,
+    *,
+    reservation_id: UUID,
+    user_id: UUID,
+    role: Role,
+    reason: str | None = None,
+) -> ReservationView:
+    reservation = get_reservation(session, reservation_id)
+    if reservation is None:
+        raise DomainError(404, "NOT_FOUND", "No reservation exists with this id.")
+    if role != Role.FLEET_MANAGER and reservation.requester_id != user_id:
+        raise DomainError(403, "FORBIDDEN", "You can only cancel your own reservations.")
+    assert_cancellable(reservation.status)
+    _vehicle(session, reservation.vehicle_id)
+    reservation.status = "CANCELLED"
+    reservation.cancel_reason = reason
+    session.flush()
     return _view(session, reservation)
 
 

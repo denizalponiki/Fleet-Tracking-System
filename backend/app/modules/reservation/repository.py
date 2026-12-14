@@ -61,6 +61,11 @@ def has_overlap(session: Session, vehicle_id: UUID, start_at: datetime, end_at: 
     return find_overlap(session, vehicle_id, start_at, end_at) is not None
 
 
+def period_is_free(session: Session, vehicle_id: UUID, start_at: datetime, end_at: datetime) -> bool:
+    """A cancelled reservation no longer occupies the vehicle."""
+    return not has_overlap(session, vehicle_id, start_at, end_at)
+
+
 def add_reservation(session: Session, reservation: ReservationModel) -> ReservationModel:
     session.add(reservation)
     session.flush()
