@@ -63,7 +63,7 @@ Remaining story points of the 116 SP Sprint 3 scope, counted from merged PRs. Up
 |---|---|---|---|
 | 2026-12-04 | 116 | 116 | Sprint 3 starts (planning message) |
 | 2026-12-07 | 100 | 81 | `identity` US-01 – US-05 merged (16 SP) |
-| 2026-12-09 | | 58 | |
+| 2026-12-09 | 67 | 58 | US-07, US-08, US-11, US-12, US-18, US-38, US-39, US-40, US-49 merged (33 SP). US-29 is merged (#324, #344) but counted when #79 closes (tank capacity from `vehicle`). `reservation` / `carpool` (US-19 – US-24) and `handover` (US-26, US-27) are in open PRs waiting for review or dependencies |
 | 2026-12-11 | | 35 | |
 | 2026-12-13 | | 12 | |
 | 2026-12-14 | | 0 | Submission |
@@ -119,6 +119,19 @@ Present: …  · Absent: …
 | Ahmet Tarık Orhan | | | |
 | Mustafa Düşünceli | | | |
 
+### Stand-up · 2026-12-09
+Present (async, WhatsApp, 2026-12-08 – 12-09): all seven members · Absent: —
+
+| Member | Done since last stand-up | Next | Blocker |
+|---|---|---|---|
+| Ahmet Can Vurmaz | `identity` US-01 – US-05 merged (#317 – #321), review fixes done (last one: time zone in #321); PO documentation PR #322 approved (not merged yet) | Support the frontend on the identity endpoints when it moves to the real API on 12-12; prepare the 12-13 rehearsal and the Sprint 3 PO acceptance check | None |
+| Mehmet Umut Oğuzcan | Sprint 3 plan merged (#328); T-26.1 checklist templates (#329) and T-26.3 / T-27.2 validation rules and km limit (#330) merged; T-26.2 pickup endpoint opened (#352, updated with the `vehicle` functions agreed with the Architect); reviewed #342 and the `domain_events.md` change in #347 | T-27.1 return endpoint, T-27.2 `tripKm` / `kmLimitExceeded` in the response, T-27.3 `TripCompletedEvent` | #352 must wait for `reservation` `get_reservation` / `activate_reservation` and `vehicle` `change_vehicle_status` / `update_odometer`; it would return 500 if merged earlier |
+| Ali Eren Kurt | Merged #326 (commit before response), #346 (initial Alembic migration), #347 (US-07), #349 (US-08), #350 (US-11), #351 (US-12); 16 linked issues closed; approved #329, #330; reviewed #332 – #338, #340 – #342, #322, #344 | US-14 and US-15 today; US-13 return evaluation; `change_vehicle_status` and `update_odometer` in `vehicle/api.py` for handover; review Ahmet Tarık's fixes | US-13 needs the return endpoint (US-27) and `TripCompletedEvent` |
+| Abdullah Tecimen | US-29 fuel receipt merged (#324, 16 tests); CI test and 50% coverage job merged (#331); recorded-by name from `identity` merged (#344); per-module coverage report shared (#226, about 97%); #211, #212, #224, #225 closed | Tank capacity from `vehicle/api.py` `get_tank_capacity_liters` instead of the fixed 90 L (PR today, review: Ali Eren); rest of #223 (coverage settings, README); end-to-end demo flow test for the 12-13 rehearsal | None. #210 closes with the shared migration |
+| Deniz Alp Oniki | Backend Dockerfile and Compose (#340), now with `alembic.ini`, `migrations/` and `scripts/` in the image and `alembic upgrade head` on start; Compose Smoke green, schema and default maintenance rules verified; demo users plus vehicle, maintenance and location seed data (#341); CI, coverage gate and branch protection checked (#342); Sprint 3 entry in `CONTRIBUTIONS.md`; code owner reviews of #310 and #339 | Frontend and backend together in Compose; runtime check of the seed; get #340 – #342 reviewed and merged | Seed runtime check still open |
+| Ahmet Tarık Orhan | Merged #323 (US-18); reviewed and approved #344, #341, #346; `list_vehicles` stub in #332 aligned with the real `vehicle/api.py`; #332 and #333 updated with `develop` and conflicts resolved; shared the `reservation/api.py` signatures for handover | Merge #332 → #336 in order after review; add `get_reservation`, `activate_reservation`, `complete_reservation` in a small PR (12-10) | Ill on 12-09; #332 – #336 wait for review |
+| Mustafa Düşünceli | #310 frontend skeleton and Frontend CI, #339 US-38 login, #343 US-39 vehicle status cards, #348 US-40 trip request → recommendation → reservation merged; reviewed #323; 3 of 6 frontend stories done, 48 tests, coverage about 99% | US-42 pickup and return checklist (S6 – S8b), US-43 maintenance alerts and calendar (M1 – M3), US-41 my reservations and shared rides (S5); move from the Prism mock to the real API on 12-12 | None for coding (Prism). The real API needs #332, #333 (`reservation`), #341 (demo accounts) and #340 (Compose) in `develop` |
+
 ## 9. Risks
 
 | Risk | Impact | Response |
@@ -126,6 +139,8 @@ Present: …  · Absent: …
 | `vehicle` and `maintenance` not started on 2026-12-07 | Blocks reservation (US-12) and handover (US-13); demo journey cannot run | First priority for D0–D2; other modules code against the `api.py` facades and fakes in tests meanwhile |
 | CI does not run tests yet (only OpenAPI lint) | Coverage ≥ 50% cannot be shown on PRs | Test + coverage job in GitHub Actions by 2026-12-09 |
 | Ten days of inactivity after Sprint 2 again; only eight days left | Work squeezes into the last days | Stand-up every second day; burndown updated at each stand-up |
+| `reservation` functions for handover (`get_reservation`, `activate_reservation`, `complete_reservation`) and `vehicle` status and odometer functions not in `develop` (2026-12-09) | Pickup (#352) and return cannot run on the real API; demo steps 4 – 5 break | Ahmet Tarık Orhan and Ali Eren Kurt add them on 12-10; #352 merges after them; handover tests use fakes meanwhile |
+| Most backend PRs wait for one code owner (Ali Eren Kurt) | 9 SP behind the ideal line on 12-09 although most remaining PRs are ready | Review requests answered within 24 hours; second reviewer on backend PRs; discussed at the 12-09 stand-up |
 | Frontend and backend meet late | Demo breaks on integration | Frontend against Prism until 2026-12-11, real API on 2026-12-12; rehearsal on 2026-12-13 |
 
 ## 10. Submission checklist
