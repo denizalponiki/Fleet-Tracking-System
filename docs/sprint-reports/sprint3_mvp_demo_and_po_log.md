@@ -20,7 +20,7 @@
 ## 2. 7-Step MVP Demo Scenario
 
 1. **Staff Login & Session Check (`US-01`, `US-38`):** A `STAFF` user logs in via `POST /api/v1/auth/login`, receives a signed JWT, and verifies their profile via `GET /api/v1/me`.
-2. **Driver Licence Registration & Verification (`US-03`, `US-04`):** The staff member registers a Class `B` licence (`verified = false`), then a `FLEET_MANAGER` verifies it via `POST /api/v1/drivers/{driverId}/licenses/{licenseId}/verify` (`canDrive = true`).
+2. **Driver Licence Registration & Verification (`US-03`, `US-04`):** The staff member registers a Class `D1` licence (`verified = false`), then a `FLEET_MANAGER` verifies it via `POST /api/v1/drivers/{driverId}/licenses/{licenseId}/verify` (`canDrive = true`).
 3. **Vehicle Recommendation & Safe Blocking (`US-05`, `US-11`, `US-12`, `US-18`, `US-19`, `US-40`):** The staff member requests a trip to a predefined destination; FleetSync evaluates driver eligibility (`identity/api.py`) and maintenance rules, blocking vehicles with imminent service (`MAINTENANCE_DUE`) and recommending an eligible vehicle.
 4. **Reservation & Ride Sharing (`US-20`, `US-23`, `US-24`, `US-41`):** The staff member creates a confirmed reservation (`allowRideSharing = true`), and a second staff member discovers the match via `GET /api/v1/rides/matches` and joins as a passenger.
 5. **Digital Handover — Pickup & Return (`US-26`, `US-27`):** The driver completes the pickup checklist (`ACTIVE` / `IN_USE`) and later returns the vehicle with the updated odometer (`COMPLETED`).
