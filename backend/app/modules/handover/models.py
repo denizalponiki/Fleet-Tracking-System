@@ -30,6 +30,7 @@ class HandoverRecordModel(Base):
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
     items: Mapped[list["HandoverItemModel"]] = relationship(cascade="all, delete-orphan")
+    damages: Mapped[list["DamageReportModel"]] = relationship(cascade="all, delete-orphan")
 
 
 class HandoverItemModel(Base):
@@ -43,3 +44,22 @@ class HandoverItemModel(Base):
     code: Mapped[str] = mapped_column(String(50), primary_key=True)
     ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
     note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class DamageReportModel(Base):
+    """Table `damage_report`; here the damages reported in a return (docs/uml/er_diagram.md)."""
+
+    __tablename__ = "damage_report"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    vehicle_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    reservation_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    handover_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("handover_record.id"), nullable=True)
+    area: Mapped[str] = mapped_column(String(20), nullable=False)
+    severity: Mapped[str] = mapped_column(String(10), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    photo_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    reported_by: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    reported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
