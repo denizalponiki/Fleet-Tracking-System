@@ -1,0 +1,12 @@
+**
+!frontend/
+!frontend/**
+!infra/
+!infra/frontend/
+!infra/frontend/nginx.conf
+**/node_modules/
+**/dist/
+**/coverage/
+**/.env*
+**/*.local
+**/.git/

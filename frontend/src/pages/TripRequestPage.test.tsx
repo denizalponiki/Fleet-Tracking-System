@@ -180,7 +180,7 @@ describe('TripRequestPage (US-40)', () => {
     expect(await screen.findByRole('heading', { name: 'Reservation confirmed', level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/06 FS 102 is reserved for 12 Nov, 08:00 → 13 Nov, 19:00\. Status: CONFIRMED\./)).toBeInTheDocument();
     expect(screen.getByText('7 needed · 2 free seats offered for ride sharing')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start pickup checklist' })).toHaveAttribute('href', '/handover/pickup');
+    expect(screen.getByRole('link', { name: 'Start pickup checklist' })).toHaveAttribute('href', '/handover/pickup?reservation=r1');
     expect(body).toEqual({
       vehicleId: 'v102',
       destinationId: KONYA.id,

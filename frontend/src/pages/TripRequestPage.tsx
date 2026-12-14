@@ -79,7 +79,7 @@ function TripFormView({
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="mt-6 max-w-[720px] rounded-2xl bg-white p-6 shadow-card">
+    <form ref={formRef} noValidate onSubmit={submit} className="mt-6 rounded-2xl bg-white p-6 shadow-card">
       <h2 className="text-lg font-semibold text-slate-900">Trip details</h2>
 
       {locationsError && (
@@ -321,7 +321,7 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
   const r = reservation;
   const range = formatRange(r.startAt, r.endAt);
   return (
-    <div className="mt-6 flex max-w-[720px] flex-col gap-6">
+    <div className="mt-6 flex flex-col gap-6">
       <Banner tone="success" title="Reservation confirmed">
         {r.vehicle.plate} is reserved for {range}. Status: {r.status}.
       </Banner>
@@ -361,7 +361,7 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
         </dl>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
-            to="/handover/pickup"
+            to={`/handover/pickup?reservation=${r.id}`}
             className="inline-flex items-center justify-center rounded-[10px] bg-primary px-[18px] py-3 text-sm font-semibold text-white hover:bg-primary-dark"
           >
             Start pickup checklist
@@ -491,7 +491,7 @@ export function TripRequestPage() {
   const header = HEADERS[step.name];
 
   return (
-    <>
+    <div className={step.name === 'results' ? 'flex w-full flex-col gap-6' : 'mx-auto flex w-full max-w-[760px] flex-col gap-6'}>
       <PageHeader title={header.title} subtitle={header.subtitle} />
       <div className="mt-6">
         <Stepper steps={TRIP_STEPS} current={STEP_INDEX[step.name]} />
@@ -523,6 +523,6 @@ export function TripRequestPage() {
         />
       )}
       {step.name === 'confirmed' && <ConfirmedView reservation={step.reservation} onNewRequest={startOver} />}
-    </>
+    </div>
   );
 }
