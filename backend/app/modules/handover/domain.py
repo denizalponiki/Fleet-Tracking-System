@@ -125,3 +125,42 @@ def ensure_can_pick_up(reservation_status: str) -> None:
             "INVALID_RESERVATION_STATE",
             f"The reservation must be CONFIRMED to be picked up; its current status is {reservation_status}.",
         )
+
+
+def ensure_can_return(reservation_status: str) -> None:
+    """US-27: only an ACTIVE reservation (picked up) can be returned (409 INVALID_RESERVATION_STATE)."""
+    if reservation_status != "ACTIVE":
+        raise DomainError(
+            409,
+            "INVALID_RESERVATION_STATE",
+            f"The reservation must be ACTIVE to be returned; its current status is {reservation_status}.",
+        )
+
+
+@dataclass(frozen=True)
+class NewDamage:
+    """A damage reported during the return (openapi.yaml NewDamage)."""
+
+    area: str
+    severity: str
+    description: str
+    photo_url: str | None = None
+
+
+def severe_damage_reported(damages: Iterable[NewDamage]) -> bool:
+    return any(damage.severity == "SEVERE" for damage in damages)
+
+
+def final_vehicle_status(severe_damage: bool, any_rule_due: bool) -> str:
+    """docs/domain_events.md §3: handover sets the vehicle status once, from IN_USE."""
+    if severe_damage:
+        return "OUT_OF_SERVICE"
+    return "IN_MAINTENANCE" if any_rule_due else "AVAILABLE"
+
+
+def return_status_reason(final_status: str) -> str:
+    """Reason written to vehicle_status_change."""
+    return {
+        "OUT_OF_SERVICE": "Return: severe damage reported",
+        "IN_MAINTENANCE": "Return: maintenance due",
+    }.get(final_status, "Return")
