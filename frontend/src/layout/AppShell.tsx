@@ -61,7 +61,7 @@ export function AppShell() {
           Skip to content
         </a>
         <SidebarWithBadge role={user.role} onSignOut={() => signOut()} />
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-16 items-center justify-end gap-3 bg-white px-8 shadow-sm">
             <AlertIndicator role={user.role} />
             <div className="text-right">
