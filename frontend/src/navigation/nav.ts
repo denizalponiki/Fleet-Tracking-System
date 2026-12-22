@@ -28,6 +28,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   FLEET_MANAGER: [
     { label: 'Dashboard', to: '/dashboard', icon: 'dashboard' },
     { label: 'Vehicles', to: '/vehicles', icon: 'car' },
+    { label: 'Fuel history', to: '/fuel-history', sub: true },
     { label: 'Reservations', to: '/reservations', icon: 'clipboard-list' },
     { label: 'Users & licences', to: '/users', icon: 'id-card' },
     { label: 'Reports', to: '/reports/cost', icon: 'chart' },
@@ -36,6 +37,18 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Utilisation', to: '/reports/utilization', sub: true },
   ],
 };
+
+export type NavGroup = { item: NavItem; children: NavItem[] };
+
+/** Puts the indented items under the top-level item above them. */
+export function navGroups(role: Role): NavGroup[] {
+  const groups: NavGroup[] = [];
+  for (const item of NAV_BY_ROLE[role]) {
+    if (item.sub) groups[groups.length - 1]!.children.push(item);
+    else groups.push({ item, children: [] });
+  }
+  return groups;
+}
 
 export const ROLE_LABEL: Record<Role, string> = {
   STAFF: 'Staff',

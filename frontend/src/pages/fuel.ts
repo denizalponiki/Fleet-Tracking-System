@@ -52,15 +52,20 @@ export function nowLocal(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** Plain-language text for the anomaly the server may attach to a saved receipt. */
-export function anomalyText(anomaly: FuelAnomaly): string {
+/** Why the server flagged a receipt, in plain language. */
+export function anomalyDetail(anomaly: FuelAnomaly): string {
   if (anomaly.type === 'CONSUMPTION_SPIKE') {
-    if (anomaly.measuredLPer100Km == null) return "Consumption is more than 25% above the vehicle's average. The fleet manager is notified.";
+    if (anomaly.measuredLPer100Km == null) return "Consumption is more than 25% above the vehicle's average.";
     const baseline = anomaly.baselineLPer100Km != null ? ` against an average of ${litres.format(anomaly.baselineLPer100Km)} L/100 km` : '';
     const deviation = anomaly.deviationPercent != null ? ` (+${litres.format(anomaly.deviationPercent)}%)` : '';
-    return `${litres.format(anomaly.measuredLPer100Km)} L/100 km${baseline}${deviation}. The fleet manager is notified.`;
+    return `${litres.format(anomaly.measuredLPer100Km)} L/100 km${baseline}${deviation}.`;
   }
-  return 'This receipt is not inside any reservation of the vehicle. The fleet manager is notified.';
+  return 'This receipt is not inside any reservation of the vehicle.';
+}
+
+/** The same text for the driver who has just saved the receipt. */
+export function anomalyText(anomaly: FuelAnomaly): string {
+  return `${anomalyDetail(anomaly)} The fleet manager can see it in the fuel history.`;
 }
 
 /** "06 FS 102 · MINIBUS · tank 90 L" */

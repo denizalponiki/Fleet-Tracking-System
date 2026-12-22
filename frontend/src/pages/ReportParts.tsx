@@ -88,19 +88,21 @@ export function PercentBar({ value }: { value: number }) {
 }
 
 /** Loading and error states of one GET; `children` draws the data. */
-export function Loaded<T>({ load, what, children }: { load: LoadState<T>; what: string; children: (data: T) => ReactNode }) {
+export function Loaded<T>({ load, what, className = '', children }: { load: LoadState<T>; what: string; className?: string; children: (data: T) => ReactNode }) {
   if (load.state === 'loading') {
     return (
-      <p role="status" className="text-sm text-slate-600">
+      <p role="status" className={`text-sm text-slate-600 ${className}`}>
         Loading {what}…
       </p>
     );
   }
   if (load.state === 'error') {
     return (
-      <Banner tone="danger" title={load.title}>
-        {load.detail}
-      </Banner>
+      <div className={className}>
+        <Banner tone="danger" title={load.title}>
+          {load.detail}
+        </Banner>
+      </div>
     );
   }
   return <>{children(load.data)}</>;
