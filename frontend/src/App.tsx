@@ -2,12 +2,14 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { FuelReceiptPage } from './pages/FuelReceiptPage';
 import { HandoverPage } from './pages/HandoverPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { MaintenanceAlertsPage } from './pages/MaintenanceAlertsPage';
 import { MaintenanceCalendarPage } from './pages/MaintenanceCalendarPage';
 import { RecordServicePage } from './pages/RecordServicePage';
+import { CarbonReportPage, CostReportPage, UtilizationReportPage } from './pages/ReportPages';
 import { ReservationsPage } from './pages/ReservationsPage';
 import { RideMatchesPage } from './pages/RideMatchesPage';
 import { TripRequestPage } from './pages/TripRequestPage';
@@ -18,11 +20,7 @@ export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: t
 
 /** Routes follow the screen list in docs/ui_ux_flow_and_dashboard.md §6.4. */
 const SCREENS: { path: string; title: string; story: string }[] = [
-  { path: '/dashboard', title: 'Fleet overview', story: 'US-45' },
   { path: '/users', title: 'Users & licences', story: 'a supporting screen' },
-  { path: '/reports/cost', title: 'Cost report', story: 'US-45' },
-  { path: '/reports/carbon', title: 'Carbon footprint', story: 'US-45' },
-  { path: '/reports/utilization', title: 'Utilisation', story: 'US-45' },
 ];
 
 export function App() {
@@ -42,6 +40,10 @@ export function App() {
           <Route path="/maintenance/alerts" element={<MaintenanceAlertsPage />} />
           <Route path="/maintenance/calendar" element={<MaintenanceCalendarPage />} />
           <Route path="/maintenance/records/new" element={<RecordServicePage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/reports/cost" element={<CostReportPage />} />
+          <Route path="/reports/carbon" element={<CarbonReportPage />} />
+          <Route path="/reports/utilization" element={<UtilizationReportPage />} />
           {SCREENS.map((s) => (
             <Route key={s.path} path={s.path} element={<PlaceholderPage title={s.title} story={s.story} />} />
           ))}
