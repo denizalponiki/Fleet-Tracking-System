@@ -2,7 +2,12 @@ import { NavLink } from 'react-router-dom';
 import type { Role } from '../api/client';
 import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
-import { NAV_BY_ROLE, ROLE_LABEL } from '../navigation/nav';
+import { NAV_BY_ROLE, ROLE_LABEL, type NavItem } from '../navigation/nav';
+
+/** "Reports" opens the same page as its first sub item; only the sub item is then marked as the current page. */
+function isGroup(items: NavItem[], item: NavItem): boolean {
+  return !item.sub && items.some((other) => other.sub && other.to === item.to);
+}
 
 /** `badges` puts a count next to an item, keyed by its path (e.g. open alerts). */
 export function Sidebar({ role, onSignOut, badges }: { role: Role; onSignOut: () => void; badges?: Record<string, number> }) {
@@ -22,9 +27,10 @@ export function Sidebar({ role, onSignOut, badges }: { role: Role; onSignOut: ()
             key={`${item.label}-${item.to}`}
             to={item.to}
             end
+            aria-current={isGroup(NAV_BY_ROLE[role], item) ? false : 'page'}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg py-2.5 pr-3 text-[15px] ${item.sub ? 'pl-11 text-sm' : 'pl-3 font-medium'} ${
-                isActive ? 'bg-primary font-semibold text-white' : 'text-tint-100 hover:bg-[#0A4F8A]'
+                isActive && !isGroup(NAV_BY_ROLE[role], item) ? 'bg-primary font-semibold text-white' : 'text-tint-100 hover:bg-[#0A4F8A]'
               }`
             }
           >
