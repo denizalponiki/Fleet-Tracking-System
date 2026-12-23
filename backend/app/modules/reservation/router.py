@@ -93,6 +93,7 @@ def _created_to_response(created: CreatedReservation) -> ReservationResponse:
         status=reservation.status,
         passengers=[],
         createdAt=reservation.created_at,
+        cancelReason=reservation.cancel_reason,
     )
 
 
@@ -129,6 +130,7 @@ def _view_to_response(view: ReservationView) -> ReservationResponse:
             for item in view.passengers
         ],
         createdAt=reservation.created_at,
+        cancelReason=reservation.cancel_reason,
     )
 
 
