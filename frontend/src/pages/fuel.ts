@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client';
+import { label } from '../components/labels';
 import type { Vehicle } from './vehicles';
 
 export type FuelReceipt = Schemas['FuelReceipt'];
@@ -43,7 +44,7 @@ export function validateFuel(form: FuelForm, now: string): FuelErrors {
 const money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const litres = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-export const formatTry = (value: number) => `${money.format(value)} TL`;
+export const formatTry = (value: number) => `${money.format(value)} TRY`;
 export const formatLitres = (value: number) => `${litres.format(value)} L`;
 
 /** "now" as a datetime-local value in the browser's time zone, e.g. "2026-12-12T09:30". */
@@ -68,7 +69,7 @@ export function anomalyText(anomaly: FuelAnomaly): string {
   return `${anomalyDetail(anomaly)} The fleet manager can see it in the fuel history.`;
 }
 
-/** "06 FS 102 · MINIBUS · tank 90 L" */
+/** "06 FS 102 · Minibus · tank 90 L" */
 export function vehicleOption(vehicle: Vehicle): string {
-  return `${vehicle.plate} · ${vehicle.type} · tank ${formatLitres(vehicle.tankCapacityLiters)}`;
+  return `${vehicle.plate} · ${label(vehicle.type)} · tank ${formatLitres(vehicle.tankCapacityLiters)}`;
 }

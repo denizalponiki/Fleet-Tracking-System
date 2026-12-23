@@ -65,8 +65,7 @@ export function monthGrid({ year, month }: Month): GridDay[][] {
   const first = new Date(Date.UTC(year, month, 1));
   const offset = (first.getUTCDay() + 6) % 7; // Monday = 0
   const start = Date.UTC(year, month, 1 - offset);
-  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const cells = Math.ceil((offset + last) / 7) * 7;
+  const cells = 6 * 7; // Always six weeks, so the calendar keeps its height from month to month.
   const weeks: GridDay[][] = [];
   for (let i = 0; i < cells; i += 1) {
     const d = new Date(start + i * 86_400_000);

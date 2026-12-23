@@ -87,7 +87,7 @@ describe('RideMatchesPage (US-41)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Matching rides (1)' })).toBeInTheDocument();
     const ride = within(screen.getByTestId('ride'));
-    expect(ride.getByText('Driver: Elif Demir · 06 FS 102 MINIBUS')).toBeInTheDocument();
+    expect(ride.getByText('Driver: Elif Demir · 06 FS 102 · Minibus')).toBeInTheDocument();
     expect(ride.getByText('12 Nov, 08:00 → 13 Nov, 19:00 · departure difference: 0 min')).toBeInTheDocument();
     expect(ride.getByText('2 seats available')).toBeInTheDocument();
 
@@ -112,7 +112,7 @@ describe('RideMatchesPage (US-41)', () => {
 
     expect(await screen.findByText('You joined the ride')).toBeInTheDocument();
     expect(screen.getByText(/passenger on 06 FS 102 to Konya Campus/)).toBeInTheDocument();
-    expect(screen.getByText('JOINED')).toBeInTheDocument();
+    expect(screen.getByText('Joined')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open My reservations' })).toHaveAttribute('href', '/reservations');
   });
 
@@ -182,7 +182,7 @@ describe('ReservationsPage', () => {
     expect(within(items[1]!).getByRole('link', { name: 'Start return for 06 FS 102' })).toHaveAttribute('href', '/handover/return?reservation=r2');
     expect(within(items[2]!).queryByRole('link')).not.toBeInTheDocument();
     // Joined as a passenger: no checklist for the passenger, the driver is shown.
-    expect(within(items[3]!).getByText('PASSENGER')).toBeInTheDocument();
+    expect(within(items[3]!).getByText('Passenger')).toBeInTheDocument();
     expect(within(items[3]!).getByText(/Driver: Elif Demir/)).toBeInTheDocument();
     expect(within(items[3]!).queryByRole('link')).not.toBeInTheDocument();
 
@@ -197,7 +197,72 @@ describe('ReservationsPage', () => {
     withUser(<ReservationsPage />, { ...ME, role: 'FLEET_MANAGER' });
     expect(await screen.findByRole('heading', { name: 'Reservations', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Start pickup/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/Driver: Elif Demir · 1 passenger · 1 free seats for ride sharing/)).toBeInTheDocument();
+    expect(screen.getByText(/Driver: Elif Demir · 1 passenger · 1 free seat for ride sharing/)).toBeInTheDocument();
+  });
+
+  it('US-22: the owner cancels a confirmed trip after a second question, with a reason', async () => {
+    let body: unknown;
+    stubApi({
+      'GET /reservations': () => page([MINE, OWN]),
+      'POST /reservations/r4/cancel': async (request) => {
+        body = await request.json();
+        return json({ ...MINE, status: 'CANCELLED', cancelReason: 'Meeting moved' });
+      },
+    });
+    withUser(<ReservationsPage />);
+    const user = userEvent.setup();
+    // The active trip has already started, so only the confirmed one can be cancelled.
+    expect(await screen.findAllByRole('button', { name: /Cancel reservation/ })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: /Cancel reservation/ }));
+    await user.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(body).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: /Cancel reservation/ }));
+    await user.type(screen.getByLabelText('Reason (optional)'), 'Meeting moved');
+    await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
+    expect(await screen.findByText('The reservation of 06 FS 102 is cancelled.')).toBeInTheDocument();
+    expect(screen.getByText('Cancelled: Meeting moved')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelled (1)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cancel reservation/ })).not.toBeInTheDocument();
+    expect(body).toEqual({ reason: 'Meeting moved' });
+  });
+
+  it('US-22: shows why a trip cannot be cancelled, in plain words', async () => {
+    stubApi({
+      'GET /reservations': () => page([MINE]),
+      'POST /reservations/r4/cancel': () =>
+        json({ title: 'Reservation cannot be cancelled', status: 409, detail: 'The vehicle has already been picked up (ACTIVE); the reservation cannot be cancelled.' }, 409),
+    });
+    withUser(<ReservationsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Cancel reservation/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('already been picked up (active)');
+    expect(screen.getByRole('button', { name: 'Yes, cancel it' })).toBeEnabled();
+  });
+
+  it('US-25: a passenger leaves the ride and the trip goes out of the list', async () => {
+    const fetchMock = stubApi({
+      'GET /reservations': () => page([MINE, RESERVATION]),
+      'DELETE /reservations/r1/passengers/u2': () => new Response(null, { status: 204 }),
+    });
+    withUser(<ReservationsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Leave ride/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, leave the ride' }));
+    expect(await screen.findByText('You left the ride to Konya Campus.')).toBeInTheDocument();
+    expect(screen.getAllByTestId('reservation')).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('US-25: keeps the trip when leaving fails', async () => {
+    stubApi({
+      'GET /reservations': () => page([RESERVATION]),
+      'DELETE /reservations/r1/passengers/u2': () => json({ title: 'Invalid reservation state', status: 409, detail: 'Passengers can only be removed before the trip starts; the reservation status is ACTIVE.' }, 409),
+    });
+    withUser(<ReservationsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Leave ride/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, leave the ride' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('before the trip starts');
+    expect(screen.getAllByTestId('reservation')).toHaveLength(1);
   });
 
   it('offers a trip request when there is nothing yet, and shows problems', async () => {

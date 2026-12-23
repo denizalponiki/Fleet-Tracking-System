@@ -6,6 +6,8 @@ import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
+import { label } from '../components/labels';
+import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { validateSearch, type Search, type SearchErrors } from './rides';
@@ -121,9 +123,9 @@ export function RideMatchesPage() {
         </Banner>
       )}
 
-      <form ref={formRef} noValidate onSubmit={find} className="mt-2 rounded-2xl bg-white p-6 shadow-card">
+      <form ref={formRef} noValidate onSubmit={find} className="rounded-2xl bg-white p-6 shadow-card">
         <h2 className="text-lg font-semibold text-navy">Find a ride</h2>
-        <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-[2fr_2fr_1fr_1fr]">
+        <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <Select label="Destination" error={errors.destinationId} value={search.destinationId} onChange={(e) => update('destinationId', e.target.value)}>
             <option value="">Select a destination…</option>
             {locations.map((l) => (
@@ -133,7 +135,7 @@ export function RideMatchesPage() {
             ))}
           </Select>
           <Input type="datetime-local" step={900} label="Departure" error={errors.departAt} value={search.departAt} onChange={(e) => update('departAt', e.target.value)} />
-          <Input type="number" inputMode="numeric" min={1} label="Seats" error={errors.seats} value={search.seats} onChange={(e) => update('seats', e.target.value)} />
+          <NumberInput maxDigits={2} label="Seats" error={errors.seats} value={search.seats} onChange={(e) => update('seats', e.target.value)} />
           <Select label="Within" value={search.toleranceMinutes} onChange={(e) => update('toleranceMinutes', e.target.value)}>
             {TOLERANCES.map((t) => (
               <option key={t} value={t}>
@@ -168,14 +170,14 @@ export function RideMatchesPage() {
                         <Chip tone="success">{ride.seatsAvailable === 1 ? '1 seat available' : `${ride.seatsAvailable} seats available`}</Chip>
                       </div>
                       <p className="mt-1 text-sm text-slate-700">
-                        Driver: {ride.driver.fullName} · {ride.vehicle.plate} {ride.vehicle.type}
+                        Driver: {ride.driver.fullName} · {ride.vehicle.plate} · {label(ride.vehicle.type)}
                       </p>
                       <p className="text-sm text-slate-600">
                         {formatRange(ride.startAt, ride.endAt)} · departure difference: {ride.departureDiffMinutes} min
                       </p>
                     </div>
                     {isJoined ? (
-                      <Chip tone="info">JOINED</Chip>
+                      <Chip tone="info">Joined</Chip>
                     ) : (
                       <Button loading={joiningId === ride.reservationId} disabled={joiningId != null && joiningId !== ride.reservationId} onClick={() => join(ride)}>
                         Join this ride<span className="sr-only"> with {ride.driver.fullName}</span>

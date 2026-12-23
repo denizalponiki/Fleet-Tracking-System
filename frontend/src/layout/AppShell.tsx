@@ -2,7 +2,7 @@ import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { OpenAlertsProvider } from '../maintenance/OpenAlertsProvider';
 import { useOpenAlerts } from '../maintenance/openAlerts';
-import { canAccess } from '../navigation/nav';
+import { canAccess, ROLE_LABEL } from '../navigation/nav';
 import type { Role } from '../api/client';
 import { Sidebar } from './Sidebar';
 
@@ -66,7 +66,7 @@ export function AppShell() {
             <AlertIndicator role={user.role} />
             <div className="text-right">
               <p className="text-sm font-semibold">{user.fullName}</p>
-              <p className="text-[11px] font-medium text-slate-500">{user.role}</p>
+              <p className="text-[11px] font-medium text-slate-500">{ROLE_LABEL[user.role]}</p>
             </div>
             <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-[13px] font-bold text-white">
               {initials(user.fullName)}

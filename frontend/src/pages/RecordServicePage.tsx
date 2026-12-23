@@ -6,6 +6,8 @@ import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
+import { label } from '../components/labels';
+import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
@@ -153,16 +155,16 @@ export function RecordServicePage() {
     return (
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
         <PageHeader title="Service recorded" subtitle="The alerts of the serviced rules are resolved." />
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <Banner tone="success" title="Service recorded">
-            {plate} is {record.vehicleStatus}
+            {plate} is {label(record.vehicleStatus).toLowerCase()}
             {record.vehicleStatus === 'AVAILABLE' ? ' again' : ''}. {resolved === 1 ? '1 alert was resolved.' : `${resolved} alerts were resolved.`}
           </Banner>
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-card">
             <span className="text-sm font-semibold text-navy">Vehicle status</span>
-            <Chip tone={statusTone(record.vehicleStatus)}>{record.vehicleStatus}</Chip>
+            <Chip tone={statusTone(record.vehicleStatus)}>{label(record.vehicleStatus)}</Chip>
             {record.vehicleStatus !== 'AVAILABLE' && (
-              <span className="text-[13px] text-slate-600">Another rule of this vehicle is still DUE.</span>
+              <span className="text-[13px] text-slate-600">Another rule of this vehicle is still due.</span>
             )}
           </div>
           <div className="flex flex-wrap gap-3">
@@ -190,14 +192,14 @@ export function RecordServicePage() {
       <PageHeader title="Record service" subtitle="Record a completed service to resolve its alerts and release the vehicle." />
 
       {loadError && (
-        <div className="mt-6 max-w-[720px]">
+        <div className="max-w-[720px]">
           <Banner tone="danger" title={loadError.title}>
             {loadError.detail}
           </Banner>
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <form ref={formRef} noValidate onSubmit={submit} className="rounded-2xl bg-white p-6 shadow-card">
           <h2 className="text-lg font-semibold text-navy">Service details</h2>
           <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
@@ -205,7 +207,7 @@ export function RecordServicePage() {
               <option value="">Select a vehicle…</option>
               {vehicles.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.plate} · {v.type} · {v.status}
+                  {v.plate} · {label(v.type)} · {label(v.status)}
                 </option>
               ))}
             </Select>
@@ -226,7 +228,7 @@ export function RecordServicePage() {
                       }`}
                     >
                       <input type="checkbox" className="h-4 w-4 accent-primary" checked={on} onChange={(e) => toggleRule(rule.code, e.target.checked)} />
-                      {rule.code}
+                      {label(rule.code)}
                       <span className="sr-only"> ({rule.name})</span>
                     </label>
                   );
@@ -239,10 +241,7 @@ export function RecordServicePage() {
               )}
             </fieldset>
 
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={0}
+            <NumberInput
               label="Odometer (km)"
               helper={vehicle ? `At least the vehicle's mileage (${km(vehicle.odometerKm)})` : undefined}
               error={errors.odometerKm}
@@ -250,7 +249,7 @@ export function RecordServicePage() {
               onChange={(e) => update('odometerKm', e.target.value)}
             />
             <Input type="date" label="Service date" max={today()} error={errors.performedAt} value={form.performedAt} onChange={(e) => update('performedAt', e.target.value)} />
-            <Input type="number" inputMode="decimal" min={0} step="0.01" label="Cost (TRY, optional)" error={errors.cost} value={form.cost} onChange={(e) => update('cost', e.target.value)} />
+            <NumberInput decimals={2} label="Cost (TRY, optional)" error={errors.cost} value={form.cost} onChange={(e) => update('cost', e.target.value)} />
             <Input label="Workshop (optional)" maxLength={120} error={errors.workshop} value={form.workshop} onChange={(e) => update('workshop', e.target.value)} />
             <Input className="md:col-span-2" label="Notes (optional)" maxLength={1000} error={errors.notes} value={form.notes} onChange={(e) => update('notes', e.target.value)} />
           </div>
@@ -285,11 +284,11 @@ export function RecordServicePage() {
                 <div key={a.id} data-testid="linked-alert" className="mt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-bold text-navy">{a.plate}</p>
-                    <Chip tone={statusTone(a.level)}>{a.level}</Chip>
-                    <Chip tone="danger">{a.status}</Chip>
+                    <Chip tone={statusTone(a.level)}>{label(a.level)}</Chip>
+                    <Chip tone="danger">{label(a.status)}</Chip>
                   </div>
                   <p className="mt-2 text-sm text-slate-700">
-                    {a.ruleCode}: {a.message}
+                    {label(a.ruleCode)}: {a.message}
                   </p>
                 </div>
               ))
@@ -299,8 +298,8 @@ export function RecordServicePage() {
             <h2 id="after-title" className="text-lg font-semibold text-navy">
               After saving
             </h2>
-            <p className="mt-3 text-sm text-slate-700">The open alerts of the ticked rules become RESOLVED.</p>
-            <p className="mt-2 text-sm text-slate-700">The vehicle returns to AVAILABLE only if no other rule is still DUE.</p>
+            <p className="mt-3 text-sm text-slate-700">The open alerts of the ticked rules are resolved.</p>
+            <p className="mt-2 text-sm text-slate-700">The vehicle becomes available again only if no other rule is still due.</p>
           </section>
         </aside>
       </div>

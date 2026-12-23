@@ -67,7 +67,7 @@ function renderPage() {
 async function fill(user: ReturnType<typeof userEvent.setup>, liters = '48.5') {
   await user.selectOptions(await screen.findByLabelText('Vehicle'), VEHICLE.id);
   await user.type(screen.getByLabelText('Litres'), liters);
-  await user.type(screen.getByLabelText('Total amount (TL)'), '2134');
+  await user.type(screen.getByLabelText('Total amount (TRY)'), '2134');
   await user.type(screen.getByLabelText('Odometer (km)'), '59880');
   await user.clear(screen.getByLabelText('Date and time'));
   await user.type(screen.getByLabelText('Date and time'), '2026-12-01T14:20');
@@ -104,8 +104,8 @@ describe('FuelReceiptPage (US-44)', () => {
     await user.click(screen.getByRole('button', { name: 'Save receipt' }));
 
     expect(await screen.findByRole('heading', { name: 'Fuel receipt saved', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('06 FS 102: 48.5 L for 2,134.00 TL.')).toBeInTheDocument();
-    expect(screen.getByText('44.00 TL / L')).toBeInTheDocument();
+    expect(screen.getByText('06 FS 102: 48.5 L for 2,134.00 TRY.')).toBeInTheDocument();
+    expect(screen.getByText('44.00 TRY / L')).toBeInTheDocument();
     expect(screen.getByText('59,880 km')).toBeInTheDocument();
     expect(body).toEqual({
       vehicleId: VEHICLE.id,

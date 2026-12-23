@@ -16,6 +16,17 @@ const FEATURES: { text: string; icon: IconName }[] = [
   { text: 'Share rides to the same destination', icon: 'users' },
 ];
 
+/** The dashed route of screen S1 (Figma). It fills the space above the headline and leaves the panel on the right. */
+function RouteLine() {
+  return (
+    <svg viewBox="0 220 760 200" preserveAspectRatio="xMaxYMid meet" fill="none" focusable="false" className="-mx-16 my-6 min-h-0 w-[calc(100%+8rem)] flex-1">
+      <path d="M218 404C360 404 390 252 495 252C560 252 615 290 675 290C715 290 742 262 761 236" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="2.5" strokeDasharray="10 9" strokeLinecap="round" />
+      <circle cx="218" cy="404" r="8" fill="#FFFFFF" fillOpacity="0.55" />
+      <circle cx="519" cy="253.5" r="5.5" fill="#90E0EF" fillOpacity="0.8" />
+    </svg>
+  );
+}
+
 /** US-38 · Screen S1 (Figma): sign-in for every role. */
 export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicker?: boolean }) {
   const { user, notice, signIn } = useAuth();
@@ -69,15 +80,16 @@ export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicke
     <div className="flex min-h-screen bg-page">
       <section
         aria-hidden="true"
-        className="relative hidden w-[52%] flex-col justify-between overflow-hidden bg-gradient-to-br from-navy via-primary to-accent px-16 py-14 text-white lg:flex"
+        className="relative hidden w-[52%] flex-col overflow-hidden bg-gradient-to-br from-navy via-primary to-accent px-16 pb-20 pt-14 text-white lg:flex"
       >
         <div className="flex items-center gap-3.5">
-          <Logo size={48} tone="dark" />
+          <Logo size={48} />
           <div>
             <p className="text-2xl font-extrabold tracking-wide">FTS</p>
             <p className="text-[13px] font-medium text-tint-200">Fleet Tracking System</p>
           </div>
         </div>
+        <RouteLine />
         <div className="flex flex-col gap-6">
           <p className="max-w-md text-[44px] font-bold leading-[1.15]">Safe trips start with the right vehicle.</p>
           <ul className="flex flex-col gap-4">
@@ -91,7 +103,6 @@ export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicke
             ))}
           </ul>
         </div>
-        <span />
       </section>
 
       <main className="flex flex-1 items-center justify-center p-6">

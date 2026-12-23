@@ -7,6 +7,8 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { Input } from '../components/Input';
+import { label, plainText } from '../components/labels';
+import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
@@ -79,7 +81,7 @@ function TripFormView({
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="mt-6 rounded-2xl bg-white p-6 shadow-card">
+    <form ref={formRef} noValidate onSubmit={submit} className="rounded-2xl bg-white p-6 shadow-card">
       <h2 className="text-lg font-semibold text-slate-900">Trip details</h2>
 
       {locationsError && (
@@ -125,22 +127,16 @@ function TripFormView({
           value={form.endAt}
           onChange={(e) => field('endAt')(e.target.value)}
         />
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={60}
+        <NumberInput
+          maxDigits={2}
           label="Seats needed"
           helper="Including the driver"
           error={errors.seats}
           value={form.seats}
           onChange={(e) => field('seats')(e.target.value)}
         />
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={5000}
+        <NumberInput
+          maxDigits={4}
           label="Estimated distance (km)"
           helper="Round trip"
           error={errors.estimatedKm}
@@ -217,7 +213,7 @@ function RecommendationView({
   const { recommended, blocked } = result;
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {destination && <SummaryChip label="Destination" value={destination.name} />}
         <SummaryChip label="When" value={formatRange(form.startAt, form.endAt)} />
         <SummaryChip label="Seats" value={form.seats} />
@@ -228,14 +224,14 @@ function RecommendationView({
       </div>
 
       {error && (
-        <div className="mt-5 max-w-[720px]">
+        <div className="max-w-[720px]">
           <Banner tone="danger" title={error.title}>
             {error.detail}
           </Banner>
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <section aria-labelledby="recommended-title" className="rounded-2xl bg-white p-6 shadow-card">
           <h2 id="recommended-title" className="text-lg font-semibold text-slate-900">
             Recommended ({recommended.length})
@@ -253,15 +249,15 @@ function RecommendationView({
                       <Icon name="car" />
                     </span>
                     <h3 className="text-lg font-bold text-slate-900">{vehicle.plate}</h3>
-                    <Chip tone="success">RECOMMENDED</Chip>
+                    <Chip tone="success">Recommended</Chip>
                     <span className="text-xs text-slate-500">score {score.toFixed(2)}</span>
                   </div>
                   <p className="mt-2 text-sm text-slate-600">
-                    {vehicle.type} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km · {vehicle.status}
+                    {label(vehicle.type)} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km · {label(vehicle.status)}
                   </p>
                   {warnings.map((warning) => (
                     <p key={warning.code} className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-amber-800">
-                      <Chip tone="warning">{warning.code}</Chip>
+                      <Chip tone="warning">{label(warning.code)}</Chip>
                       {warning.message}
                     </p>
                   ))}
@@ -294,15 +290,15 @@ function RecommendationView({
                       <Icon name="car" />
                     </span>
                     <h3 className="text-lg font-bold text-slate-900">{vehicle.plate}</h3>
-                    <Chip tone="danger">BLOCKED</Chip>
+                    <Chip tone="danger">Blocked</Chip>
                   </div>
                   <p className="mt-2 text-sm text-slate-600">
-                    {vehicle.type} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km
+                    {label(vehicle.type)} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km
                   </p>
                   {reasons.map((reason) => (
                     <div key={reason.code} className="mt-2 text-[13px] text-red-800">
-                      <Chip tone="danger">{reason.code}</Chip>
-                      <p className="mt-1">{reason.message}</p>
+                      <Chip tone="danger">{label(reason.code)}</Chip>
+                      <p className="mt-1">{plainText(reason.message)}</p>
                     </div>
                   ))}
                 </li>
@@ -321,9 +317,9 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
   const r = reservation;
   const range = formatRange(r.startAt, r.endAt);
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Banner tone="success" title="Reservation confirmed">
-        {r.vehicle.plate} is reserved for {range}. Status: {r.status}.
+        {r.vehicle.plate} is reserved for {range}. Status: {label(r.status).toLowerCase()}.
       </Banner>
 
       <section aria-labelledby="details-title" className="rounded-2xl bg-white p-6 shadow-card">
@@ -332,9 +328,9 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
         </h2>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <p className="text-xl font-bold text-slate-900">
-            {r.vehicle.plate} · {r.vehicle.type}
+            {r.vehicle.plate} · {label(r.vehicle.type)}
           </p>
-          <Chip tone={statusTone(r.status)}>{r.status}</Chip>
+          <Chip tone={statusTone(r.status)}>{label(r.status)}</Chip>
         </div>
         <dl className="mt-4 flex flex-col gap-2 text-[15px] text-slate-700">
           <div>
@@ -493,7 +489,7 @@ export function TripRequestPage() {
   return (
     <div className={step.name === 'results' ? 'flex w-full flex-col gap-6' : 'mx-auto flex w-full max-w-[760px] flex-col gap-6'}>
       <PageHeader title={header.title} subtitle={header.subtitle} />
-      <div className="mt-6">
+      <div>
         <Stepper steps={TRIP_STEPS} current={STEP_INDEX[step.name]} />
       </div>
 

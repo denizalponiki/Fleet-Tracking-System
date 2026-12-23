@@ -6,7 +6,6 @@ import { DashboardPage } from './pages/DashboardPage';
 import { FuelHistoryPage } from './pages/FuelHistoryPage';
 import { FuelReceiptPage } from './pages/FuelReceiptPage';
 import { HandoverPage } from './pages/HandoverPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { MaintenanceAlertsPage } from './pages/MaintenanceAlertsPage';
 import { MaintenanceCalendarPage } from './pages/MaintenanceCalendarPage';
 import { RecordServicePage } from './pages/RecordServicePage';
@@ -14,16 +13,13 @@ import { CarbonReportPage, CostReportPage, UtilizationReportPage } from './pages
 import { ReservationsPage } from './pages/ReservationsPage';
 import { RideMatchesPage } from './pages/RideMatchesPage';
 import { TripRequestPage } from './pages/TripRequestPage';
+import { UsersPage } from './pages/UsersPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 
 /** Opt in to React Router v7 behaviour now (removes the upgrade warnings). */
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
 
 /** Routes follow the screen list in docs/ui_ux_flow_and_dashboard.md §6.4. */
-const SCREENS: { path: string; title: string; story: string }[] = [
-  { path: '/users', title: 'Users & licences', story: 'a supporting screen' },
-];
-
 export function App() {
   return (
     <Routes>
@@ -46,9 +42,7 @@ export function App() {
           <Route path="/reports/cost" element={<CostReportPage />} />
           <Route path="/reports/carbon" element={<CarbonReportPage />} />
           <Route path="/reports/utilization" element={<UtilizationReportPage />} />
-          {SCREENS.map((s) => (
-            <Route key={s.path} path={s.path} element={<PlaceholderPage title={s.title} story={s.story} />} />
-          ))}
+          <Route path="/users" element={<UsersPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

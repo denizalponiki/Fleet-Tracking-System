@@ -6,6 +6,8 @@ import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
+import { label } from '../components/labels';
+import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
@@ -82,7 +84,7 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
 
   if (state.error) {
     return (
-      <div className="mt-6">
+      <div>
         <Banner tone="danger" title={state.error.title}>
           {state.error.detail}
         </Banner>
@@ -91,14 +93,14 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
   }
   if (!state.list) {
     return (
-      <p role="status" className="mt-6 text-sm text-slate-600">
+      <p role="status" className="text-sm text-slate-600">
         Loading your reservations…
       </p>
     );
   }
   if (state.list.length === 0) {
     return (
-      <div className="mt-6 flex flex-col items-start gap-4 rounded-2xl bg-white p-6 shadow-card">
+      <div className="flex flex-col items-start gap-4 rounded-2xl bg-white p-6 shadow-card">
         <p className="text-[15px] text-slate-700">{TEXT[mode].none}</p>
         <Link to="/trips/new" className={LINK_SECONDARY}>
           New trip request
@@ -107,7 +109,7 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
     );
   }
   return (
-    <section aria-labelledby="pick-title" className="mt-6 rounded-2xl bg-white p-6 shadow-card">
+    <section aria-labelledby="pick-title" className="rounded-2xl bg-white p-6 shadow-card">
       <h2 id="pick-title" className="text-lg font-semibold text-slate-900">
         {TEXT[mode].choose}
       </h2>
@@ -153,13 +155,13 @@ function DamageFields({
         <option value="">Select area</option>
         {DAMAGE_AREAS.map((area) => (
           <option key={area} value={area}>
-            {area}
+            {label(area)}
           </option>
         ))}
       </Select>
       <Select
         label="Severity"
-        helper="A SEVERE damage takes the vehicle out of service."
+        helper="A severe damage takes the vehicle out of service."
         error={errors?.severity}
         value={damage.severity}
         onChange={(e) => onChange({ severity: e.target.value as DamageForm['severity'] })}
@@ -167,7 +169,7 @@ function DamageFields({
         <option value="">Select severity</option>
         {DAMAGE_SEVERITIES.map((severity) => (
           <option key={severity} value={severity}>
-            {severity}
+            {label(severity)}
           </option>
         ))}
       </Select>
@@ -237,28 +239,22 @@ function ChecklistForm({
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="mt-6 rounded-2xl bg-white p-6 shadow-card">
+    <form ref={formRef} noValidate onSubmit={submit} className="rounded-2xl bg-white p-6 shadow-card">
       <h2 className="text-lg font-semibold text-slate-900">{TEXT[mode].title}</h2>
       <p className="mt-1 text-sm text-slate-600">
         {reservation.vehicle.plate} · {reservation.destination.name} · {formatRange(reservation.startAt, reservation.endAt)}
       </p>
 
       <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={0}
+        <NumberInput
           label="Odometer (km)"
           helper={mode === 'pickup' ? `Must be ≥ current vehicle odometer (${km(minOdometer)})` : `Must be ≥ pickup odometer (${km(minOdometer)})`}
           error={errors.odometerKm}
           value={form.odometerKm}
           onChange={(e) => setForm((f) => ({ ...f, odometerKm: e.target.value }))}
         />
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={100}
+        <NumberInput
+          maxDigits={3}
           label="Fuel level (%)"
           helper="0–100"
           error={errors.fuelLevelPercent}
@@ -286,8 +282,7 @@ function ChecklistForm({
                 />
                 <span className="text-[15px] text-slate-900">{item.label}</span>
                 <span className="text-xs text-slate-500">
-                  {item.code}
-                  {item.required ? ' · required' : ' · optional'}
+                  {item.required ? 'Required' : 'Optional'}
                 </span>
               </label>
             </li>
@@ -355,9 +350,9 @@ function ChecklistForm({
 
 function PickupDone({ reservation, record }: { reservation: Reservation; record: HandoverRecord }) {
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Banner tone="success" title="Pickup recorded">
-        {reservation.vehicle.plate}: {km(record.odometerKm)}, fuel {record.fuelLevelPercent}%. Reservation status: ACTIVE. Have a safe trip.
+        {reservation.vehicle.plate}: {km(record.odometerKm)}, fuel {record.fuelLevelPercent}%. Reservation status: active. Have a safe trip.
       </Banner>
       <div className="flex flex-wrap gap-3">
         <Link to={`/handover/return?reservation=${reservation.id}`} className={LINK_PRIMARY}>
@@ -376,9 +371,9 @@ function PickupDone({ reservation, record }: { reservation: Reservation; record:
 function ReturnResultView({ reservation, result, damages }: { reservation: Reservation; result: ReturnResult; damages: DamageForm[] }) {
   const severe = damages.filter((d) => d.severity === 'SEVERE');
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Banner tone="success" title="Vehicle returned">
-        Trip distance: {km(result.tripKm)}. Reservation status: COMPLETED.
+        Trip distance: {km(result.tripKm)}. Reservation status: completed.
       </Banner>
 
       {result.kmLimitExceeded && (
@@ -397,11 +392,11 @@ function ReturnResultView({ reservation, result, damages }: { reservation: Reser
               <li key={alert.id} data-testid="alert">
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="text-xl font-bold text-slate-900">{alert.plate}</p>
-                  <Chip tone={statusTone(alert.level)}>{alert.level}</Chip>
-                  <Chip tone={alert.status === 'OPEN' ? 'danger' : 'neutral'}>{alert.status}</Chip>
+                  <Chip tone={statusTone(alert.level)}>{label(alert.level)}</Chip>
+                  <Chip tone={alert.status === 'OPEN' ? 'danger' : 'neutral'}>{label(alert.status)}</Chip>
                 </div>
                 <p className="mt-1 text-sm text-slate-600">
-                  {alert.ruleCode}
+                  {label(alert.ruleCode)}
                   {alert.odometerKmAtAlert != null && ` · odometer at alert: ${km(alert.odometerKmAtAlert)}`}
                 </p>
                 <p className={`mt-2 text-[15px] ${alert.level === 'DUE' ? 'text-red-700' : 'text-amber-800'}`}>{alert.message}</p>
@@ -420,15 +415,15 @@ function ReturnResultView({ reservation, result, damages }: { reservation: Reser
             <div key={i} className="mt-3">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-xl font-bold text-slate-900">{reservation.vehicle.plate}</p>
-                <Chip tone="danger">SEVERE</Chip>
-                <Chip tone="neutral">{d.area}</Chip>
+                <Chip tone="danger">Severe</Chip>
+                <Chip tone="neutral">{label(d.area)}</Chip>
               </div>
               <p className="mt-1 text-sm text-slate-600">{d.description}</p>
             </div>
           ))}
           {result.vehicleStatus === 'OUT_OF_SERVICE' && (
             <p className="mt-3 text-[15px] text-red-700">
-              A SEVERE damage was reported. The vehicle is OUT_OF_SERVICE until the fleet manager changes its status.
+              A severe damage was reported. The vehicle is out of service until the fleet manager changes its status.
             </p>
           )}
         </section>
@@ -436,7 +431,7 @@ function ReturnResultView({ reservation, result, damages }: { reservation: Reser
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-card">
         <span className="text-sm font-semibold text-navy">Vehicle status</span>
-        <Chip tone={statusTone(result.vehicleStatus)}>{result.vehicleStatus}</Chip>
+        <Chip tone={statusTone(result.vehicleStatus)}>{label(result.vehicleStatus)}</Chip>
       </div>
 
       <div>
@@ -475,7 +470,7 @@ export function HandoverPage({ mode }: { mode: HandoverMode }) {
         }
         const template = data.find((t) => t.type === MODE[mode].template);
         if (template) setItems(template.items);
-        else setLoadError({ title: 'Checklist not found', detail: `There is no ${MODE[mode].template} checklist template.` });
+        else setLoadError({ title: 'Checklist not found', detail: `There is no ${mode} checklist template.` });
       })
       .catch(() => active && setLoadError(UNREACHABLE));
     return () => {
@@ -547,12 +542,12 @@ export function HandoverPage({ mode }: { mode: HandoverMode }) {
   return (
     <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
       <PageHeader title={header.title} subtitle={header.subtitle} />
-      <div className="mt-6">
+      <div>
         <Stepper steps={TRIP_STEPS} current={step} />
       </div>
 
       {loadError && (
-        <div className="mt-6">
+        <div>
           <Banner tone="danger" title={loadError.title}>
             {loadError.detail}
           </Banner>
@@ -562,17 +557,17 @@ export function HandoverPage({ mode }: { mode: HandoverMode }) {
       {!reservationId && !loadError && <ReservationPicker mode={mode} onPick={(id) => setParams({ reservation: id })} />}
 
       {reservationId && !loadError && (!reservation || !items) && (
-        <p role="status" className="mt-6 text-sm text-slate-600">
+        <p role="status" className="text-sm text-slate-600">
           Loading the checklist…
         </p>
       )}
 
       {wrongStatus && (
-        <div className="mt-6">
-          <Banner tone="warning" title={`This reservation is ${reservation.status}`}>
+        <div>
+          <Banner tone="warning" title={`This reservation is ${label(reservation.status).toLowerCase()}`}>
             {mode === 'pickup'
-              ? 'Pickup is only possible for a CONFIRMED reservation.'
-              : 'Return is only possible after pickup, for an ACTIVE reservation.'}
+              ? 'Pickup is only possible for a confirmed reservation.'
+              : 'Return is only possible after pickup, for an active reservation.'}
           </Banner>
         </div>
       )}

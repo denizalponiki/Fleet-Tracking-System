@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { api } from '../api/client';
 import { Chip } from '../components/Chip';
+import { label } from '../components/labels';
 import { anomalyDetail, formatLitres, formatTry, type FuelAnomaly } from './fuel';
 import { formatDateTime, km } from './maintenance';
 import { Loaded } from './ReportParts';
@@ -14,7 +15,7 @@ function Check({ anomaly }: { anomaly: FuelAnomaly | null | undefined }) {
   if (!anomaly) return <Chip tone="success">No anomaly</Chip>;
   return (
     <>
-      <Chip tone="warning">{anomaly.type}</Chip>
+      <Chip tone="warning">{label(anomaly.type)}</Chip>
       <span className="mt-1.5 block text-xs text-amber-900">{anomalyDetail(anomaly)}</span>
     </>
   );

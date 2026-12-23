@@ -55,17 +55,11 @@ export function PeriodPicker({ period, onChange }: { period: Period; onChange: (
   );
 }
 
-const TILE_TONES = {
-  info: 'bg-tint-100 text-primary',
-  warning: 'bg-amber-100 text-amber-700',
-  success: 'bg-green-100 text-green-700',
-} as const;
-
-export function StatTile({ icon, label, value, note, tone = 'info' }: { icon: IconName; label: string; value: string; note: string; tone?: keyof typeof TILE_TONES }) {
+export function StatTile({ icon, label, value, note }: { icon: IconName; label: string; value: string; note: string }) {
   return (
     <div data-testid="stat-tile" className="rounded-2xl bg-white p-5 shadow-card">
       <dt className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
-        <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-lg ${TILE_TONES[tone]}`}>
+        <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-lg bg-tint-100 text-primary">
           <Icon name={icon} />
         </span>
         {label}

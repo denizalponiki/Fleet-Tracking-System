@@ -5,6 +5,8 @@ import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
+import { label } from '../components/labels';
+import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { toOffsetIso } from './trip';
@@ -98,7 +100,7 @@ export function FuelReceiptPage() {
     return (
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
         <PageHeader title="Fuel receipt saved" subtitle="The unit price is calculated by the system from the litres and the total amount." />
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <Banner tone="success" title="Fuel receipt saved">
             {plate}: {formatLitres(saved.liters)} for {formatTry(saved.totalPrice)}.
           </Banner>
@@ -143,7 +145,7 @@ export function FuelReceiptPage() {
           {saved.anomaly && (
             <Banner tone="warning" title={saved.anomaly.type === 'CONSUMPTION_SPIKE' ? 'Consumption spike detected' : 'Receipt outside a reservation'}>
               <span className="mr-2 inline-block align-middle">
-                <Chip tone="warning">{saved.anomaly.type}</Chip>
+                <Chip tone="warning">{label(saved.anomaly.type)}</Chip>
               </span>
               {anomalyText(saved.anomaly)}
             </Banner>
@@ -189,31 +191,23 @@ export function FuelReceiptPage() {
                 </option>
               ))}
             </Select>
-            <Input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
+            <NumberInput
+              decimals={2}
+              maxDigits={4}
               label="Litres"
               helper={vehicle ? `Tank capacity: ${formatLitres(vehicle.tankCapacityLiters)}` : undefined}
               error={errors.liters}
               value={form.liters}
               onChange={(e) => update('liters', e.target.value)}
             />
-            <Input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
-              label="Total amount (TL)"
+            <NumberInput
+              decimals={2}
+              label="Total amount (TRY)"
               error={errors.totalPrice}
               value={form.totalPrice}
               onChange={(e) => update('totalPrice', e.target.value)}
             />
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={0}
+            <NumberInput
               label="Odometer (km)"
               helper={vehicle ? `Vehicle mileage: ${km(vehicle.odometerKm)}` : undefined}
               error={errors.odometerKm}

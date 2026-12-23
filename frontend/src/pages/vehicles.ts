@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client';
+import { label } from '../components/labels';
 
 export type Vehicle = Schemas['Vehicle'];
 export type VehicleStatus = Schemas['VehicleStatus'];
@@ -27,10 +28,10 @@ export function needsAttention(vehicle: Vehicle): boolean {
   return vehicle.maintenance.overallStatus !== 'OK';
 }
 
-/** Second line of the maintenance bar, e.g. "OIL_CHANGE · 100 km left · 140 days left". */
+/** Second line of the maintenance bar, e.g. "Oil change · 100 km left · 140 days left". */
 export function maintenanceDetail(m: MaintenanceSummary): string {
   if (!m.nextRuleCode) return 'No rule due soon';
-  const parts = [m.nextRuleCode];
+  const parts = [label(m.nextRuleCode)];
   if (m.remainingKm != null) {
     parts.push(m.remainingKm < 0 ? `${formatKm(-m.remainingKm)} overdue` : `${formatKm(m.remainingKm)} left`);
   }
@@ -40,7 +41,7 @@ export function maintenanceDetail(m: MaintenanceSummary): string {
   return parts.join(' · ');
 }
 
-/** "MINIBUS · 9 seats · DIESEL" */
+/** "Minibus · 9 seats · Diesel" */
 export function vehicleSummary(vehicle: Vehicle): string {
-  return [vehicle.type, `${vehicle.seatCount} seats`, vehicle.fuelType].join(' · ');
+  return [label(vehicle.type), `${vehicle.seatCount} seats`, label(vehicle.fuelType)].join(' · ');
 }
