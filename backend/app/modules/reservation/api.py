@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
 from app.modules.reservation import service
+from app.modules.reservation.domain import as_utc
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.modules.reservation.repository import (
     delete_passenger,
@@ -44,6 +45,7 @@ class ReservationSummaryDTO:
     requester_id: UUID
     status: str
     estimated_km: int
+    start_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +99,7 @@ def _to_summary(reservation: ReservationModel) -> ReservationSummaryDTO:
         requester_id=reservation.requester_id,
         status=reservation.status,
         estimated_km=reservation.estimated_km,
+        start_at=as_utc(reservation.start_at),
     )
 
 
