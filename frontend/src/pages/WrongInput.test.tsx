@@ -174,11 +174,28 @@ describe('when something fails', () => {
         </AuthProvider>
       </MemoryRouter>,
     );
-    const toggle = screen.getByRole('button', { name: 'Show password' });
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
-    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+  });
+
+  it('tells who can help with a forgotten password', async () => {
+    render(
+      <MemoryRouter initialEntries={['/login']} future={ROUTER_FUTURE}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    const forgot = screen.getByRole('button', { name: 'Forgot your password?' });
+    expect(screen.queryByText('Ask your fleet manager')).not.toBeInTheDocument();
+    await userEvent.click(forgot);
+    expect(screen.getByText('Ask your fleet manager')).toBeInTheDocument();
+    expect(forgot).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(forgot);
+    expect(screen.queryByText('Ask your fleet manager')).not.toBeInTheDocument();
   });
 });
 

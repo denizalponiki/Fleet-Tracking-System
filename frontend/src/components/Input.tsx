@@ -20,7 +20,7 @@ export function Input({ label, helper, error, action, className = '', ...rest }:
         max={rest.type ? LATEST[rest.type] : undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || helper ? hintId : undefined}
-        className={`w-full min-w-0 rounded-[10px] border bg-field py-3 pl-3 text-sm ${action ? 'pr-16' : 'pr-3'} outline-none focus:ring-2 ${
+        className={`w-full min-w-0 rounded-[10px] border bg-field py-3 pl-3 text-sm ${action ? 'pr-12' : 'pr-3'} outline-none focus:ring-2 ${
           error ? 'border-red-600 focus:border-red-600 focus:ring-red-100' : 'border-line focus:border-primary focus:ring-tint-200'
         }`}
         {...rest}

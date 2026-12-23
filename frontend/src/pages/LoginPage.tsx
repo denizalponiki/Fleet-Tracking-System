@@ -38,6 +38,7 @@ export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicke
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<{ title: string; detail: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   /** Moves keyboard focus to the first field with an error, so it is announced and can be fixed at once. */
@@ -137,6 +138,21 @@ export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicke
             error={fieldErrors.password}
             onChange={(e) => setPassword(e.target.value)}
           />
+
+          {/* Release 1 sends no email (ADR-006), so there is no reset link: the fleet manager manages the accounts. */}
+          <button
+            type="button"
+            aria-expanded={forgot}
+            onClick={() => setForgot(!forgot)}
+            className="-mt-2 self-end py-1 text-[13px] font-semibold text-primary hover:underline"
+          >
+            Forgot your password?
+          </button>
+          {forgot && (
+            <Banner tone="info" title="Ask your fleet manager">
+              Fleet managers look after the accounts. Tell them the email you sign in with. FTS does not send reset emails.
+            </Banner>
+          )}
 
           {mockRolePicker && (
             <div className="flex flex-col gap-2 rounded-[10px] border border-dashed border-amber-500 bg-amber-50 p-3">
