@@ -1,0 +1,14 @@
+{
+  "name": "fleetsync-e2e",
+  "private": true,
+  "description": "US-50: Playwright end-to-end test of the jury demo (system_vision.md §11).",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}
