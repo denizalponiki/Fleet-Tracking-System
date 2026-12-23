@@ -3,6 +3,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { FuelHistoryPage } from './pages/FuelHistoryPage';
 import { FuelReceiptPage } from './pages/FuelReceiptPage';
 import { HandoverPage } from './pages/HandoverPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -35,6 +36,7 @@ export function App() {
           <Route path="/handover/return" element={<HandoverPage key="return" mode="return" />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
           <Route path="/fuel-receipts" element={<FuelReceiptPage />} />
+          <Route path="/fuel-history" element={<FuelHistoryPage />} />
           <Route path="/reservations" element={<ReservationsPage />} />
           <Route path="/rides" element={<RideMatchesPage />} />
           <Route path="/maintenance/alerts" element={<MaintenanceAlertsPage />} />

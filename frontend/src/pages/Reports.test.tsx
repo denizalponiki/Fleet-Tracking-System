@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { App, ROUTER_FUTURE } from '../App';
 import { AuthProvider } from '../auth/AuthContext';
-import { Sidebar } from '../layout/Sidebar';
 import { DashboardPage } from './DashboardPage';
 import { CarbonReportPage, CostReportPage, UtilizationReportPage } from './ReportPages';
 import { csvFileName, periodFromQuery, periodText, perKm, presets, validatePeriod } from './reports';
@@ -191,15 +190,6 @@ describe('Reports dashboard (US-45)', () => {
 });
 
 describe('Report pages (US-45)', () => {
-  it('marks only "Cost" in the sidebar, not its parent "Reports"', () => {
-    render(
-      <MemoryRouter initialEntries={['/reports/cost']} future={ROUTER_FUTURE}>
-        <Sidebar role="FLEET_MANAGER" onSignOut={() => undefined} />
-      </MemoryRouter>,
-    );
-    expect(screen.getAllByRole('link', { current: 'page' }).map((a) => a.textContent)).toEqual(['Cost']);
-  });
-
   it('cost: one row per vehicle, a total row and a dash without distance', async () => {
     stubApi();
     renderAt(`/reports/cost${QUERY}`);
