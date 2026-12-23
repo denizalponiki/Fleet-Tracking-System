@@ -655,7 +655,12 @@ export interface paths {
          * Record a fuel receipt and check for consumption anomalies
          * @description For full-tank receipts, L/100 km is calculated against the previous full tank. Consumption more than 25% above
          *     the vehicle's average produces a `CONSUMPTION_SPIKE` anomaly; a receipt outside any reservation produces
-         *     `OUTSIDE_RESERVATION`. The receipt is saved in both cases.
+         *     `OUTSIDE_RESERVATION`. The receipt is saved in both cases. A receipt has at most one anomaly; when both
+         *     apply, `CONSUMPTION_SPIKE` is stored, so that the interval also stays out of the baseline.
+         *
+         *     The mileage cannot be lower than the vehicle's recorded mileage or the vehicle's latest receipt
+         *     (`422 ODOMETER_DECREASED`). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
+         *     (`409 DUPLICATE_FUEL_RECEIPT`).
          */
         post: operations["createFuelReceipt"];
         delete?: never;
@@ -855,7 +860,7 @@ export interface components {
             message: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_ERROR" | "INVALID_CREDENTIALS" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "DUPLICATE_EMAIL" | "DUPLICATE_LICENSE" | "DUPLICATE_PLATE" | "INVALID_STATUS_TRANSITION" | "RESERVATION_CONFLICT" | "VEHICLE_MAINTENANCE_DUE" | "VEHICLE_UNAVAILABLE" | "LICENSE_EXPIRED" | "LICENSE_CLASS_MISMATCH" | "SEAT_CAPACITY_EXCEEDED" | "RESERVATION_NOT_CANCELLABLE" | "INVALID_RESERVATION_STATE" | "ALREADY_JOINED" | "ODOMETER_DECREASED" | "CHECKLIST_INCOMPLETE" | "FUEL_EXCEEDS_TANK";
+        ErrorCode: "VALIDATION_ERROR" | "INVALID_CREDENTIALS" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "DUPLICATE_EMAIL" | "DUPLICATE_LICENSE" | "DUPLICATE_PLATE" | "INVALID_STATUS_TRANSITION" | "RESERVATION_CONFLICT" | "VEHICLE_MAINTENANCE_DUE" | "VEHICLE_UNAVAILABLE" | "LICENSE_EXPIRED" | "LICENSE_CLASS_MISMATCH" | "SEAT_CAPACITY_EXCEEDED" | "RESERVATION_NOT_CANCELLABLE" | "INVALID_RESERVATION_STATE" | "ALREADY_JOINED" | "ODOMETER_DECREASED" | "CHECKLIST_INCOMPLETE" | "FUEL_EXCEEDS_TANK" | "DUPLICATE_FUEL_RECEIPT";
         PageMeta: {
             page: number;
             size: number;
@@ -3218,6 +3223,24 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            /** @description The same receipt is already recorded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://fleetsync.local/problems/duplicate-fuel-receipt",
+                     *       "title": "Duplicate fuel receipt",
+                     *       "status": 409,
+                     *       "code": "DUPLICATE_FUEL_RECEIPT",
+                     *       "detail": "This receipt is already recorded for 06 FS 102: 48.5 L for 2,134.00 TL at 59,880 km, filled at 13 Nov 2026, 12:10."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The receipt is physically impossible */
             422: {
                 headers: {
