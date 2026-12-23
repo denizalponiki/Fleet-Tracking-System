@@ -5,6 +5,7 @@ import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
+import { useOpenAlerts } from '../maintenance/openAlerts';
 import { Loaded, PercentBar, PeriodPicker, StatTile } from './ReportParts';
 import { getUtilizationReport } from './reportApi';
 import { decimal, hours, integer, percent, type FleetSummary, type Period } from './reports';
@@ -102,7 +103,7 @@ function UtilizationByVehicle({ period, search }: { period: Period; search: stri
 
 function NeedsAttention({ search }: { search: string }) {
   const request = useCallback(() => api.GET('/maintenance/alerts', { params: { query: { status: 'OPEN', size: ALERTS_SHOWN } } }), []);
-  const load = useLoad(request, 'The alerts could not be loaded.');
+  const load = useLoad(request, 'The alerts could not be loaded.', useOpenAlerts().version);
   return (
     <section aria-labelledby="attention-title" className={CARD}>
       <h2 id="attention-title" className={CARD_TITLE}>
@@ -143,7 +144,8 @@ function NeedsAttention({ search }: { search: string }) {
 export function DashboardPage() {
   const { period, setPeriod, search } = usePeriod();
   const request = useCallback(() => api.GET('/reports/summary', { params: { query: period } }), [period]);
-  const load = useLoad(request, 'The fleet summary could not be loaded.');
+  // The open alerts and the vehicle status follow the alert count in the top bar.
+  const load = useLoad(request, 'The fleet summary could not be loaded.', useOpenAlerts().version);
 
   return (
     <>
