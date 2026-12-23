@@ -114,6 +114,7 @@ class ReservationResponse(_Camel):
     status: str
     passengers: list[PassengerResponse] = Field(default_factory=list)
     created_at: datetime = Field(alias="createdAt")
+    cancel_reason: str | None = Field(default=None, alias="cancelReason")
 
 
 class PageMetaResponse(BaseModel):
