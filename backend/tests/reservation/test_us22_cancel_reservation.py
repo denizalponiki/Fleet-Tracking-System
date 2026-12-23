@@ -105,9 +105,18 @@ def test_owner_cancels_a_confirmed_reservation_and_frees_the_period(client: Test
     assert period_is_free(client.db, VEHICLE, START, END) is False  # type: ignore[attr-defined]
     response = _cancel(client, row.id, reason="The visit was postponed.")
     assert response.status_code == 200
-    assert response.json()["status"] == "CANCELLED"
+    body = response.json()
+    assert body["status"] == "CANCELLED"
+    assert body["cancelReason"] == "The visit was postponed."
     assert row.cancel_reason == "The visit was postponed."
     assert period_is_free(client.db, VEHICLE, START, END) is True  # type: ignore[attr-defined]
+
+    fetched = client.get(
+        f"/api/v1/reservations/{row.id}",
+        headers={"Authorization": f"Bearer {issue_token(OWNER, Role.STAFF)}"},
+    )
+    assert fetched.status_code == 200
+    assert fetched.json()["cancelReason"] == "The visit was postponed."
 
 
 def test_cancel_response_includes_passengers_and_subtracts_seats(client: TestClient) -> None:

@@ -104,9 +104,14 @@ def periods_overlap(start_a: datetime, end_a: datetime, start_b: datetime, end_b
     return start_a < end_b and start_b < end_a
 
 
-def validate_reservation_window(start_at: datetime, end_at: datetime) -> None:
+def validate_reservation_window(
+    start_at: datetime, end_at: datetime, *, now: datetime | None = None
+) -> None:
     start_at, end_at = as_utc(start_at), as_utc(end_at)
+    current = as_utc(now) if now is not None else datetime.now(UTC)
     errors: list[dict[str, str]] = []
+    if start_at < current:
+        errors.append({"field": "startAt", "message": "startAt must not be in the past."})
     if end_at <= start_at:
         errors.append({"field": "endAt", "message": "endAt must be after startAt."})
     elif end_at > start_at + MAX_TRIP:

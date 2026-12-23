@@ -57,6 +57,26 @@ def find_overlap(
     return None
 
 
+def requester_blocking_reservations(session: Session, requester_id: UUID) -> list[ReservationModel]:
+    return list(
+        session.scalars(
+            select(ReservationModel).where(
+                ReservationModel.requester_id == requester_id,
+                ReservationModel.status.in_(_BLOCKING),
+            )
+        ).all()
+    )
+
+
+def find_requester_overlap(
+    session: Session, requester_id: UUID, start_at: datetime, end_at: datetime
+) -> ReservationModel | None:
+    for row in requester_blocking_reservations(session, requester_id):
+        if periods_overlap(row.start_at, row.end_at, start_at, end_at):
+            return row
+    return None
+
+
 def has_overlap(session: Session, vehicle_id: UUID, start_at: datetime, end_at: datetime) -> bool:
     return find_overlap(session, vehicle_id, start_at, end_at) is not None
 
