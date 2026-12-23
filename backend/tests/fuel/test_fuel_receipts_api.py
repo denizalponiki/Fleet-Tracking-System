@@ -17,6 +17,7 @@ from app.modules.fuel.service import UserInfo, VehicleFuelInfo
 from app.modules.identity.api import UserDTO
 from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.security import Role, issue_token
+from tests.fuel.fakes import FakeFuelReceiptRepository
 
 URL = "/api/v1/fuel-receipts"
 
@@ -27,15 +28,6 @@ FAKE_VEHICLES = {
 DRIVER_ID = uuid4()
 
 
-class FakeFuelReceiptRepository:
-    def __init__(self):
-        self.saved = []
-
-    def add(self, receipt):
-        self.saved.append(receipt)
-        return receipt
-
-
 @pytest.fixture
 def repo():
     return FakeFuelReceiptRepository()
@@ -44,6 +36,7 @@ def repo():
 @pytest.fixture
 def api(app, client, repo):
     app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_reservation_check] = lambda: lambda vehicle_id, at: True
     app.dependency_overrides[fuel_router.get_vehicle_lookup] = lambda: FAKE_VEHICLES.get
     app.dependency_overrides[fuel_router.get_user_lookup] = lambda: (
         lambda user_id: UserInfo(id=user_id, full_name="Test Driver")
@@ -182,6 +175,7 @@ def api_with_identity(app, client, repo, monkeypatch):
     )
     app.dependency_overrides[fuel_router.get_session] = lambda: None
     app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_reservation_check] = lambda: lambda vehicle_id, at: True
     app.dependency_overrides[fuel_router.get_vehicle_lookup] = lambda: FAKE_VEHICLES.get
     yield client
     app.dependency_overrides.clear()
@@ -224,6 +218,7 @@ def api_with_vehicle(app, client, repo, monkeypatch):
     )
     app.dependency_overrides[fuel_router.get_session] = lambda: None
     app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_reservation_check] = lambda: lambda vehicle_id, at: True
     app.dependency_overrides[fuel_router.get_user_lookup] = lambda: (
         lambda user_id: UserInfo(id=user_id, full_name="Test Driver")
     )
