@@ -24,10 +24,11 @@ and non-manager roles 403.
   A completed trip contributes its return odometer minus the pickup reading on the return date.
   Per-km ratios are null when no distance was measured.
 - Shared rides count completed trips starting in the period with at least one joined passenger.
-  Each joined passenger is assumed to avoid one separate trip of the estimated distance.
-  Estimated savings use that vehicle's measured period emissions per km. Trips without measured
-  distance still contribute saved km but no estimated avoided emissions. This estimate is not
-  deducted from actual vehicle emissions.
+  Saved km equal joined passengers times the actual return minus pickup distance for that trip.
+  Missing odometer pairs contribute zero. Per F3, avoided kg CO₂ equal saved km divided by 100,
+  multiplied by the vehicle's average L/100 km and its fuel factor. Use completed full-tank
+  intervals through the report end, including partial fills, or 8.0 L/100 km without an interval.
+  Savings are reported separately from actual vehicle emissions. Expense totals come from fuel/api.py.
 - Utilization counts the union of non-cancelled bookings during weekdays 08:00–17:00,
   after vehicle creation and outside maintenance and out-of-service windows.
   Fleet utilization divides combined hours by combined capacity. Zero capacity gives 0%.

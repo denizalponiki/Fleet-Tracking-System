@@ -7,11 +7,10 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.modules.fuel.api import fuel_totals
+from app.modules.fuel.api import average_consumption, expense_totals, fuel_totals
 from app.modules.handover.api import completed_distances
 from app.modules.maintenance.api import count_open_alerts, maintenance_costs
 from app.modules.reporting.domain import FACTORS, bounds, percent, utc, working_time
-from app.modules.reporting.repository import expenses
 from app.modules.reservation.api import list_reservations_in_period
 from app.modules.vehicle.api import report_fleet, status_history
 
@@ -35,7 +34,7 @@ def cost_rows(fleet, distances, fuel, other, maintenance):
         )
 
 
-def carbon_report(fleet, distances, fuel, bookings, start, end):
+def carbon_report(fleet, distances, fuel, bookings, trips, averages, start, end):
     rows = []
     saved = Decimal(0)
     shared = saved_km = 0
@@ -57,10 +56,10 @@ def carbon_report(fleet, distances, fuel, bookings, start, end):
         for b in bookings[v.id]:
             if b.status == "COMPLETED" and b.passenger_count and start <= utc(b.start_at) < end:
                 shared += 1
-                avoided = b.estimated_km * b.passenger_count
+                avoided = trips.get(b.reservation_id, 0) * b.passenger_count
                 saved_km += avoided
-                if km:
-                    saved += avoided * kg / km
+                rate = averages.get(v.id, Decimal("8.0"))
+                saved += avoided * rate * FACTORS[v.fuel_type] / 100
     return (
         dict(
             items=rows,
@@ -103,11 +102,15 @@ def report(session: Session, name: str, first: date, last: date, vehicle_id: UUI
     fleet = report_fleet(session, vehicle_id)
     if name != "utilization":
         fuel = fuel_totals(session, start, end)
-        distances = completed_distances(session, start, end)
+        distances, trips = completed_distances(session, start, end)
     if name in ("cost", "summary"):
         rows = list(
             cost_rows(
-                fleet, distances, fuel, expenses(session, start, end), maintenance_costs(session, first, last)
+                fleet,
+                distances,
+                fuel,
+                expense_totals(session, start, end),
+                maintenance_costs(session, first, last),
             )
         )
         total = sum(r["totalCost"] for r in rows)
@@ -117,7 +120,16 @@ def report(session: Session, name: str, first: date, last: date, vehicle_id: UUI
     for b in list_reservations_in_period(session, start, end):
         bookings[b.vehicle_id].append(b)
     if name in ("carbon", "summary"):
-        carbon, shared, saved = carbon_report(fleet, distances, fuel, bookings, start, end)
+        carbon, shared, saved = carbon_report(
+            fleet,
+            distances,
+            fuel,
+            bookings,
+            trips,
+            average_consumption(session, [v.id for v in fleet], end),
+            start,
+            end,
+        )
         if name == "carbon":
             return dict(period=period, **carbon)
     usage = utilization_report(fleet, bookings, status_history(session, start), start, end)

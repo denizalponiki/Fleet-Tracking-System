@@ -331,6 +331,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class ReportReservation:
+    reservation_id: UUID
     vehicle_id: UUID
     start_at: datetime
     end_at: datetime
@@ -349,7 +350,7 @@ def list_reservations_in_period(
         .scalar_subquery()
     )
     r = ReservationModel
-    query = select(r.vehicle_id, r.start_at, r.end_at, r.status, r.estimated_km, passengers).where(
+    query = select(r.id, r.vehicle_id, r.start_at, r.end_at, r.status, r.estimated_km, passengers).where(
         r.status != "CANCELLED", r.start_at < end_at, r.end_at > start_at
     )
     return [ReportReservation(*row) for row in session.execute(query)]

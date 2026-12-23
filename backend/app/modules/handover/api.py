@@ -16,8 +16,10 @@ from app.modules.reservation.api import vehicles_for_trips
 __all__ = ["TripCompletedEvent", "completed_distances"]
 
 
-def completed_distances(session: Session, start: datetime, end: datetime) -> dict[UUID, int]:
-    """Actual kilometres attributed to the date of return, grouped by vehicle."""
+def completed_distances(
+    session: Session, start: datetime, end: datetime
+) -> tuple[dict[UUID, int], dict[UUID, int]]:
+    """Actual kilometres attributed to the date of return, by vehicle and reservation."""
     pickup = aliased(HandoverRecordModel)
     ret = HandoverRecordModel
     query = (
@@ -30,4 +32,4 @@ def completed_distances(session: Session, start: datetime, end: datetime) -> dic
     if distances:
         for trip, vehicle in vehicles_for_trips(session, list(distances)).items():
             totals[vehicle] += distances[trip]
-    return dict(totals)
+    return dict(totals), distances

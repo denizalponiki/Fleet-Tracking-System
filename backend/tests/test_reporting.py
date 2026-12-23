@@ -11,11 +11,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.modules.fuel.models import FuelReceipt
+from app.modules.fuel.models import Expense, FuelReceipt
 from app.modules.handover.models import HandoverRecordModel
 from app.modules.maintenance.models import MaintenanceAlertModel, MaintenanceRecordModel
 from app.modules.reporting.domain import working_time
-from app.modules.reporting.models import Expense
 from app.modules.reservation.models import ReservationModel, RidePassengerModel
 from app.modules.vehicle.models import VehicleModel, VehicleStatusChangeModel
 from app.shared.db import Base, get_session
@@ -158,7 +157,7 @@ def test_csv_matches_filtered_json(client, fleet, name, expected):
     (row,) = data["items"]
     assert row.items() >= expected.items()
     if name == "carbon":
-        assert data["rideSharingSavedKgCo2"] == 26.8
+        assert data["rideSharingSavedKgCo2"] == 21.44
     response = client.get(BASE + name, params=params, headers={"Accept": "text/csv"})
     assert response.headers["content-type"].startswith("text/csv")
     assert f'filename="fleetsync-{name}-{DAY}_{DAY}.csv"' in response.headers["content-disposition"]
@@ -183,3 +182,36 @@ def test_work_calendar():
     assert working_time(
         START, START + HOUR, "AVAILABLE", [(START + 3 * HOUR, "IN_MAINTENANCE", "AVAILABLE")], []
     ) == (0, 0)
+
+
+def test_tc_rep_04_actual_trip_and_full_tank_average(db, client, fleet):
+    vid, _ = fleet
+    trip = db.query(ReservationModel).filter_by(status="COMPLETED").one()
+    trip.estimated_km = 180
+    db.add(RidePassengerModel(reservation_id=trip.id, user_id=uuid4(), joined_at=START - HOUR))
+    for record in db.query(HandoverRecordModel):
+        record.odometer_km = 10000 if record.type == "PICKUP" else 10200
+    db.query(FuelReceipt).delete()
+    for at, km, liters, full in [(-30, 10000, 20, True), (2, 10100, 5, False), (5, 10200, 10, True)]:
+        db.add(
+            FuelReceipt(
+                vehicle_id=vid,
+                liters=liters,
+                total_price=400,
+                odometer_km=km,
+                full_tank=full,
+                filled_at=START + at * HOUR,
+                recorded_by=uuid4(),
+            )
+        )
+    db.commit()
+    assert client.get(BASE + "carbon", params=PERIOD).json()["rideSharingSavedKgCo2"] == 80.4
+    assert client.get(BASE + "summary", params=PERIOD).json()["savedKm"] == 400
+
+
+def test_tc_rep_05_gasoline_without_consumption(db, client, fleet):
+    vid, _ = fleet
+    db.get(VehicleModel, vid).fuel_type = "GASOLINE"
+    db.query(FuelReceipt).delete()
+    db.commit()
+    assert client.get(BASE + "carbon", params=PERIOD).json()["rideSharingSavedKgCo2"] == 18.48
