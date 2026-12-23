@@ -120,7 +120,7 @@ describe('US-43 maintenance screens', () => {
     fakeBackend();
     await signInAt('/login');
 
-    expect(await screen.findByRole('link', { name: '2 open alerts' })).toHaveAttribute('href', '/maintenance/alerts');
+    expect(await screen.findByRole('link', { name: 'Open alerts 2' })).toHaveAttribute('href', '/maintenance/alerts');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: /Alerts\s*2 open/ })).toBeInTheDocument();
 
@@ -154,7 +154,7 @@ describe('US-43 maintenance screens', () => {
     expect(await screen.findByText('06 FS 102 is available again. 1 alert was resolved.')).toBeInTheDocument();
     expect(screen.getByText('Available')).toBeInTheDocument();
     expect(backend.recordBody()).toMatchObject({ vehicleId: 'v102', ruleCodes: ['OIL_CHANGE'], odometerKm: 60025, notes: 'Oil and filter changed.' });
-    expect(await screen.findByRole('link', { name: '1 open alert' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Open alerts 1' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Back to alerts' }));
     const rows = await screen.findAllByTestId('alert-row');
@@ -199,7 +199,7 @@ describe('US-43 maintenance screens', () => {
   it('shows the indicator to the fleet manager without a record button link target', async () => {
     fakeBackend(MANAGER);
     await signInAt('/login');
-    expect(await screen.findByRole('status', { name: '2 open alerts' })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'Open alerts 2' })).toBeInTheDocument();
   });
 
   it('polls the open-alert count every 60 seconds', async () => {

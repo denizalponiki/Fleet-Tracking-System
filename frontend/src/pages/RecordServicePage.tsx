@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
@@ -22,6 +23,7 @@ import {
   type ServiceErrors,
   type ServiceForm,
 } from './maintenance';
+import { odometerDoubt, useSecondLook } from './secondLook';
 import type { Vehicle } from './vehicles';
 
 type Message = { title: string; detail: string };
@@ -106,6 +108,8 @@ export function RecordServicePage() {
     return fromLink ? [fromLink] : forVehicle;
   }, [alerts, form.vehicleId, params]);
 
+  const secondLook = useSecondLook([odometerDoubt(form.odometerKm, vehicle?.odometerKm)]);
+
   function update<K extends keyof ServiceForm>(key: K, value: ServiceForm[K]) {
     setForm((f) => ({ ...f, [key]: value, ...(key === 'vehicleId' ? { odometerKm: '' } : {}) }));
     setErrors((e) => ({ ...e, [key]: undefined }));
@@ -123,6 +127,7 @@ export function RecordServicePage() {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
+    if (secondLook.holdBack()) return;
     setSaving(true);
     setError(null);
     try {
@@ -193,9 +198,7 @@ export function RecordServicePage() {
 
       {loadError && (
         <div className="max-w-[720px]">
-          <Banner tone="danger" title={loadError.title}>
-            {loadError.detail}
-          </Banner>
+          <LoadError title={loadError.title} detail={loadError.detail} />
         </div>
       )}
 
@@ -253,6 +256,8 @@ export function RecordServicePage() {
             <Input label="Workshop (optional)" maxLength={120} error={errors.workshop} value={form.workshop} onChange={(e) => update('workshop', e.target.value)} />
             <Input className="md:col-span-2" label="Notes (optional)" maxLength={1000} error={errors.notes} value={form.notes} onChange={(e) => update('notes', e.target.value)} />
           </div>
+
+          {secondLook.notice}
 
           {error && (
             <div className="mt-5">

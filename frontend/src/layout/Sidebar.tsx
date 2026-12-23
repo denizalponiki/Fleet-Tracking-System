@@ -77,7 +77,7 @@ export function Sidebar({ role, onSignOut, badges }: { role: Role; onSignOut: ()
   }
 
   return (
-    <aside className="flex w-[260px] shrink-0 flex-col gap-1 bg-navy px-4 py-5 text-tint-100">
+    <aside className="flex min-h-full w-[260px] shrink-0 flex-col gap-1 bg-navy px-4 py-5 text-tint-100">
       <div className="flex items-center gap-2.5">
         <Logo size={38} />
         <div>

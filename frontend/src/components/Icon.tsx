@@ -61,6 +61,7 @@ const PATHS = {
       <path d="M5.5 16c.5-1.5 1.6-2.3 3-2.3s2.5.8 3 2.3M14 10h4.5M14 13.5h3" />
     </>
   ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   'chevron-down': <path d="M6 9.5l6 6 6-6" />,
   chart: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
   logout: (

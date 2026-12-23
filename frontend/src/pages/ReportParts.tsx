@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
 import { Input } from '../components/Input';
@@ -93,9 +93,7 @@ export function Loaded<T>({ load, what, className = '', children }: { load: Load
   if (load.state === 'error') {
     return (
       <div className={className}>
-        <Banner tone="danger" title={load.title}>
-          {load.detail}
-        </Banner>
+        <LoadError title={load.title} detail={load.detail} onRetry={load.retry} />
       </div>
     );
   }
@@ -111,7 +109,7 @@ export function ReportTable<T extends { vehicleId: string; plate: string }>({ ca
   }
   const align = (column: Column<T>) => (column.text ? 'text-left' : 'text-right tabular-nums');
   return (
-    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-2xl bg-white shadow-card">
+    <div role="region" aria-label={caption} tabIndex={0} className="relative overflow-x-auto rounded-2xl bg-white shadow-card">
       <table className="w-full min-w-[720px] text-[15px]">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-[#EAF3FA] text-xs uppercase tracking-wide text-navy">

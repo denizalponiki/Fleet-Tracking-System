@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemFieldErrors, problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
 import { PageHeader } from '../components/PageHeader';
+import { PasswordInput } from '../components/PasswordInput';
 import { Select } from '../components/Select';
 import { ROLE_LABEL } from '../navigation/nav';
 import { DriverPanel } from './DriverPanel';
@@ -78,9 +80,8 @@ function NewUserForm({ onCreated, onClose }: { onCreated: (user: User) => void; 
           ))}
         </Select>
         <Input label="Department (optional)" maxLength={100} error={errors.department} value={form.department} onChange={(e) => update('department', e.target.value)} />
-        <Input
+        <PasswordInput
           label="First password"
-          type="password"
           autoComplete="new-password"
           helper="At least 8 characters. Give it to the user in person."
           error={errors.password}
@@ -157,9 +158,7 @@ export function UsersPage() {
         </p>
       )}
       {load.state === 'error' && (
-        <Banner tone="danger" title={load.title}>
-          {load.detail}
-        </Banner>
+        <LoadError title={load.title} detail={load.detail} />
       )}
 
       {created && (
@@ -198,7 +197,7 @@ export function UsersPage() {
 
           <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="overflow-hidden rounded-2xl bg-white shadow-card">
-              <div role="region" aria-label="User list" tabIndex={0} className="overflow-x-auto">
+              <div role="region" aria-label="User list" tabIndex={0} className="relative overflow-x-auto">
                 <table className="w-full min-w-[520px] text-sm">
                   <caption className="sr-only">Users</caption>
                   <thead className="bg-[#EAF3FA] text-left text-xs uppercase tracking-wide text-navy">
@@ -212,9 +211,9 @@ export function UsersPage() {
                   <tbody>
                     {shown.map((u) => (
                       <tr key={u.id} data-testid="user-row" className={`border-t border-line/60 ${u.id === selectedId ? 'bg-tint-100' : ''}`}>
-                        <th scope="row" className="px-6 py-3.5 text-left font-normal">
-                          <span className="block font-semibold text-navy">{u.fullName}</span>
-                          <span className="block text-xs text-slate-600">{u.email}</span>
+                        <th scope="row" className="min-w-[190px] px-6 py-3.5 text-left font-normal">
+                          <span className="block font-semibold text-navy [overflow-wrap:anywhere]">{u.fullName}</span>
+                          <span className="block text-xs text-slate-600 [overflow-wrap:anywhere]">{u.email}</span>
                         </th>
                         <td className="whitespace-nowrap px-3 py-3.5">
                           <Chip tone={u.role === 'STAFF' ? 'neutral' : 'info'}>{ROLE_LABEL[u.role]}</Chip>

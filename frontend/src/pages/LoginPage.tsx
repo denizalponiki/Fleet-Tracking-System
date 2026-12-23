@@ -7,6 +7,7 @@ import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
 import { Input } from '../components/Input';
 import { Logo } from '../components/Logo';
+import { PasswordInput } from '../components/PasswordInput';
 import { canAccess, homePath, ROLE_LABEL } from '../navigation/nav';
 import { MOCK_ROLE_PICKER, validateLogin, type FieldErrors } from './login';
 
@@ -47,7 +48,7 @@ export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicke
   if (user) {
     // Go back to the page that asked for sign-in if the role may open it, otherwise to the role's first page.
     const from = (location.state as { from?: string } | null)?.from;
-    return <Navigate to={from && canAccess(user.role, from) ? from : homePath(user.role)} replace />;
+    return <Navigate to={from && canAccess(user.role, from.split('?')[0]!) ? from : homePath(user.role)} replace />;
   }
 
   async function onSubmit(event: FormEvent) {
@@ -124,13 +125,13 @@ export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicke
             label="Email"
             type="email"
             autoComplete="username"
+            autoFocus
             value={email}
             error={fieldErrors.email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <Input
+          <PasswordInput
             label="Password"
-            type="password"
             autoComplete="current-password"
             value={password}
             error={fieldErrors.password}

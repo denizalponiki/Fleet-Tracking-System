@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
@@ -8,6 +8,7 @@ import { FuelReceiptPage } from './pages/FuelReceiptPage';
 import { HandoverPage } from './pages/HandoverPage';
 import { MaintenanceAlertsPage } from './pages/MaintenanceAlertsPage';
 import { MaintenanceCalendarPage } from './pages/MaintenanceCalendarPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { RecordServicePage } from './pages/RecordServicePage';
 import { CarbonReportPage, CostReportPage, UtilizationReportPage } from './pages/ReportPages';
 import { ReservationsPage } from './pages/ReservationsPage';
@@ -45,7 +46,7 @@ export function App() {
           <Route path="/users" element={<UsersPage />} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

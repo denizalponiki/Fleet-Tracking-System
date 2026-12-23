@@ -77,7 +77,12 @@ async function searchRides() {
   return user;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+// The trips of these tests are on 12 November 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T09:00:00+03:00') }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('RideMatchesPage (US-41)', () => {
   it('AC1: lists matching rides with driver, departure time and free seats', async () => {

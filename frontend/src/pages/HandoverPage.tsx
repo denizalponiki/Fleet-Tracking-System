@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
@@ -33,6 +34,7 @@ import {
   type Reservation,
   type ReturnResult,
 } from './handover';
+import { odometerDoubt, useSecondLook } from './secondLook';
 import { formatRange, TRIP_STEPS } from './trip';
 
 type Message = { title: string; detail: string };
@@ -85,9 +87,7 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
   if (state.error) {
     return (
       <div>
-        <Banner tone="danger" title={state.error.title}>
-          {state.error.detail}
-        </Banner>
+        <LoadError title={state.error.title} detail={state.error.detail} />
       </div>
     );
   }
@@ -132,6 +132,9 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
     </section>
   );
 }
+
+/** A pickup this long before the planned start is probably the wrong reservation. */
+const EARLY_PICKUP_MS = 12 * 60 * 60 * 1000;
 
 /* ---------- S6 / S7 · Checklist form ---------- */
 
@@ -214,6 +217,8 @@ function ChecklistForm({
     damages: [],
   });
   const [errors, setErrors] = useState<HandoverErrors>({});
+  const secondLook = useSecondLook([odometerDoubt(form.odometerKm, minOdometer)]);
+  const early = mode === 'pickup' && new Date(reservation.startAt).getTime() - Date.now() > EARLY_PICKUP_MS;
   const formRef = useRef<HTMLFormElement>(null);
 
   function submit(event: FormEvent) {
@@ -226,6 +231,7 @@ function ChecklistForm({
       );
       return;
     }
+    if (secondLook.holdBack()) return;
     onSubmit(form);
   }
 
@@ -244,6 +250,12 @@ function ChecklistForm({
       <p className="mt-1 text-sm text-slate-600">
         {reservation.vehicle.plate} · {reservation.destination.name} · {formatRange(reservation.startAt, reservation.endAt)}
       </p>
+
+      {early && (
+        <div className="mt-4">
+          <Banner title="This trip has not started yet">It is planned for {formatRange(reservation.startAt, reservation.endAt)}. Continue only if you take the vehicle now.</Banner>
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
         <NumberInput
@@ -325,6 +337,8 @@ function ChecklistForm({
           ))}
         </section>
       )}
+
+      {secondLook.notice}
 
       {error && (
         <div className="mt-5">
@@ -548,9 +562,7 @@ export function HandoverPage({ mode }: { mode: HandoverMode }) {
 
       {loadError && (
         <div>
-          <Banner tone="danger" title={loadError.title}>
-            {loadError.detail}
-          </Banner>
+          <LoadError title={loadError.title} detail={loadError.detail} />
         </div>
       )}
 

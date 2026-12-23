@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
@@ -22,6 +23,8 @@ import {
   type FuelForm,
   type FuelReceipt,
 } from './fuel';
+import { decimal } from './reports';
+import { odometerDoubt, priceDoubt, unitPrice, useSecondLook } from './secondLook';
 import { FuelHistory } from './FuelHistory';
 import { formatDateTime, km } from './maintenance';
 import type { Vehicle } from './vehicles';
@@ -58,6 +61,8 @@ export function FuelReceiptPage() {
   }, []);
 
   const vehicle = vehicles.find((v) => v.id === form.vehicleId);
+  const price = unitPrice(form.liters, form.totalPrice);
+  const secondLook = useSecondLook([odometerDoubt(form.odometerKm, vehicle?.odometerKm), priceDoubt(form.liters, form.totalPrice)]);
 
   function update<K extends keyof FuelForm>(key: K, value: FuelForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -72,6 +77,7 @@ export function FuelReceiptPage() {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
+    if (secondLook.holdBack()) return;
     setSaving(true);
     setError(null);
     try {
@@ -174,9 +180,7 @@ export function FuelReceiptPage() {
       <PageHeader title="Fuel receipts" subtitle="Record a fuel receipt for your trip and see the vehicle's receipt history." />
 
       {loadError && (
-        <Banner tone="danger" title={loadError.title}>
-          {loadError.detail}
-        </Banner>
+        <LoadError title={loadError.title} detail={loadError.detail} />
       )}
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
@@ -203,6 +207,7 @@ export function FuelReceiptPage() {
             <NumberInput
               decimals={2}
               label="Total amount (TRY)"
+              helper={price === null ? undefined : `${decimal(price)} TRY per litre`}
               error={errors.totalPrice}
               value={form.totalPrice}
               onChange={(e) => update('totalPrice', e.target.value)}
@@ -239,6 +244,8 @@ export function FuelReceiptPage() {
               </span>
             </label>
           </div>
+
+          {secondLook.notice}
 
           {error && (
             <div className="mt-5">

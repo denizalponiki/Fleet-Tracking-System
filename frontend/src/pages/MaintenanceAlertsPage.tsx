@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { useAuth } from '../auth/useAuth';
-import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Chip } from '../components/Chip';
 import { Icon, type IconName } from '../components/Icon';
 import { label } from '../components/labels';
@@ -123,9 +123,7 @@ export function MaintenanceAlertsPage() {
       )}
       {load.state === 'error' && (
         <div className="max-w-[720px]">
-          <Banner tone="danger" title={load.title}>
-            {load.detail}
-          </Banner>
+          <LoadError title={load.title} detail={load.detail} />
         </div>
       )}
 
@@ -135,7 +133,7 @@ export function MaintenanceAlertsPage() {
             {load.tab === 'OPEN' ? 'No open alerts. Every vehicle is within its service intervals.' : 'No resolved alerts yet.'}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
+          <div className="relative overflow-x-auto rounded-2xl bg-white shadow-card">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-tint-100 text-xs uppercase tracking-wide text-navy">
                 <tr>

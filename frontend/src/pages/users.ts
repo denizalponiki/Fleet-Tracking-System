@@ -22,7 +22,7 @@ export function validateUser(form: UserForm): Errors<UserForm> {
   const name = form.fullName.trim();
   if (name.length < 2 || name.length > 100) errors.fullName = 'Enter the full name in 2–100 characters.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = 'Enter a valid email address.';
-  if (form.password.length < 8) errors.password = 'The password needs at least 8 characters.';
+  if (form.password.trim().length < 8) errors.password = 'The password needs at least 8 characters.';
   return errors;
 }
 
@@ -32,10 +32,13 @@ export function validateLicense(form: LicenseForm, now = today()): Errors<Licens
   const number = form.licenseNumber.trim();
   if (!form.licenseClass) errors.licenseClass = 'Choose the class.';
   if (number.length < 3 || number.length > 20) errors.licenseNumber = 'Enter the licence number in 3–20 characters.';
+  else if (!/^[A-Za-z0-9][A-Za-z0-9 ./-]*$/.test(number)) errors.licenseNumber = 'Use only letters, digits, spaces and . / -';
   if (!form.issuedAt) errors.issuedAt = 'Enter the issue date.';
+  else if (form.issuedAt < '1950-01-01') errors.issuedAt = 'Check the year of the issue date.';
   else if (form.issuedAt > now) errors.issuedAt = 'The issue date cannot be in the future.';
   if (!form.expiresAt) errors.expiresAt = 'Enter the expiry date.';
   else if (form.expiresAt < now) errors.expiresAt = 'This licence has already expired.';
+  else if (form.expiresAt > '2100-01-01') errors.expiresAt = 'Check the year of the expiry date.';
   else if (form.issuedAt && form.expiresAt <= form.issuedAt) errors.expiresAt = 'The expiry date must be after the issue date.';
   return errors;
 }

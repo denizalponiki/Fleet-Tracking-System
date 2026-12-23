@@ -16,6 +16,8 @@ export type FuelForm = {
 };
 export type FuelErrors = Partial<Record<keyof FuelForm, string>>;
 
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
 function positive(text: string): boolean {
   const value = Number(text.replace(',', '.'));
   return text.trim() !== '' && Number.isFinite(value) && value > 0;
@@ -38,6 +40,7 @@ export function validateFuel(form: FuelForm, now: string): FuelErrors {
   if (form.station.length > 120) errors.station = 'At most 120 characters.';
   if (!form.filledAt) errors.filledAt = 'Enter the date and time of the fill-up.';
   else if (form.filledAt > now) errors.filledAt = 'The fill-up cannot be in the future.';
+  else if (new Date(now).getTime() - new Date(form.filledAt).getTime() > YEAR_MS) errors.filledAt = 'This is more than a year ago. Check the date.';
   return errors;
 }
 

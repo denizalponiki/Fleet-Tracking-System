@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon } from '../components/Icon';
@@ -14,6 +15,7 @@ import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
 import { Stepper } from '../components/Stepper';
 import {
+  currentQuarter,
   EMPTY_TRIP,
   formatRange,
   locationLabel,
@@ -61,10 +63,12 @@ function TripFormView({
 }) {
   const [errors, setErrors] = useState<TripErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
+  const distance = locations.find((l) => l.id === form.destinationId)?.distanceKmFromBase ?? 0;
+  const short = Number(form.estimatedKm) > 0 && Number(form.estimatedKm) < distance * 2;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const found = validateTrip(form);
+    const found = validateTrip(form, distance);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -86,9 +90,7 @@ function TripFormView({
 
       {locationsError && (
         <div className="mt-4">
-          <Banner tone="danger" title={locationsError.title}>
-            {locationsError.detail}
-          </Banner>
+          <LoadError title={locationsError.title} detail={locationsError.detail} />
         </div>
       )}
 
@@ -111,6 +113,7 @@ function TripFormView({
         <Input
           type="datetime-local"
           step={TIME_STEP_SECONDS}
+          min={currentQuarter()}
           label="Start"
           helper="Date and time of departure"
           error={errors.startAt}
@@ -138,7 +141,7 @@ function TripFormView({
         <NumberInput
           maxDigits={4}
           label="Estimated distance (km)"
-          helper="Round trip"
+          helper={short ? `Shorter than the round trip (${distance * 2} km)` : 'Round trip'}
           error={errors.estimatedKm}
           value={form.estimatedKm}
           onChange={(e) => field('estimatedKm')(e.target.value)}
@@ -387,9 +390,11 @@ const HEADERS = {
 
 const STEP_INDEX = { form: 0, results: 1, confirmed: 2 } as const;
 
+type StepName = Step['name'];
+
 /** US-40 · Screens S2–S4 (Figma): trip request → recommendation → reservation confirmed. */
 export function TripRequestPage() {
-  const [step, setStep] = useState<Step>({ name: 'form' });
+  const [result, setResult] = useState<Step>({ name: 'form' });
   const [form, setForm] = useState<TripForm>(EMPTY_TRIP);
   const [kmEdited, setKmEdited] = useState(false);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -397,6 +402,17 @@ export function TripRequestPage() {
   const [searching, setSearching] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
   const [error, setError] = useState<Message | null>(null);
+  const navigate = useNavigate();
+  const { state } = useLocation();
+
+  // The recommendation has its own history entry, so the Back button of the browser returns to the filled-in form.
+  const shownStep: StepName = (state as { step?: StepName } | null)?.step ?? 'form';
+  const step: Step = result.name === shownStep ? result : { name: 'form' };
+
+  function setStep(next: Step) {
+    setResult(next);
+    navigate('/trips/new', { state: next.name === 'form' ? null : { step: next.name }, replace: next.name === 'confirmed' });
+  }
 
   useEffect(() => {
     let active = true;
@@ -468,7 +484,12 @@ export function TripRequestPage() {
           allowRideSharing: form.allowRideSharing,
         },
       });
-      if (data) setStep({ name: 'confirmed', reservation: data });
+      if (data) {
+        setStep({ name: 'confirmed', reservation: data });
+        // Going back from here must not offer the same trip for a second reservation.
+        setForm(EMPTY_TRIP);
+        setKmEdited(false);
+      }
       else setError(problemMessage(problem, 'The vehicle could not be reserved.'));
     } catch {
       setError(UNREACHABLE);

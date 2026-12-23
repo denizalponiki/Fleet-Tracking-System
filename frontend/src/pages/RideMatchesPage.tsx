@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Schemas } from '../api/client';
 import { problemMessage } from '../api/problem';
+import { useAuth } from '../auth/useAuth';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
@@ -11,7 +13,7 @@ import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { validateSearch, type Search, type SearchErrors } from './rides';
-import { formatRange, locationLabel, toOffsetIso, type Location } from './trip';
+import { currentQuarter, formatRange, locationLabel, toOffsetIso, type Location } from './trip';
 
 type RideMatch = Schemas['RideMatch'];
 type Message = { title: string; detail: string };
@@ -21,6 +23,7 @@ const TOLERANCES = ['15', '30', '60', '120'];
 
 /** US-41 · Screen S5 (Figma): find rides to the same destination at a similar time and join one. */
 export function RideMatchesPage() {
+  const { user } = useAuth();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loadError, setLoadError] = useState<Message | null>(null);
   const [search, setSearch] = useState<Search>({ destinationId: '', departAt: '', seats: '1', toleranceMinutes: '30' });
@@ -118,9 +121,7 @@ export function RideMatchesPage() {
       <PageHeader title="Ride matches" subtitle="Join a colleague's trip to the same destination at a similar time and share the ride." />
 
       {loadError && (
-        <Banner tone="danger" title={loadError.title}>
-          {loadError.detail}
-        </Banner>
+        <LoadError title={loadError.title} detail={loadError.detail} />
       )}
 
       <form ref={formRef} noValidate onSubmit={find} className="rounded-2xl bg-white p-6 shadow-card">
@@ -134,7 +135,7 @@ export function RideMatchesPage() {
               </option>
             ))}
           </Select>
-          <Input type="datetime-local" step={900} label="Departure" error={errors.departAt} value={search.departAt} onChange={(e) => update('departAt', e.target.value)} />
+          <Input type="datetime-local" step={900} min={currentQuarter()} label="Departure" error={errors.departAt} value={search.departAt} onChange={(e) => update('departAt', e.target.value)} />
           <NumberInput maxDigits={2} label="Seats" error={errors.seats} value={search.seats} onChange={(e) => update('seats', e.target.value)} />
           <Select label="Within" value={search.toleranceMinutes} onChange={(e) => update('toleranceMinutes', e.target.value)}>
             {TOLERANCES.map((t) => (
@@ -176,7 +177,9 @@ export function RideMatchesPage() {
                         {formatRange(ride.startAt, ride.endAt)} · departure difference: {ride.departureDiffMinutes} min
                       </p>
                     </div>
-                    {isJoined ? (
+                    {ride.driver.id === user?.id ? (
+                      <Chip tone="neutral">Your trip</Chip>
+                    ) : isJoined ? (
                       <Chip tone="info">Joined</Chip>
                     ) : (
                       <Button loading={joiningId === ride.reservationId} disabled={joiningId != null && joiningId !== ride.reservationId} onClick={() => join(ride)}>

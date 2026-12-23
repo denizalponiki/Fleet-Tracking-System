@@ -10,4 +10,5 @@ html {
 
 body {
   @apply font-sans text-slate-900 antialiased;
+  overflow-wrap: break-word; /* long words without spaces must not widen the page */
 }

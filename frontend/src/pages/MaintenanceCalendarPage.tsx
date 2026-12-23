@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
-import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
@@ -80,9 +80,7 @@ export function MaintenanceCalendarPage() {
 
           {load.state === 'error' && (
             <div className="mt-4">
-              <Banner tone="danger" title={load.title}>
-                {load.detail}
-              </Banner>
+              <LoadError title={load.title} detail={load.detail} />
             </div>
           )}
 
@@ -91,7 +89,7 @@ export function MaintenanceCalendarPage() {
             <thead>
               <tr>
                 {WEEKDAYS.map((d, i) => (
-                  <th key={d} scope="col" className={`pb-1 text-left text-xs font-medium ${i >= 5 ? 'text-accent' : 'text-slate-500'}`}>
+                  <th key={d} scope="col" className={`pb-1 text-left text-xs font-medium ${i >= 5 ? 'text-primary' : 'text-slate-500'}`}>
                     {d}
                   </th>
                 ))}
@@ -109,7 +107,7 @@ export function MaintenanceCalendarPage() {
                         aria-current={isToday ? 'date' : undefined}
                         className={`h-[90px] rounded-lg p-1.5 align-top ${cell.inMonth ? 'bg-field' : ''} ${isToday ? 'ring-2 ring-navy' : ''}`}
                       >
-                        <span className={`text-xs font-semibold ${!cell.inMonth ? 'text-slate-300' : cell.weekend ? 'text-accent' : 'text-navy'}`}>{cell.day}</span>
+                        <span className={`text-xs font-semibold ${!cell.inMonth ? 'font-normal text-slate-500' : cell.weekend ? 'text-primary' : 'text-navy'}`}>{cell.day}</span>
                         {items.map((e) => (
                           <p key={`${e.vehicleId}-${e.ruleCode}`} data-testid="calendar-entry" className={`mt-1 rounded px-1.5 py-1 text-[11px] leading-tight ${ENTRY_TONE[e.status]}`}>
                             <span className="block font-semibold">{e.plate}</span>

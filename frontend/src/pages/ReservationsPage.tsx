@@ -4,6 +4,7 @@ import { api, type Schemas } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { useAuth } from '../auth/useAuth';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
@@ -76,9 +77,7 @@ export function ReservationsPage() {
       )}
       {load.state === 'error' && (
         <div className="max-w-[720px]">
-          <Banner tone="danger" title={load.title}>
-            {load.detail}
-          </Banner>
+          <LoadError title={load.title} detail={load.detail} />
         </div>
       )}
 

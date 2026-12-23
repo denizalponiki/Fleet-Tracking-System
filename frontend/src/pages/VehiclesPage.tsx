@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
-import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
@@ -93,9 +93,7 @@ export function VehiclesPage() {
 
       {load.state === 'error' && (
         <div>
-          <Banner tone="danger" title={load.title}>
-            {load.detail}
-          </Banner>
+          <LoadError title={load.title} detail={load.detail} />
         </div>
       )}
 

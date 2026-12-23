@@ -85,7 +85,12 @@ async function fillForm() {
   return user;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+// The trips of these tests are on 12 November 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T09:00:00+03:00') }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('TripRequestPage (US-40)', () => {
   it('suggests the round-trip distance when a destination is chosen', async () => {

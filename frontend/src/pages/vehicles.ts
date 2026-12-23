@@ -23,6 +23,8 @@ export function formatKm(km: number): string {
   return `${number.format(km)} km`;
 }
 
+const days = (value: number) => `${number.format(value)} ${value === 1 ? 'day' : 'days'}`;
+
 /** AC2: a vehicle whose most critical rule is DUE or DUE_SOON is highlighted. */
 export function needsAttention(vehicle: Vehicle): boolean {
   return vehicle.maintenance.overallStatus !== 'OK';
@@ -36,7 +38,7 @@ export function maintenanceDetail(m: MaintenanceSummary): string {
     parts.push(m.remainingKm < 0 ? `${formatKm(-m.remainingKm)} overdue` : `${formatKm(m.remainingKm)} left`);
   }
   if (m.remainingDays != null) {
-    parts.push(m.remainingDays < 0 ? `${number.format(-m.remainingDays)} days overdue` : `${number.format(m.remainingDays)} days left`);
+    parts.push(m.remainingDays < 0 ? `${days(-m.remainingDays)} overdue` : `${days(m.remainingDays)} left`);
   }
   return parts.join(' · ');
 }

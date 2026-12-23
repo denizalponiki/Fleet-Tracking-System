@@ -99,6 +99,7 @@ export function validateService(form: ServiceForm, vehicle: Pick<Vehicle, 'odome
   else if (vehicle && Number(form.odometerKm) < vehicle.odometerKm) errors.odometerKm = `The odometer cannot be lower than ${km(vehicle.odometerKm)}.`;
   if (!form.performedAt) errors.performedAt = 'Enter the service date.';
   else if (form.performedAt > now) errors.performedAt = 'The service date cannot be in the future.';
+  else if (Number(form.performedAt.slice(0, 4)) < Number(now.slice(0, 4)) - 5) errors.performedAt = 'This is more than 5 years ago. Check the year.';
   if (form.cost.trim() && !(Number(form.cost) >= 0)) errors.cost = 'Enter a cost of 0 or more.';
   if (form.workshop.length > 120) errors.workshop = 'At most 120 characters.';
   if (form.notes.length > 1000) errors.notes = 'At most 1000 characters.';
