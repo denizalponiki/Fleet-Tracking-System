@@ -38,7 +38,7 @@ mkdir "$work/.scannerwork"
 chmod 777 "$work/.scannerwork"
 docker run --rm --network host -e SONAR_HOST_URL -e SONAR_TOKEN \
   -v "$work:/usr/src:ro" -v "$work/.scannerwork:/usr/src/.scannerwork" \
-  sonarsource/sonar-scanner-cli -Dsonar.scm.disabled=true -Dsonar.projectVersion="$sha"
+  sonarsource/sonar-scanner-cli -Dsonar.scanner.metadataFilePath=/usr/src/.scannerwork/report-task.txt -Dsonar.scm.disabled=true -Dsonar.projectVersion="$sha"
 task=$(sed -n 's/^ceTaskId=//p' "$work/.scannerwork/report-task.txt")
 test -n "$task"
 api() { curl -fsS -u "$SONAR_TOKEN:" "$SONAR_HOST_URL/api/$1"; }
