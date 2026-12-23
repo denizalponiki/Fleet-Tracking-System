@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FleetSync API
-  version: 1.0.0
+  version: 1.1.0
   summary: Smart fleet management, periodic maintenance and carpooling platform
   description: |
     REST API contract for FleetSync (API-first). This file is the single source of truth:
@@ -161,6 +161,33 @@ paths:
                 status: 409
                 code: DUPLICATE_EMAIL
                 detail: A user with elif.demir@campus.edu.tr already exists.
+
+
+/users/{userId}/password:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        description: Target user id
+        schema: { type: string, format: uuid }
+    put:
+      operationId: resetUserPassword
+      tags: [auth]
+      summary: Reset a user's password
+      description: 'Requires role: FLEET_MANAGER.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204':
+          description: Password updated
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
 
   # ---------------------------------------------------------------- drivers
   /drivers/{driverId}:
@@ -1774,6 +1801,15 @@ components:
         role: { $ref: '#/components/schemas/Role' }
         department: { type: string, maxLength: 100 }
         password: { type: string, minLength: 8, writeOnly: true }
+
+
+    ResetPasswordRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 8, writeOnly: true }
+
+
     DriverProfile:
       type: object
       required: [userId, fullName, licenses, canDrive]
@@ -1808,9 +1844,20 @@ components:
       required: [licenseClass, licenseNumber, issuedAt, expiresAt]
       properties:
         licenseClass: { $ref: '#/components/schemas/LicenseClass' }
-        licenseNumber: { type: string, minLength: 3, maxLength: 20 }
-        issuedAt: { type: string, format: date }
-        expiresAt: { type: string, format: date }
+        licenseNumber:
+          type: string
+          minLength: 3
+          maxLength: 20
+          pattern: '^[A-Za-zÇĞİÖŞÜçğıöşü0-9 -]+$'
+          description: Letters, digits, spaces, and hyphens only (must contain at least one letter or digit).
+        issuedAt:
+          type: string
+          format: date
+          description: Year must be between 1950 and 2100.
+        expiresAt:
+          type: string
+          format: date
+          description: Year must be between 1950 and 2100; must be after issuedAt and not in the past.
     DriverEligibility:
       type: object
       required: [driverId, vehicleId, eligible, reasons]
