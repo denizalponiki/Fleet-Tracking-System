@@ -29,3 +29,16 @@ class FuelReceipt(Base):
     station: Mapped[str | None] = mapped_column(String(120), nullable=True)
     filled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     recorded_by: Mapped[UUID] = mapped_column(nullable=False)
+
+
+class FuelAnomaly(Base):
+    """Table `fuel_anomaly`: at most one anomaly per receipt (its primary key is the receipt id)."""
+
+    __tablename__ = "fuel_anomaly"
+
+    receipt_id: Mapped[UUID] = mapped_column(primary_key=True)
+    type: Mapped[str] = mapped_column(String, nullable=False)
+    measured_l_per_100km: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    baseline_l_per_100km: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    deviation_percent: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
