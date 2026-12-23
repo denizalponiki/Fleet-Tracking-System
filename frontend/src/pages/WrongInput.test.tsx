@@ -6,7 +6,7 @@ import { AuthProvider } from '../auth/AuthContext';
 import { validateFuel } from './fuel';
 import { validateService } from './maintenance';
 import { odometerDoubt, priceDoubt } from './secondLook';
-import { currentQuarter, departureError, validateTrip } from './trip';
+import { nextQuarter, departureError, validateTrip } from './trip';
 import { validateLicense, validateUser } from './users';
 
 const KONYA = { id: 'konya', name: 'Konya Campus', city: 'Konya', distanceKmFromBase: 200 };
@@ -229,11 +229,14 @@ describe('dates that cannot be right', () => {
   const now = '2026-11-10T09:07';
 
   it('departure: not in the past, not years ahead', () => {
-    expect(departureError('2026-11-10T09:00', now)).toBeNull();
+    expect(departureError('2026-11-10T09:15', now)).toBeNull();
+    expect(departureError('2026-11-10T09:00', now)).toBe('This time has already passed.');
     expect(departureError('2026-11-09T09:00', now)).toBe('This time has already passed.');
     expect(departureError('2099-01-01T09:00', now)).toBe('Choose a date within the next 12 months.');
     expect(departureError('275760-01-01T09:00', now)).toBe('Choose a date within the next 12 months.');
-    expect(currentQuarter(now)).toBe('2026-11-10T09:00');
+    expect(nextQuarter(now)).toBe('2026-11-10T09:15');
+    expect(nextQuarter('2026-11-10T09:15')).toBe('2026-11-10T09:30');
+    expect(nextQuarter('2026-12-31T23:50')).toBe('2027-01-01T00:00');
   });
 
   it('trip: the distance must reach the destination', () => {

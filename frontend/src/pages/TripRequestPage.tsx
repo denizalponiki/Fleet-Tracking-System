@@ -15,7 +15,8 @@ import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
 import { Stepper } from '../components/Stepper';
 import {
-  currentQuarter,
+  departureError,
+  nextQuarter,
   EMPTY_TRIP,
   formatRange,
   locationLabel,
@@ -113,7 +114,7 @@ function TripFormView({
         <Input
           type="datetime-local"
           step={TIME_STEP_SECONDS}
-          min={currentQuarter()}
+          min={nextQuarter()}
           label="Start"
           helper="Date and time of departure"
           error={errors.startAt}
@@ -469,6 +470,11 @@ export function TripRequestPage() {
   }
 
   async function reserve(vehicleId: string) {
+    // The start can pass while the user compares the vehicles.
+    if (departureError(form.startAt)) {
+      setError({ title: 'The start time has passed', detail: 'Go back and choose a later start.' });
+      return;
+    }
     setReservingId(vehicleId);
     setError(null);
     try {

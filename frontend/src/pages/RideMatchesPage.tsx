@@ -13,7 +13,7 @@ import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { validateSearch, type Search, type SearchErrors } from './rides';
-import { currentQuarter, formatRange, locationLabel, toOffsetIso, type Location } from './trip';
+import { nextQuarter, formatRange, locationLabel, toOffsetIso, type Location } from './trip';
 
 type RideMatch = Schemas['RideMatch'];
 type Message = { title: string; detail: string };
@@ -135,7 +135,7 @@ export function RideMatchesPage() {
               </option>
             ))}
           </Select>
-          <Input type="datetime-local" step={900} min={currentQuarter()} label="Departure" error={errors.departAt} value={search.departAt} onChange={(e) => update('departAt', e.target.value)} />
+          <Input type="datetime-local" step={900} min={nextQuarter()} label="Departure" error={errors.departAt} value={search.departAt} onChange={(e) => update('departAt', e.target.value)} />
           <NumberInput maxDigits={2} label="Seats" error={errors.seats} value={search.seats} onChange={(e) => update('seats', e.target.value)} />
           <Select label="Within" value={search.toleranceMinutes} onChange={(e) => update('toleranceMinutes', e.target.value)}>
             {TOLERANCES.map((t) => (

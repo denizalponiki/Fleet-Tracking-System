@@ -167,6 +167,18 @@ describe('TripRequestPage (US-40)', () => {
     });
   });
 
+  it('does not reserve when the start has passed in the meantime', async () => {
+    const fetchMock = stubApi({ 'GET /locations': () => json([KONYA]), 'GET /vehicles/recommendations': () => json(RESULT) });
+    renderPage();
+    const user = await fillForm();
+    await user.click(screen.getByRole('button', { name: 'Find suitable vehicles' }));
+    const reserve = await screen.findByRole('button', { name: 'Reserve 06 FS 102' });
+    vi.setSystemTime(new Date('2026-11-12T08:01:00+03:00'));
+    await user.click(reserve);
+    expect(screen.getByText('The start time has passed')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2); // locations and recommendations, no reservation
+  });
+
   it('AC2: reserving a recommended vehicle shows the confirmation', async () => {
     let body: unknown;
     stubApi({

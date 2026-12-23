@@ -36,20 +36,20 @@ export const TRIP_STEPS = ['Request', 'Recommendation', 'Reserved', 'Pickup', 'R
 
 const MAX_TRIP_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Time to fill in the form for a trip that leaves right now. */
-const GRACE_MS = 15 * 60 * 1000;
 const MAX_AHEAD_MS = 365 * DAY_MS;
 
-/** The current quarter hour. A field counts its 15-minute steps from `min`, so it must be a quarter itself. */
-export function currentQuarter(now = nowLocal()): string {
+/** The next quarter hour. A field counts its 15-minute steps from `min`, so it must be a quarter itself. */
+export function nextQuarter(now = nowLocal()): string {
   const minutes = Number(now.slice(14, 16));
-  return now.slice(0, 14) + pad(minutes - (minutes % 15));
+  const next = new Date(now.slice(0, 16));
+  next.setMinutes(minutes + 15 - (minutes % 15));
+  return nowLocal(next);
 }
 
-/** The server takes any date, so a wrong day or year is caught here. `null` when the departure is fine. */
+/** The server refuses a start in the past, and a wrong year is caught here. `null` when the departure is fine. */
 export function departureError(local: string, now = nowLocal()): string | null {
   const ahead = new Date(local).getTime() - new Date(now).getTime();
-  if (ahead < -GRACE_MS) return 'This time has already passed.';
+  if (ahead <= 0) return 'This time has already passed.';
   // Also true for a date that the browser cannot read, such as a year with six digits.
   if (!(ahead <= MAX_AHEAD_MS)) return 'Choose a date within the next 12 months.';
   return null;
