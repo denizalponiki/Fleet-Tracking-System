@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ROUTER_FUTURE } from '../App';
+import { sentence } from '../test/sentence';
 import { TripRequestPage } from './TripRequestPage';
 import { formatRange, toOffsetIso, validateTrip, EMPTY_TRIP, type Location, type RecommendationResult } from './trip';
 
@@ -147,7 +148,7 @@ describe('TripRequestPage (US-40)', () => {
     expect(screen.getByRole('heading', { name: 'Not available for this trip (2)' })).toBeInTheDocument();
 
     const recommended = within(screen.getByTestId('recommended'));
-    expect(recommended.getByText('06 FS 102')).toBeInTheDocument();
+    expect(recommended.getByRole('heading', { name: '06 FS 102' })).toBeInTheDocument();
     expect(recommended.getByText('Maintenance due soon')).toBeInTheDocument();
     expect(recommended.getByText('score 0.72')).toBeInTheDocument();
 
@@ -195,7 +196,7 @@ describe('TripRequestPage (US-40)', () => {
     await user.click(await screen.findByRole('button', { name: 'Reserve 06 FS 102' }));
 
     expect(await screen.findByRole('heading', { name: 'Reservation confirmed', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(/06 FS 102 is reserved for 12 Nov, 08:00 → 13 Nov, 19:00\. Status: confirmed\./)).toBeInTheDocument();
+    expect(screen.getByText(sentence('06 FS 102 is reserved for 12 Nov, 08:00 → 13 Nov, 19:00. Status: confirmed.'))).toBeInTheDocument();
     expect(screen.getByText('7 needed · 2 free seats offered for ride sharing')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start pickup checklist' })).toHaveAttribute('href', '/handover/pickup?reservation=r1');
     expect(body).toEqual({

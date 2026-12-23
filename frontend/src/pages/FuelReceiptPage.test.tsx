@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ROUTER_FUTURE } from '../App';
+import { sentence } from '../test/sentence';
 import { anomalyText, nowLocal, validateFuel, type FuelForm } from './fuel';
 import { FuelReceiptPage } from './FuelReceiptPage';
 
@@ -104,7 +105,7 @@ describe('FuelReceiptPage (US-44)', () => {
     await user.click(screen.getByRole('button', { name: 'Save receipt' }));
 
     expect(await screen.findByRole('heading', { name: 'Fuel receipt saved', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('06 FS 102: 48.5 L for 2,134.00 TRY.')).toBeInTheDocument();
+    expect(screen.getByText(sentence('06 FS 102: 48.5 L for 2,134.00 TRY.'))).toBeInTheDocument();
     expect(screen.getByText('44.00 TRY / L')).toBeInTheDocument();
     expect(screen.getByText('59,880 km')).toBeInTheDocument();
     expect(body).toEqual({

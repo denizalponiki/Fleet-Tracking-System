@@ -80,6 +80,13 @@ const PATHS = {
       <path d="M4 4l16 16" />
     </>
   ),
+  tag: (
+    <>
+      <path d="M4 4.5h7.5l8 8-7 7-8.5-8.5z" />
+      <path d="M8 8.5v.1" />
+    </>
+  ),
+  drop: <path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   'chevron-down': <path d="M6 9.5l6 6 6-6" />,
   chart: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,

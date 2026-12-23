@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemFieldErrors, problemMessage } from '../api/problem';
@@ -11,20 +11,18 @@ import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
-import { formatLitres } from './fuel';
+import { Plate } from '../components/Plate';
 import { Loaded } from './ReportParts';
 import { LICENSE_CLASSES } from './users';
 import { useLoad } from './useLoad';
 import { DamageHistory, MaintenanceHistory } from './VehicleHistory';
+import { MaintenanceBox, VehicleSpecs } from './VehicleSpecs';
 import {
-  formatKm,
-  maintenanceDetail,
   MANUAL_STATUS,
   STATUS_HELP,
   validateVehicle,
   vehicleChanges,
   vehicleForm,
-  vehicleSummary,
   type Vehicle,
   type VehicleErrors,
   type VehicleForm,
@@ -208,15 +206,6 @@ function ChangeStatus({ vehicle, onSaved, onClose }: FormProps) {
   );
 }
 
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-slate-500">{name}</dt>
-      <dd className="font-medium text-slate-900 [overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  );
-}
-
 function Details({ initial }: { initial: Vehicle }) {
   const [vehicle, setVehicle] = useState(initial);
   const [form, setForm] = useState<'edit' | 'status' | null>(null);
@@ -243,21 +232,14 @@ function Details({ initial }: { initial: Vehicle }) {
 
       <section aria-labelledby="vehicle-title" className="flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-card">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h2 id="vehicle-title" className="text-2xl font-bold text-navy">
-            {vehicle.plate}
+          <h2 id="vehicle-title">
+            <Plate size="md">{vehicle.plate}</Plate>
           </h2>
           <Chip tone={statusTone(vehicle.status)}>{label(vehicle.status)}</Chip>
-          <p className="text-sm text-slate-600">{vehicleSummary(vehicle)}</p>
         </div>
         {help && <p className="text-sm text-slate-600">{help}</p>}
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-[15px] md:grid-cols-3">
-          <Fact name="Brand and model">{vehicle.brandModel || '—'}</Fact>
-          <Fact name="Model year">{vehicle.modelYear ?? '—'}</Fact>
-          <Fact name="Odometer">{formatKm(vehicle.odometerKm)}</Fact>
-          <Fact name="Tank capacity">{formatLitres(vehicle.tankCapacityLiters)}</Fact>
-          <Fact name="Required licence class">{vehicle.requiredLicenseClass}</Fact>
-          <Fact name={`Maintenance: ${label(vehicle.maintenance.overallStatus)}`}>{maintenanceDetail(vehicle.maintenance)}</Fact>
-        </dl>
+        <VehicleSpecs vehicle={vehicle} full />
+        <MaintenanceBox vehicle={vehicle} />
 
         {form === null && (
           <div className="flex flex-wrap gap-3">

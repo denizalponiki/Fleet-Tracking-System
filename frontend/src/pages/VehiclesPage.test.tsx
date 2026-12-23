@@ -59,7 +59,7 @@ describe('VehiclesPage (US-39)', () => {
     const first = within(cards[0]);
     expect(first.getByRole('heading', { name: '06 FS 101' })).toBeInTheDocument();
     expect(first.getByText('Available')).toBeInTheDocument();
-    expect(first.getByText('Odometer: 39,900 km')).toBeInTheDocument();
+    expect(first.getByText('39,900 km')).toBeInTheDocument();
     expect(first.getByText('Oil change · 100 km left')).toBeInTheDocument();
 
     const request = fetchMock.mock.calls[0][0];

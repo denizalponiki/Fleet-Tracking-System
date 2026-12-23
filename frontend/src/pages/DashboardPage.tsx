@@ -5,6 +5,7 @@ import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
+import { Plate, PlateText } from '../components/Plate';
 import { useOpenAlerts } from '../maintenance/openAlerts';
 import { Loaded, PercentBar, PeriodPicker, StatTile } from './ReportParts';
 import { getUtilizationReport } from './reportApi';
@@ -12,12 +13,7 @@ import { decimal, hours, integer, percent, type FleetSummary, type Period } from
 import { useLoad } from './useLoad';
 import { usePeriod } from './usePeriod';
 
-const STATUSES = [
-  { status: 'AVAILABLE', bar: 'bg-green-600' },
-  { status: 'IN_USE', bar: 'bg-primary' },
-  { status: 'IN_MAINTENANCE', bar: 'bg-amber-500' },
-  { status: 'OUT_OF_SERVICE', bar: 'bg-slate-500' },
-] as const;
+const STATUSES = ['AVAILABLE', 'IN_USE', 'IN_MAINTENANCE', 'OUT_OF_SERVICE'] as const;
 
 const CARD = 'rounded-2xl bg-white p-6 shadow-card';
 const CARD_TITLE = 'text-lg font-semibold text-navy';
@@ -42,16 +38,11 @@ function VehiclesByStatus({ summary }: { summary: FleetSummary }) {
       <h2 id="status-title" className={CARD_TITLE}>
         Vehicles by status
       </h2>
-      <div aria-hidden="true" className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-tint-100">
-        {STATUSES.filter(({ status }) => summary.vehiclesByStatus[status] > 0).map(({ status, bar }) => (
-          <span key={status} className={bar} style={{ flexGrow: summary.vehiclesByStatus[status] }} />
-        ))}
-      </div>
-      <ul className="mt-4 flex flex-col gap-3">
-        {STATUSES.map(({ status }) => (
-          <li key={status} className="flex items-center justify-between">
+      <ul className="mt-2 divide-y divide-line/60">
+        {STATUSES.map((status) => (
+          <li key={status} className="flex items-center justify-between py-2.5">
             <Chip tone={statusTone(status)}>{label(status)}</Chip>
-            <span className="font-bold tabular-nums text-navy">{summary.vehiclesByStatus[status]}</span>
+            <span className="text-lg font-bold tabular-nums text-navy">{summary.vehiclesByStatus[status]}</span>
           </li>
         ))}
       </ul>
@@ -77,8 +68,8 @@ function UtilizationByVehicle({ period, search }: { period: Period; search: stri
                 <ul className="flex flex-col gap-4">
                   {top.map((item) => (
                     <li key={item.vehicleId}>
-                      <p className="mb-1.5 flex items-baseline justify-between gap-3">
-                        <span className="text-[15px] font-semibold text-navy">{item.plate}</span>
+                      <p className="mb-1.5 flex items-center justify-between gap-3">
+                        <Plate>{item.plate}</Plate>
                         <span className="text-xs text-slate-600">
                           {percent(item.utilizationPercent)} · {hours(item.reservedHours)} of {hours(item.availableHours)} h
                         </span>
@@ -120,10 +111,12 @@ function NeedsAttention({ search }: { search: string }) {
                   {content.map((alert) => (
                     <li key={alert.id} className={`rounded-xl p-4 ${alert.level === 'DUE' ? 'bg-red-50' : 'bg-amber-50'}`}>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-navy">{alert.plate}</span>
+                        <Plate>{alert.plate}</Plate>
                         <Chip tone={statusTone(alert.level)}>{label(alert.level)}</Chip>
                       </div>
-                      <p className="mt-1 text-[13px] text-slate-800">{alert.message}</p>
+                      <p className="mt-1 text-[13px] text-slate-800">
+                        <PlateText>{alert.message}</PlateText>
+                      </p>
                     </li>
                   ))}
                 </ul>

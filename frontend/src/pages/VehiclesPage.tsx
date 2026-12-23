@@ -7,13 +7,12 @@ import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
+import { Plate } from '../components/Plate';
+import { MaintenanceBox, VehicleSpecs } from './VehicleSpecs';
 import {
-  formatKm,
-  maintenanceDetail,
   needsAttention,
   PAGE_SIZE,
   STATUS_TABS,
-  vehicleSummary,
   type Vehicle,
   type VehicleStatus,
 } from './vehicles';
@@ -23,12 +22,6 @@ type Load =
   | { state: 'error'; title: string; detail: string }
   | { state: 'done'; vehicles: Vehicle[]; total: number };
 
-const MAINTENANCE_BOX = {
-  OK: 'bg-green-50 text-green-800',
-  DUE_SOON: 'bg-amber-50 text-amber-800',
-  DUE: 'bg-red-50 text-red-800',
-} as const;
-
 const CARD_BORDER = {
   OK: 'border-transparent',
   DUE_SOON: 'border-amber-400',
@@ -36,28 +29,23 @@ const CARD_BORDER = {
 } as const;
 
 function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
-  const m = vehicle.maintenance;
   return (
     <li
       data-testid="vehicle-card"
       data-attention={needsAttention(vehicle) || undefined}
-      className={`relative flex flex-col gap-2 rounded-2xl border-2 bg-white p-5 shadow-card ${CARD_BORDER[m.overallStatus]}`}
+      className={`relative flex flex-col gap-3.5 rounded-2xl border-2 bg-white p-5 shadow-card transition-shadow hover:shadow-lg ${CARD_BORDER[vehicle.maintenance.overallStatus]}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-xl font-bold text-slate-900">
+        <h2>
           {/* The link covers the whole card. */}
-          <Link to={`/vehicles/${vehicle.id}`} className="after:absolute after:inset-0 after:rounded-2xl hover:text-primary hover:underline">
-            {vehicle.plate}
+          <Link to={`/vehicles/${vehicle.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
+            <Plate size="md">{vehicle.plate}</Plate>
           </Link>
         </h2>
         <Chip tone={statusTone(vehicle.status)}>{label(vehicle.status)}</Chip>
       </div>
-      <p className="text-sm text-slate-600">{vehicleSummary(vehicle)}</p>
-      <p className="text-[15px] text-slate-800">Odometer: {formatKm(vehicle.odometerKm)}</p>
-      <div className={`mt-1 rounded-lg px-3 py-2.5 text-[13px] ${MAINTENANCE_BOX[m.overallStatus]}`}>
-        <p className="font-semibold">Maintenance: {label(m.overallStatus)}</p>
-        <p>{maintenanceDetail(m)}</p>
-      </div>
+      <VehicleSpecs vehicle={vehicle} />
+      <MaintenanceBox vehicle={vehicle} />
     </li>
   );
 }

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ROUTER_FUTURE } from '../App';
+import { sentence } from '../test/sentence';
 import { DamageReportPage } from './DamageReportPage';
 import type { DamageReport } from './handover';
 import type { MaintenanceRecord } from './maintenance';
@@ -87,7 +88,7 @@ describe('VehicleDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save details' }));
     expect(await screen.findByText('The vehicle details were saved.')).toBeInTheDocument();
     expect(sent()).toEqual([{ key: 'PATCH /vehicles/v102', body: { seatCount: 8 } }]);
-    expect(screen.getByText('Minibus · 8 seats · Diesel')).toBeInTheDocument();
+    expect(screen.getByText('Seats').parentElement).toHaveTextContent('Seats8');
   });
 
   it('shows why the server refused a change and keeps the form open', async () => {
@@ -138,7 +139,7 @@ describe('DamageReportPage (US-28)', () => {
     await user.selectOptions(screen.getByLabelText('Severity'), 'MINOR');
     await user.type(screen.getByLabelText('Description'), 'Scratch on the door');
     await user.click(screen.getByRole('button', { name: 'Send report' }));
-    expect(await screen.findByText('06 FS 102: left, minor damage.')).toBeInTheDocument();
+    expect(await screen.findByText(sentence('06 FS 102: left, minor damage.'))).toBeInTheDocument();
     expect(sent()).toEqual([{ key: 'POST /damage-reports', body: { vehicleId: 'v102', area: 'LEFT', severity: 'MINOR', description: 'Scratch on the door' } }]);
     expect(calls.filter((c) => c.key === 'GET /vehicles/v102/damage-reports')).toHaveLength(2);
     expect(screen.getByLabelText('Description')).toHaveValue('');

@@ -11,6 +11,7 @@ import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
 import { Stepper } from '../components/Stepper';
+import { Plate, PlateText } from '../components/Plate';
 import { DamageFields } from './DamageFields';
 import { formatDateTime } from './maintenance';
 import {
@@ -116,8 +117,8 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
         {state.list.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-field p-4">
             <div>
-              <p className="font-semibold text-slate-900">
-                {r.vehicle.plate} · {r.destination.name}
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                <Plate>{r.vehicle.plate}</Plate> {r.destination.name}
               </p>
               <p className="text-sm text-slate-600">{formatRange(r.startAt, r.endAt)}</p>
             </div>
@@ -188,8 +189,8 @@ function ChecklistForm({
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="rounded-2xl bg-white p-6 shadow-card">
       <h2 className="text-lg font-semibold text-slate-900">{TEXT[mode].title}</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        {reservation.vehicle.plate} · {reservation.destination.name} · {formatRange(reservation.startAt, reservation.endAt)}
+      <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-600">
+        <Plate>{reservation.vehicle.plate}</Plate> {reservation.destination.name} · {formatRange(reservation.startAt, reservation.endAt)}
       </p>
 
       {early && (
@@ -353,7 +354,7 @@ function ReturnResultView({ reservation, result, damages }: { reservation: Reser
             {result.maintenanceAlerts.map((alert) => (
               <li key={alert.id} data-testid="alert">
                 <div className="flex flex-wrap items-center gap-3">
-                  <p className="text-xl font-bold text-slate-900">{alert.plate}</p>
+                  <Plate size="md">{alert.plate}</Plate>
                   <Chip tone={statusTone(alert.level)}>{label(alert.level)}</Chip>
                   <Chip tone={alert.status === 'OPEN' ? 'danger' : 'neutral'}>{label(alert.status)}</Chip>
                 </div>
@@ -361,7 +362,9 @@ function ReturnResultView({ reservation, result, damages }: { reservation: Reser
                   {label(alert.ruleCode)}
                   {alert.odometerKmAtAlert != null && ` · odometer at alert: ${km(alert.odometerKmAtAlert)}`}
                 </p>
-                <p className={`mt-2 text-[15px] ${alert.level === 'DUE' ? 'text-red-700' : 'text-amber-800'}`}>{alert.message}</p>
+                <p className={`mt-2 text-[15px] ${alert.level === 'DUE' ? 'text-red-700' : 'text-amber-800'}`}>
+                  <PlateText>{alert.message}</PlateText>
+                </p>
               </li>
             ))}
           </ul>
@@ -376,7 +379,7 @@ function ReturnResultView({ reservation, result, damages }: { reservation: Reser
           {severe.map((d, i) => (
             <div key={i} className="mt-3">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="text-xl font-bold text-slate-900">{reservation.vehicle.plate}</p>
+                <Plate size="md">{reservation.vehicle.plate}</Plate>
                 <Chip tone="danger">Severe</Chip>
                 <Chip tone="neutral">{label(d.area)}</Chip>
               </div>

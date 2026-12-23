@@ -2,6 +2,7 @@ import { useCallback, type ReactNode } from 'react';
 import { api } from '../api/client';
 import { Chip, type ChipTone } from '../components/Chip';
 import { label } from '../components/labels';
+import { Plate } from '../components/Plate';
 import { formatTry } from './fuel';
 import type { DamageSeverity } from './handover';
 import { formatDateTime, formatDay, km } from './maintenance';
@@ -10,11 +11,11 @@ import { useLoad } from './useLoad';
 
 const SEVERITY_TONE: Record<DamageSeverity, ChipTone> = { MINOR: 'neutral', MODERATE: 'warning', SEVERE: 'danger' };
 
-function HistoryCard({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function HistoryCard({ id, title, plate, children }: { id: string; title: string; plate: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="rounded-2xl bg-white p-6 shadow-card">
-      <h2 id={id} className="text-lg font-semibold text-navy">
-        {title}
+      <h2 id={id} className="flex flex-wrap items-center gap-2.5 text-lg font-semibold text-navy">
+        {title} <Plate>{plate}</Plate>
       </h2>
       {children}
     </section>
@@ -29,7 +30,7 @@ export function DamageHistory({ vehicleId, plate }: { vehicleId: string; plate: 
   const request = useCallback(() => api.GET('/vehicles/{vehicleId}/damage-reports', { params: { path: { vehicleId } } }), [vehicleId]);
   const load = useLoad(request, 'The damage history could not be loaded.');
   return (
-    <HistoryCard id="damage-history-title" title={`Damage history · ${plate}`}>
+    <HistoryCard id="damage-history-title" title="Damage history" plate={plate}>
       <Loaded load={load} what="the damage history" className="mt-3">
         {(reports) =>
           reports.length === 0 ? (
@@ -61,7 +62,7 @@ export function MaintenanceHistory({ vehicleId, plate }: { vehicleId: string; pl
   const request = useCallback(() => api.GET('/vehicles/{vehicleId}/maintenance-records', { params: { path: { vehicleId } } }), [vehicleId]);
   const load = useLoad(request, 'The service history could not be loaded.');
   return (
-    <HistoryCard id="service-history-title" title={`Service history · ${plate}`}>
+    <HistoryCard id="service-history-title" title="Service history" plate={plate}>
       <Loaded load={load} what="the service history" className="mt-3">
         {(records) =>
           records.length === 0 ? (
