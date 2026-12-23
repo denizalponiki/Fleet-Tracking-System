@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
 import { Input } from '../components/Input';
@@ -55,17 +55,11 @@ export function PeriodPicker({ period, onChange }: { period: Period; onChange: (
   );
 }
 
-const TILE_TONES = {
-  info: 'bg-tint-100 text-primary',
-  warning: 'bg-amber-100 text-amber-700',
-  success: 'bg-green-100 text-green-700',
-} as const;
-
-export function StatTile({ icon, label, value, note, tone = 'info' }: { icon: IconName; label: string; value: string; note: string; tone?: keyof typeof TILE_TONES }) {
+export function StatTile({ icon, label, value, note }: { icon: IconName; label: string; value: string; note: string }) {
   return (
     <div data-testid="stat-tile" className="rounded-2xl bg-white p-5 shadow-card">
       <dt className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
-        <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-lg ${TILE_TONES[tone]}`}>
+        <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-lg bg-tint-100 text-primary">
           <Icon name={icon} />
         </span>
         {label}
@@ -99,9 +93,7 @@ export function Loaded<T>({ load, what, className = '', children }: { load: Load
   if (load.state === 'error') {
     return (
       <div className={className}>
-        <Banner tone="danger" title={load.title}>
-          {load.detail}
-        </Banner>
+        <LoadError title={load.title} detail={load.detail} onRetry={load.retry} />
       </div>
     );
   }
@@ -117,7 +109,7 @@ export function ReportTable<T extends { vehicleId: string; plate: string }>({ ca
   }
   const align = (column: Column<T>) => (column.text ? 'text-left' : 'text-right tabular-nums');
   return (
-    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-2xl bg-white shadow-card">
+    <div role="region" aria-label={caption} tabIndex={0} className="relative overflow-x-auto rounded-2xl bg-white shadow-card">
       <table className="w-full min-w-[720px] text-[15px]">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-[#EAF3FA] text-xs uppercase tracking-wide text-navy">
