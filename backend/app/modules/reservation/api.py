@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
 from app.modules.reservation import service
+from app.modules.reservation.domain import as_utc
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.modules.reservation.repository import (
     delete_passenger,
@@ -19,6 +20,7 @@ from app.modules.reservation.repository import (
     passenger_count,
     shareable_reservations,
 )
+from app.modules.reservation.repository import has_reservation_at as _has_reservation_at
 from app.modules.reservation.service import Recommendation
 from app.modules.vehicle import api as vehicle_api
 from app.modules.vehicle.api import VehicleSummaryDTO
@@ -43,6 +45,7 @@ class ReservationSummaryDTO:
     requester_id: UUID
     status: str
     estimated_km: int
+    start_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +99,7 @@ def _to_summary(reservation: ReservationModel) -> ReservationSummaryDTO:
         requester_id=reservation.requester_id,
         status=reservation.status,
         estimated_km=reservation.estimated_km,
+        start_at=as_utc(reservation.start_at),
     )
 
 
@@ -148,6 +152,11 @@ def activate_reservation(session: Session, reservation_id: UUID) -> ReservationS
 def complete_reservation(session: Session, reservation_id: UUID) -> ReservationSummaryDTO:
     """Move an ACTIVE reservation to COMPLETED at return (409 INVALID_RESERVATION_STATE otherwise)."""
     return _to_summary(service.complete_reservation(session, reservation_id))
+
+
+def has_reservation_at(session: Session, vehicle_id: UUID, at: datetime) -> bool:
+    """Return True if a non-cancelled reservation for this vehicle covers ``at`` (US-31)."""
+    return _has_reservation_at(session, vehicle_id, at)
 
 
 def list_ride_offers(session: Session, destination_id: UUID) -> list[RideOffer]:
@@ -310,6 +319,7 @@ __all__ = [
     "activate_reservation",
     "complete_reservation",
     "get_reservation",
+    "has_reservation_at",
     "join_ride",
     "list_locations",
     "list_ride_offers",
