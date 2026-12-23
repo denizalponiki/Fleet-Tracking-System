@@ -1,7 +1,7 @@
 """Use cases of the maintenance module. Runs inside the request's unit of work; never commits (ADR-002 rule 5)."""
 
 from collections.abc import Callable, Mapping
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.modules.maintenance import repository
 from app.modules.maintenance.domain import (
+    MAX_ODOMETER_STEP_KM,
+    MILEAGE_WINDOW_DAYS,
     AlertLevel,
     AlertStatus,
     CalendarEntry,
@@ -87,17 +89,62 @@ def list_rules(session: Session) -> list[MaintenanceRuleModel]:
     return repository.list_rules(session)
 
 
-def get_calendar(session: Session, start: date, end: date, now: datetime) -> list[CalendarEntry]:
+def update_rule(
+    session: Session, rule_id: UUID, changes: Mapping[str, Any], now: datetime
+) -> MaintenanceRuleModel:
+    """US-10: change the given columns of a rule, then evaluate every vehicle with the new intervals.
+
+    The evaluation opens or raises alerts. An alert that is already open stays open, because only a
+    maintenance record resolves it (state_diagrams.md §3).
+    """
+    rule = repository.get_rule_for_update(session, rule_id)
+    if rule is None:
+        raise DomainError(404, "NOT_FOUND", f"No maintenance rule with id {rule_id}.")
+    for column, value in changes.items():
+        setattr(rule, column, value)
+    if rule.interval_km is None and rule.interval_months is None:
+        raise validation_error("intervalKm", "A rule needs a km interval, a month interval or both.")
+    session.flush()
+    vehicles = vehicle_api.list_vehicles(session)
+    # A vehicle added while the rule was switched off has no plan for it; start it now.
+    planned = repository.vehicles_with_plan(session, rule_id)
+    today = _local_date(now)
+    repository.add_plans(
+        session,
+        [
+            MaintenancePlanModel(
+                vehicle_id=vehicle.id,
+                rule_id=rule_id,
+                last_service_km=vehicle.odometer_km,
+                last_service_date=today,
+            )
+            for vehicle in vehicles
+            if rule.active and vehicle.id not in planned
+        ],
+    )
+    for vehicle in vehicles:
+        evaluate_trip(session, vehicle.id, vehicle.odometer_km, now)
+    return rule
+
+
+# Km driven by each vehicle between two moments.
+DrivenKmLookup = Callable[[Session, datetime, datetime], Mapping[UUID, int]]
+
+
+def get_calendar(
+    session: Session, start: date, end: date, now: datetime, driven_km: DrivenKmLookup
+) -> list[CalendarEntry]:
     """US-16: the services expected from `start` to `end` (both included), sorted by date."""
     if start > end:
         raise validation_error("to", "The end date cannot be before the start date.")
     today = _local_date(now)
     vehicles = {vehicle.id: vehicle for vehicle in vehicle_api.list_vehicles(session)}
     evaluations = _evaluate_vehicles(session, {v.id: v.odometer_km for v in vehicles.values()}, today)
+    recent_km = driven_km(session, now - timedelta(days=MILEAGE_WINDOW_DAYS), now)
     entries = []
     for vehicle_id, items in evaluations.items():
         for item in items:
-            due = expected_date(item, today)
+            due, estimated = expected_date(item, today, recent_km.get(vehicle_id, 0))
             if due is not None and start <= due <= end:
                 entries.append(
                     CalendarEntry(
@@ -107,6 +154,7 @@ def get_calendar(session: Session, start: date, end: date, now: datetime) -> lis
                         expected_date=due,
                         expected_km=item.next_due_km,
                         status=item.status,
+                        estimated=estimated,
                     )
                 )
     return sorted(entries, key=lambda entry: (entry.expected_date, entry.plate, entry.rule_code))
@@ -203,6 +251,14 @@ def record_maintenance(
             f"The maintenance mileage ({new.odometer_km:,} km) cannot be lower than "
             f"the vehicle's recorded mileage ({vehicle.odometer_km:,} km).",
         )
+    step_km = new.odometer_km - vehicle.odometer_km
+    if step_km > MAX_ODOMETER_STEP_KM:
+        raise validation_error(
+            "odometerKm",
+            f"The entered mileage ({new.odometer_km:,} km) is {step_km:,} km above the vehicle's recorded "
+            f"mileage ({vehicle.odometer_km:,} km); at most {MAX_ODOMETER_STEP_KM:,} km is accepted. "
+            "Check the reading.",
+        )
     user_name = user_names(session, user_id)
     if user_name is None:
         raise DomainError(404, "NOT_FOUND", f"No user with id {user_id}.")
@@ -252,6 +308,38 @@ def record_maintenance(
         resolved_alert_ids=tuple(resolved),
         vehicle_status=status,
     )
+
+
+def list_records(
+    session: Session, vehicle_id: UUID, user_names: UserNameLookup
+) -> list[MaintenanceRecordResult]:
+    """US-17: the services of a vehicle, newest first. `vehicle_status` is the current status."""
+    vehicle = vehicle_api.get_vehicle(session, vehicle_id)
+    if vehicle is None:
+        raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+    records = repository.list_records(session, vehicle_id)
+    codes = repository.rule_codes_by_record(session, vehicle_id)
+    alerts = repository.resolved_alerts_by_record(session, vehicle_id)
+    names = {user_id: user_names(session, user_id) or "" for user_id in {r.recorded_by for r in records}}
+    return [
+        MaintenanceRecordResult(
+            id=record.id,
+            record=NewMaintenanceRecord(
+                vehicle_id=vehicle_id,
+                rule_codes=tuple(codes.get(record.id, ())),
+                odometer_km=record.odometer_km,
+                performed_at=record.performed_at,
+                cost=record.cost,
+                workshop=record.workshop,
+                notes=record.notes,
+            ),
+            recorded_by_id=record.recorded_by,
+            recorded_by_name=names[record.recorded_by],
+            resolved_alert_ids=tuple(alerts.get(record.id, ())),
+            vehicle_status=vehicle.status,
+        )
+        for record in records
+    ]
 
 
 def on_trip_completed(event: Any, session: Session) -> TripEvaluationResult:

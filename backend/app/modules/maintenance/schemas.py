@@ -45,6 +45,16 @@ class MaintenanceRuleResponse(BaseModel):
     active: bool
 
 
+class MaintenanceRuleUpdateRequest(BaseModel):
+    """openapi.yaml · components.schemas.MaintenanceRuleUpdate. A field that is not sent keeps its value."""
+
+    intervalKm: int | None = Field(default=None, ge=1, le=1_000_000)
+    intervalMonths: int | None = Field(default=None, ge=1, le=1200)
+    warnKm: int | None = Field(default=None, ge=0, le=1_000_000)
+    warnDays: int | None = Field(default=None, ge=0, le=36_500)
+    active: bool = True
+
+
 class CalendarEntryResponse(BaseModel):
     """openapi.yaml · components.schemas.CalendarEntry"""
 

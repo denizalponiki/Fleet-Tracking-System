@@ -1179,7 +1179,7 @@ paths:
       operationId: getMaintenanceCalendar
       tags: [maintenance]
       summary: Return expected maintenance in a date range for the calendar view
-      description: For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days.
+      description: For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days. If the rule also has a month interval, the earlier date is returned.
       parameters:
         - $ref: '#/components/parameters/FromDate'
         - $ref: '#/components/parameters/ToDate'
@@ -1202,6 +1202,7 @@ paths:
       description: |
         Requires role: MAINTENANCE_OFFICER. The plans of the listed rules are reset (last service km / date),
         and open alerts for those rules become RESOLVED. If no rule of the vehicle is still DUE, the vehicle becomes AVAILABLE.
+        A mileage more than 10,000 km above the vehicle's recorded mileage is rejected with 400 VALIDATION_ERROR (field odometerKm).
       requestBody:
         required: true
         content:
@@ -2173,11 +2174,12 @@ components:
         active: { type: boolean }
     MaintenanceRuleUpdate:
       type: object
+      description: A field that is not sent keeps its value. At least one of intervalKm or intervalMonths must stay set.
       properties:
-        intervalKm: { type: [integer, 'null'], minimum: 1 }
-        intervalMonths: { type: [integer, 'null'], minimum: 1 }
-        warnKm: { type: [integer, 'null'], minimum: 0 }
-        warnDays: { type: [integer, 'null'], minimum: 0 }
+        intervalKm: { type: [integer, 'null'], minimum: 1, maximum: 1000000 }
+        intervalMonths: { type: [integer, 'null'], minimum: 1, maximum: 1200 }
+        warnKm: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        warnDays: { type: [integer, 'null'], minimum: 0, maximum: 36500 }
         active: { type: boolean }
     RuleEvaluation:
       type: object

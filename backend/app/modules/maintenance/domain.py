@@ -3,15 +3,24 @@
 from calendar import monthrange
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from enum import StrEnum
+from math import ceil
 from uuid import UUID
 
 from app.modules.vehicle.api import MaintenanceSummary
 from app.shared.problems import DomainError
 
 SAFETY_BUFFER_KM = 100  # system_vision.md section 8, trip blocking
+
+# US-15: largest accepted jump over the recorded mileage, the same limit as at pickup and return. A bigger
+# jump is a typing error, and it must be stopped because mileage can never be lowered again.
+MAX_ODOMETER_STEP_KM = 10_000
+
+MILEAGE_WINDOW_DAYS = (
+    30  # US-16: days behind the average daily mileage (openapi.yaml, getMaintenanceCalendar)
+)
 
 
 class EvaluationStatus(StrEnum):
@@ -97,16 +106,24 @@ def _status(remaining: int, warn: int | None) -> EvaluationStatus:
     return EvaluationStatus.OK
 
 
-def expected_date(evaluation: RuleEvaluation, today: date) -> date | None:
-    """US-16: the day the service is due. It is today when the km interval is already used up.
+def expected_date(evaluation: RuleEvaluation, today: date, recent_km: int) -> tuple[date | None, bool]:
+    """US-16: the day the service is due, and whether that day comes from the mileage.
 
-    None for a rule with km left and no month interval: estimating that day needs the average daily
-    mileage of the last 30 days, and the mileage history is not stored yet.
+    The remaining km are spread over the average daily mileage: `recent_km` driven in the last
+    MILEAGE_WINDOW_DAYS days. The earlier of that day and the due date counts. None when a km-only rule
+    cannot be estimated, because the vehicle was not driven or the service is more than a century away.
     """
     due = evaluation.next_due_date
-    if evaluation.remaining_km is not None and evaluation.remaining_km <= 0:
-        return today if due is None else min(due, today)
-    return due
+    remaining = evaluation.remaining_km
+    if remaining is None:
+        return due, False
+    if remaining <= 0:
+        by_km = today
+    elif recent_km > 0 and (days := ceil(remaining * MILEAGE_WINDOW_DAYS / recent_km)) <= 36_500:
+        by_km = today + timedelta(days=days)
+    else:
+        return due, False
+    return (by_km, True) if due is None or by_km < due else (due, False)
 
 
 def by_criticality(evaluations: Iterable[RuleEvaluation]) -> list[RuleEvaluation]:
@@ -143,7 +160,7 @@ class CalendarEntry:
     expected_date: date
     expected_km: int | None
     status: EvaluationStatus
-    estimated: bool = False  # no entry is estimated from the mileage yet, see `expected_date`
+    estimated: bool  # the date comes from the mileage, see `expected_date`
 
 
 @dataclass(frozen=True)
