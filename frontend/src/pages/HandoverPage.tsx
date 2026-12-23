@@ -6,26 +6,25 @@ import { Banner } from '../components/Banner';
 import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
-import { Input } from '../components/Input';
 import { label } from '../components/labels';
 import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
-import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
 import { Stepper } from '../components/Stepper';
+import { DamageFields } from './DamageFields';
+import { formatDateTime } from './maintenance';
 import {
-  DAMAGE_AREAS,
-  DAMAGE_SEVERITIES,
   EMPTY_DAMAGE,
   hasErrors,
   km,
   kmLimitText,
   MODE,
+  PICKUP_OPENS_HOURS,
+  pickupOpensAt,
   validateHandover,
   type ChecklistTemplateItem,
   type DamageArea,
   type DamageSeverity,
-  type DamageErrors,
   type DamageForm,
   type HandoverErrors,
   type HandoverForm,
@@ -133,66 +132,7 @@ function ReservationPicker({ mode, onPick }: { mode: HandoverMode; onPick: (id: 
   );
 }
 
-/** A pickup this long before the planned start is probably the wrong reservation. */
-const EARLY_PICKUP_MS = 12 * 60 * 60 * 1000;
-
 /* ---------- S6 / S7 · Checklist form ---------- */
-
-function DamageFields({
-  index,
-  damage,
-  errors,
-  onChange,
-  onRemove,
-}: {
-  index: number;
-  damage: DamageForm;
-  errors?: DamageErrors;
-  onChange: (patch: Partial<DamageForm>) => void;
-  onRemove: () => void;
-}) {
-  return (
-    <fieldset className="grid grid-cols-1 gap-4 rounded-xl border border-line p-4 md:grid-cols-2">
-      <legend className="px-1 text-sm font-semibold text-navy">Damage {index + 1}</legend>
-      <Select label="Area" error={errors?.area} value={damage.area} onChange={(e) => onChange({ area: e.target.value as DamageForm['area'] })}>
-        <option value="">Select area</option>
-        {DAMAGE_AREAS.map((area) => (
-          <option key={area} value={area}>
-            {label(area)}
-          </option>
-        ))}
-      </Select>
-      <Select
-        label="Severity"
-        helper="A severe damage takes the vehicle out of service."
-        error={errors?.severity}
-        value={damage.severity}
-        onChange={(e) => onChange({ severity: e.target.value as DamageForm['severity'] })}
-      >
-        <option value="">Select severity</option>
-        {DAMAGE_SEVERITIES.map((severity) => (
-          <option key={severity} value={severity}>
-            {label(severity)}
-          </option>
-        ))}
-      </Select>
-      <Input
-        className="md:col-span-2"
-        label="Description"
-        helper="3–500 characters"
-        maxLength={500}
-        error={errors?.description}
-        value={damage.description}
-        onChange={(e) => onChange({ description: e.target.value })}
-      />
-      <div className="md:col-span-2">
-        <button type="button" onClick={onRemove} className="text-sm font-semibold text-red-700 underline-offset-2 hover:underline">
-          Remove damage {index + 1}
-        </button>
-      </div>
-    </fieldset>
-  );
-}
 
 function ChecklistForm({
   mode,
@@ -218,7 +158,8 @@ function ChecklistForm({
   });
   const [errors, setErrors] = useState<HandoverErrors>({});
   const secondLook = useSecondLook([odometerDoubt(form.odometerKm, minOdometer)]);
-  const early = mode === 'pickup' && new Date(reservation.startAt).getTime() - Date.now() > EARLY_PICKUP_MS;
+  const opensAt = mode === 'pickup' ? pickupOpensAt(reservation.startAt) : null;
+  const early = opensAt !== null && Date.now() < opensAt.getTime();
   const formRef = useRef<HTMLFormElement>(null);
 
   function submit(event: FormEvent) {
@@ -253,7 +194,9 @@ function ChecklistForm({
 
       {early && (
         <div className="mt-4">
-          <Banner title="This trip has not started yet">It is planned for {formatRange(reservation.startAt, reservation.endAt)}. Continue only if you take the vehicle now.</Banner>
+          <Banner tone="warning" title="Pickup is not open yet">
+            The vehicle can be picked up at most {PICKUP_OPENS_HOURS} hours before the trip, from {formatDateTime(opensAt.toISOString())}.
+          </Banner>
         </div>
       )}
 
@@ -323,17 +266,22 @@ function ChecklistForm({
           </div>
           {form.damages.length === 0 && <p className="text-sm text-slate-600">No damage reported.</p>}
           {form.damages.map((damage, index) => (
-            <DamageFields
-              key={index}
-              index={index}
-              damage={damage}
-              errors={errors.damages?.[index]}
-              onChange={(patch) => changeDamage(index, patch)}
-              onRemove={() => {
-                setForm((f) => ({ ...f, damages: f.damages.filter((_, i) => i !== index) }));
-                setErrors((e) => ({ ...e, damages: undefined }));
-              }}
-            />
+            <fieldset key={index} className="grid grid-cols-1 gap-4 rounded-xl border border-line p-4 md:grid-cols-2">
+              <legend className="px-1 text-sm font-semibold text-navy">Damage {index + 1}</legend>
+              <DamageFields damage={damage} errors={errors.damages?.[index]} onChange={(patch) => changeDamage(index, patch)} />
+              <div className="md:col-span-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((f) => ({ ...f, damages: f.damages.filter((_, i) => i !== index) }));
+                    setErrors((e) => ({ ...e, damages: undefined }));
+                  }}
+                  className="text-sm font-semibold text-red-700 underline-offset-2 hover:underline"
+                >
+                  Remove damage {index + 1}
+                </button>
+              </div>
+            </fieldset>
           ))}
         </section>
       )}
@@ -349,7 +297,7 @@ function ChecklistForm({
       )}
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={early}>
           {TEXT[mode].submit}
         </Button>
         <Link to="/reservations" className={LINK_SECONDARY}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { LoadError } from '../components/LoadError';
@@ -40,10 +41,15 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
     <li
       data-testid="vehicle-card"
       data-attention={needsAttention(vehicle) || undefined}
-      className={`flex flex-col gap-2 rounded-2xl border-2 bg-white p-5 shadow-card ${CARD_BORDER[m.overallStatus]}`}
+      className={`relative flex flex-col gap-2 rounded-2xl border-2 bg-white p-5 shadow-card ${CARD_BORDER[m.overallStatus]}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-xl font-bold text-slate-900">{vehicle.plate}</h2>
+        <h2 className="text-xl font-bold text-slate-900">
+          {/* The link covers the whole card. */}
+          <Link to={`/vehicles/${vehicle.id}`} className="after:absolute after:inset-0 after:rounded-2xl hover:text-primary hover:underline">
+            {vehicle.plate}
+          </Link>
+        </h2>
         <Chip tone={statusTone(vehicle.status)}>{label(vehicle.status)}</Chip>
       </div>
       <p className="text-sm text-slate-600">{vehicleSummary(vehicle)}</p>
@@ -83,7 +89,7 @@ export function VehiclesPage() {
 
   return (
     <>
-      <PageHeader title="Vehicles" subtitle="Every vehicle with its current status and the most critical maintenance rule." />
+      <PageHeader title="Vehicles" subtitle="Every vehicle with its current status and the most critical maintenance rule. Choose a vehicle for its details." />
 
       {load.state === 'loading' && (
         <p role="status" className="text-sm text-slate-600">

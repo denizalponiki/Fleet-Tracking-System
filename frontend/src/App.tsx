@@ -3,6 +3,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DamageReportPage } from './pages/DamageReportPage';
 import { FuelHistoryPage } from './pages/FuelHistoryPage';
 import { FuelReceiptPage } from './pages/FuelReceiptPage';
 import { HandoverPage } from './pages/HandoverPage';
@@ -15,6 +16,7 @@ import { ReservationsPage } from './pages/ReservationsPage';
 import { RideMatchesPage } from './pages/RideMatchesPage';
 import { TripRequestPage } from './pages/TripRequestPage';
 import { UsersPage } from './pages/UsersPage';
+import { VehicleDetailPage } from './pages/VehicleDetailPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 
 /** Opt in to React Router v7 behaviour now (removes the upgrade warnings). */
@@ -32,6 +34,8 @@ export function App() {
           <Route path="/handover/pickup" element={<HandoverPage key="pickup" mode="pickup" />} />
           <Route path="/handover/return" element={<HandoverPage key="return" mode="return" />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
+          <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
+          <Route path="/damage-reports" element={<DamageReportPage />} />
           <Route path="/fuel-receipts" element={<FuelReceiptPage />} />
           <Route path="/fuel-history" element={<FuelHistoryPage />} />
           <Route path="/reservations" element={<ReservationsPage />} />
