@@ -7,7 +7,7 @@ debt=$(jq -er '.component.measures[] | select(.metric=="sqale_index") | .value' 
 {
   echo '# FleetSync technical debt'
   echo
-  echo "Commit `$1`"
+  printf 'Commit `%s`\n' "$1"
   echo
   echo "Estimated remediation effort is $debt minutes. Open critical or blocker issues total $count. Sonar quality gate is $gate."
   echo

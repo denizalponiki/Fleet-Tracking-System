@@ -16,3 +16,12 @@ across all pages. Assign findings to the relevant module owners and re-run after
 Develop publishes findings for triage. Main and version tags fail with any open critical
 or blocker issue or a non-OK quality gate. A failed release scan does not undo a tag.
 Check the develop report before proposing a release and verify the final commit separately.
+
+## First scan review
+
+Run 51367765785 flagged python:S930 on the scope argument in backend/app/shared/db.py.
+FastAPI supports function-scoped dependencies since 0.121.0, the project's minimum.
+The transaction must finish before sending the response. TransactionSession instantiates
+the same FastAPI dependency descriptor directly. No scanner rule or source file was
+excluded for this finding. Run backend/tests/test_db_session.py to check commit
+failure and rollback behavior. See https://fastapi.tiangolo.com/advanced/advanced-dependencies/
