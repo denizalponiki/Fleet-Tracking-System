@@ -104,9 +104,14 @@ def periods_overlap(start_a: datetime, end_a: datetime, start_b: datetime, end_b
     return start_a < end_b and start_b < end_a
 
 
-def validate_reservation_window(start_at: datetime, end_at: datetime) -> None:
+def validate_reservation_window(
+    start_at: datetime, end_at: datetime, *, now: datetime | None = None
+) -> None:
     start_at, end_at = as_utc(start_at), as_utc(end_at)
+    current = as_utc(now) if now is not None else datetime.now(UTC)
     errors: list[dict[str, str]] = []
+    if start_at < current:
+        errors.append({"field": "startAt", "message": "startAt must not be in the past."})
     if end_at <= start_at:
         errors.append({"field": "endAt", "message": "endAt must be after startAt."})
     elif end_at > start_at + MAX_TRIP:
@@ -166,3 +171,21 @@ def assert_cancellable(status: str) -> None:
     else:
         detail = f"The vehicle has already been picked up ({status}); the reservation cannot be cancelled."
     raise DomainError(409, "RESERVATION_NOT_CANCELLABLE", detail)
+
+
+_VALID_FOR_FUEL = frozenset({"CONFIRMED", "ACTIVE", "COMPLETED"})
+
+
+def reservation_covers_timestamp(status: str, start_at: datetime, end_at: datetime, at: datetime) -> bool:
+    """True when a non-cancelled reservation covers ``at`` (US-31 OUTSIDE_RESERVATION check).
+
+    Boundaries are inclusive (``start_at <= at <= end_at``). An ``ACTIVE`` reservation whose
+    ``end_at`` has passed (late return) covers any ``at >= start_at``.
+    """
+    if status not in _VALID_FOR_FUEL:
+        return False
+    at_utc = as_utc(at)
+    start_utc = as_utc(start_at)
+    if status == "ACTIVE":
+        return at_utc >= start_utc
+    return start_utc <= at_utc <= as_utc(end_at)

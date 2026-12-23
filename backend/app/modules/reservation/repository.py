@@ -6,11 +6,17 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.modules.reservation.domain import PREDEFINED_DESTINATIONS, Destination, periods_overlap
+from app.modules.reservation.domain import (
+    PREDEFINED_DESTINATIONS,
+    Destination,
+    periods_overlap,
+    reservation_covers_timestamp,
+)
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.shared.security import Role
 
 _BLOCKING = ("CONFIRMED", "ACTIVE")
+_NON_CANCELLED = ("CONFIRMED", "ACTIVE", "COMPLETED")
 SHAREABLE_STATUSES = ("CONFIRMED",)
 
 
@@ -57,6 +63,26 @@ def find_overlap(
     return None
 
 
+def requester_blocking_reservations(session: Session, requester_id: UUID) -> list[ReservationModel]:
+    return list(
+        session.scalars(
+            select(ReservationModel).where(
+                ReservationModel.requester_id == requester_id,
+                ReservationModel.status.in_(_BLOCKING),
+            )
+        ).all()
+    )
+
+
+def find_requester_overlap(
+    session: Session, requester_id: UUID, start_at: datetime, end_at: datetime
+) -> ReservationModel | None:
+    for row in requester_blocking_reservations(session, requester_id):
+        if periods_overlap(row.start_at, row.end_at, start_at, end_at):
+            return row
+    return None
+
+
 def has_overlap(session: Session, vehicle_id: UUID, start_at: datetime, end_at: datetime) -> bool:
     return find_overlap(session, vehicle_id, start_at, end_at) is not None
 
@@ -64,6 +90,24 @@ def has_overlap(session: Session, vehicle_id: UUID, start_at: datetime, end_at: 
 def period_is_free(session: Session, vehicle_id: UUID, start_at: datetime, end_at: datetime) -> bool:
     """A cancelled reservation no longer occupies the vehicle."""
     return not has_overlap(session, vehicle_id, start_at, end_at)
+
+
+def non_cancelled_reservations(session: Session, vehicle_id: UUID) -> list[ReservationModel]:
+    return list(
+        session.scalars(
+            select(ReservationModel).where(
+                ReservationModel.vehicle_id == vehicle_id,
+                ReservationModel.status.in_(_NON_CANCELLED),
+            )
+        ).all()
+    )
+
+
+def has_reservation_at(session: Session, vehicle_id: UUID, at: datetime) -> bool:
+    return any(
+        reservation_covers_timestamp(row.status, row.start_at, row.end_at, at)
+        for row in non_cancelled_reservations(session, vehicle_id)
+    )
 
 
 def add_reservation(session: Session, reservation: ReservationModel) -> ReservationModel:
