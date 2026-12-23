@@ -158,6 +158,8 @@ Rule: consumption more than 25% above the vehicle's average, or litres above tan
 | TC-FUEL-13 | US-31 | Intervals 7.0, 8.0, 9.0, 8.0, none flagged | Baseline (`baselineLPer100Km`) = 8.0, the all-time average | U, I |
 | TC-FUEL-14 | US-30 | Full tank at 10,000 km; partial fill 15 L at 10,200 km; full tank 25 L at 10,500 km | One interval: (15 + 25) / 500 × 100 = 8.0 L/100 km | U |
 | TC-FUEL-15 | US-31 | The vehicle's very first receipt is dated outside any reservation | Anomaly `OUTSIDE_RESERVATION` (no baseline needed) | U, I |
+| TC-FUEL-16 | US-29 | The same receipt (vehicle, mileage, litres, total) is submitted twice | Second one `409 DUPLICATE_FUEL_RECEIPT`; nothing saved | I |
+| TC-FUEL-17 | US-29 | Mileage lower than the vehicle's recorded mileage or the latest receipt (e.g. 1 km for a vehicle at 59,450 km) | `422 ODOMETER_DECREASED`; nothing saved | U, I |
 
 ### 6.7 Ride Sharing
 
