@@ -82,6 +82,7 @@ def test_get_reservation_returns_summary_dto_or_none(db_session: Session) -> Non
         requester_id=DRIVER_ID,
         status="CONFIRMED",
         estimated_km=400,
+        start_at=START,
     )
 
 

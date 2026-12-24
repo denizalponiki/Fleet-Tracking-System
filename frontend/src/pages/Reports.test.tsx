@@ -125,7 +125,7 @@ describe('Reports dashboard (US-45)', () => {
     stubApi();
     renderAt(`/dashboard${QUERY}`);
     const status = within(await screen.findByRole('region', { name: 'Vehicles by status' })).getAllByRole('listitem');
-    expect(status.map((li) => li.textContent)).toEqual(['AVAILABLE2', 'IN_USE0', 'IN_MAINTENANCE1', 'OUT_OF_SERVICE0']);
+    expect(status.map((li) => li.textContent)).toEqual(['Available2', 'In use0', 'In maintenance1', 'Out of service0']);
 
     const use = screen.getByRole('region', { name: 'Utilisation by vehicle' });
     await within(use).findByText('06 FS 102');
@@ -205,9 +205,9 @@ describe('Report pages (US-45)', () => {
     stubApi();
     renderAt(`/reports/carbon${QUERY}`);
     const table = await screen.findByRole('table', { name: 'Carbon footprint per vehicle' });
-    expect(cells(within(table).getByRole('row', { name: /06 FS 102/ }))).toEqual(['DIESEL', '48.50', '570', '129.98', '228.04']);
+    expect(cells(within(table).getByRole('row', { name: /06 FS 102/ }))).toEqual(['Diesel', '48.50', '570', '129.98', '228.04']);
     expect(tile('Saved by ride sharing')).toHaveTextContent('80.40 kg CO₂');
-    expect(screen.getByText(/DIESEL 2\.68/)).toBeInTheDocument();
+    expect(screen.getByText(/Diesel 2\.68/)).toBeInTheDocument();
   });
 
   it('utilisation: hours, percentage and the working-hours rule', async () => {
