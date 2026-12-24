@@ -31,11 +31,18 @@ def check_tank_capacity(liters: Decimal, tank_capacity_liters: Decimal, plate: s
         )
 
 
+# Largest accepted jump over the last known mileage, as in handover (#375) and maintenance (#378).
+# A bigger jump is a typing error (9,999,999 for 59,999) and must be stopped: once saved, every
+# correct receipt of the vehicle would be refused as lower than the previous one.
+MAX_ODOMETER_STEP_KM = 10_000
+
+
 def check_odometer(odometer_km: int, vehicle_km: int, last_receipt_km: int | None) -> None:
-    """Mileage never goes backwards (REQ-FUE-01, srs.md "Odometer Integrity").
+    """Mileage never goes backwards and never jumps by more than 10,000 km (REQ-FUE-01, srs.md "Odometer Integrity").
 
     The receipt cannot show less than the vehicle's recorded mileage or less than the vehicle's
-    latest receipt. Equal mileage is allowed (a second fill at the same stop).
+    latest receipt (422 ODOMETER_DECREASED). Equal mileage is allowed (a second fill at the same stop).
+    It cannot be more than 10,000 km above the higher of the two either (400 VALIDATION_ERROR on odometerKm).
     """
     if last_receipt_km is not None and odometer_km < last_receipt_km and last_receipt_km >= vehicle_km:
         raise DomainError(
@@ -49,6 +56,18 @@ def check_odometer(odometer_km: int, vehicle_km: int, last_receipt_km: int | Non
             "ODOMETER_DECREASED",
             f"The receipt mileage ({odometer_km:,} km) cannot be lower than the vehicle's recorded mileage "
             f"({vehicle_km:,} km).",
+        )
+    reference_km, reference_label = vehicle_km, "the vehicle's recorded mileage"
+    if last_receipt_km is not None and last_receipt_km > vehicle_km:
+        reference_km, reference_label = last_receipt_km, "the previous receipt"
+    step_km = odometer_km - reference_km
+    if step_km > MAX_ODOMETER_STEP_KM:
+        message = (
+            f"The receipt mileage ({odometer_km:,} km) is {step_km:,} km above {reference_label} "
+            f"({reference_km:,} km); at most {MAX_ODOMETER_STEP_KM:,} km is accepted. Check the reading."
+        )
+        raise DomainError(
+            400, "VALIDATION_ERROR", message, errors=[{"field": "odometerKm", "message": message}]
         )
 
 
