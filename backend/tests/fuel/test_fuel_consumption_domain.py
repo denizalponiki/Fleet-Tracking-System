@@ -88,6 +88,27 @@ def test_tc_fuel_06_and_11_more_than_25_percent_above_is_a_spike():
     )
 
 
+def test_tc_fuel_19_a_spike_too_large_for_the_columns_is_stored_at_the_ceiling():
+    # Baseline 8 L/100 km, then a full tank of 48 L only 5 km later: 960 L/100 km, +11,900 %.
+    fills = history("8.0", "8.0", "8.0")
+    fills.append(full(fills[-1].odometer_km + 5, "48"))
+    completed = domain.intervals(fills)
+    spike = domain.detect_spike(completed[-1], completed[:-1], set())
+    assert spike == domain.Spike(
+        measured=Decimal("960.00"), baseline=Decimal("8.00"), deviation_percent=domain.MAX_STORED_VALUE
+    )
+
+
+def test_a_measured_value_above_the_ceiling_is_stored_at_the_ceiling():
+    fills = history("8.0", "8.0", "8.0")
+    fills.append(full(fills[-1].odometer_km + 1, "120"))  # 12,000 L/100 km
+    completed = domain.intervals(fills)
+    spike = domain.detect_spike(completed[-1], completed[:-1], set())
+    assert spike is not None
+    assert spike.measured == domain.MAX_STORED_VALUE
+    assert spike.deviation_percent == domain.MAX_STORED_VALUE
+
+
 def test_tc_fuel_07_exactly_25_percent_above_is_not_a_spike():
     assert spike_after("8.0", "8.0", "8.0", "10.0") is None
 
