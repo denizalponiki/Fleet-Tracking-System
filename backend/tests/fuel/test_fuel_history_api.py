@@ -122,6 +122,19 @@ def test_odometer_below_the_previous_receipt_is_rejected(api, repo):
     assert len(repo.saved) == 1
 
 
+def test_a_typo_in_the_mileage_is_rejected_and_the_vehicle_stays_usable(api, repo):
+    assert post(api, receipt(60_100, 40)).status_code == 201
+
+    response = post(api, receipt(9_999_999, 30, day=11))
+
+    assert response.status_code == 400, response.text
+    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert response.json()["errors"][0]["field"] == "odometerKm"
+    assert len(repo.saved) == 1
+    # The typo was not saved, so the next correct receipt is still accepted.
+    assert post(api, receipt(60_600, 35, day=12)).status_code == 201
+
+
 # ------------------------------------------------------------------ US-31 · anomalies when saving
 
 

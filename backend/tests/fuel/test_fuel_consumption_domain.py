@@ -88,6 +88,27 @@ def test_tc_fuel_06_and_11_more_than_25_percent_above_is_a_spike():
     )
 
 
+def test_tc_fuel_19_a_spike_too_large_for_the_columns_is_stored_at_the_ceiling():
+    # Baseline 8 L/100 km, then a full tank of 48 L only 5 km later: 960 L/100 km, +11,900 %.
+    fills = history("8.0", "8.0", "8.0")
+    fills.append(full(fills[-1].odometer_km + 5, "48"))
+    completed = domain.intervals(fills)
+    spike = domain.detect_spike(completed[-1], completed[:-1], set())
+    assert spike == domain.Spike(
+        measured=Decimal("960.00"), baseline=Decimal("8.00"), deviation_percent=domain.MAX_STORED_VALUE
+    )
+
+
+def test_a_measured_value_above_the_ceiling_is_stored_at_the_ceiling():
+    fills = history("8.0", "8.0", "8.0")
+    fills.append(full(fills[-1].odometer_km + 1, "120"))  # 12,000 L/100 km
+    completed = domain.intervals(fills)
+    spike = domain.detect_spike(completed[-1], completed[:-1], set())
+    assert spike is not None
+    assert spike.measured == domain.MAX_STORED_VALUE
+    assert spike.deviation_percent == domain.MAX_STORED_VALUE
+
+
 def test_tc_fuel_07_exactly_25_percent_above_is_not_a_spike():
     assert spike_after("8.0", "8.0", "8.0", "10.0") is None
 
@@ -159,3 +180,36 @@ def test_invalid_period_is_rejected(start, end):
     with pytest.raises(DomainError) as error:
         domain.resolve_period(start, end, date(2026, 12, 23))
     assert (error.value.status, error.value.code) == (400, "VALIDATION_ERROR")
+
+
+# ------------------------------------------------------------------ REQ-FUE-01 · implausible jump
+
+
+def test_a_jump_of_exactly_10000_km_is_accepted():
+    domain.check_odometer(69_450, vehicle_km=59_450, last_receipt_km=None)
+    domain.check_odometer(70_100, vehicle_km=59_450, last_receipt_km=60_100)
+
+
+@pytest.mark.parametrize(
+    ("odometer_km", "last_receipt_km", "detail"),
+    [
+        (
+            69_451,
+            None,
+            "The receipt mileage (69,451 km) is 10,001 km above the vehicle's recorded mileage (59,450 km); "
+            "at most 10,000 km is accepted. Check the reading.",
+        ),
+        (
+            9_999_999,
+            60_100,
+            "The receipt mileage (9,999,999 km) is 9,939,899 km above the previous receipt (60,100 km); "
+            "at most 10,000 km is accepted. Check the reading.",
+        ),
+    ],
+    ids=["over-the-vehicle", "typo-over-the-last-receipt"],
+)
+def test_a_jump_of_more_than_10000_km_is_rejected_on_odometer_km(odometer_km, last_receipt_km, detail):
+    with pytest.raises(DomainError) as error:
+        domain.check_odometer(odometer_km, vehicle_km=59_450, last_receipt_km=last_receipt_km)
+    assert (error.value.status, error.value.code, error.value.detail) == (400, "VALIDATION_ERROR", detail)
+    assert error.value.extensions["errors"] == [{"field": "odometerKm", "message": detail}]
