@@ -163,7 +163,7 @@ paths:
                 detail: A user with elif.demir@campus.edu.tr already exists.
 
 
-/users/{userId}/password:
+  /users/{userId}/password:
     parameters:
       - name: userId
         in: path
