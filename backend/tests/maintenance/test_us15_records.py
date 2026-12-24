@@ -181,6 +181,27 @@ def test_same_mileage_is_accepted(api: TestClient, officer, due_vehicle):
     assert res.status_code == 201
 
 
+def test_mileage_10_000_km_above_the_recorded_value_is_accepted(api: TestClient, officer, due_vehicle):
+    res = api.post(URL, json=_body(due_vehicle, odometerKm=70020), headers=_auth(officer.id))
+
+    assert res.status_code == 201
+
+
+@pytest.mark.parametrize("odometer_km", [70021, 9_999_999])
+def test_implausible_mileage_is_rejected_and_nothing_changes(
+    api: TestClient, session, officer, due_vehicle, odometer_km
+):
+    """A typing error must not raise the vehicle's mileage, because it can never be lowered again."""
+    res = api.post(URL, json=_body(due_vehicle, odometerKm=odometer_km), headers=_auth(officer.id))
+
+    assert res.status_code == 400
+    assert res.json()["code"] == "VALIDATION_ERROR"
+    assert [error["field"] for error in res.json()["errors"]] == ["odometerKm"]
+    session.expire_all()
+    assert vehicle_api.get_vehicle(session, due_vehicle).odometer_km == 60020
+    assert session.scalars(select(MaintenanceRecordModel)).all() == []
+
+
 def test_service_on_an_available_vehicle_keeps_it_available(api: TestClient, session, officer, add_vehicle):
     vehicle_id = add_vehicle(9500, OIL_CHANGE=(0, TODAY))
     maintenance_api.evaluate_trip(session, vehicle_id, 9500, NOW)

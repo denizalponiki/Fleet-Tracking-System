@@ -610,7 +610,7 @@ export interface paths {
         };
         /**
          * Return expected maintenance in a date range for the calendar view
-         * @description For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days.
+         * @description For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days. If the rule also has a month interval, the earlier date is returned.
          */
         get: operations["getMaintenanceCalendar"];
         put?: never;
@@ -634,6 +634,7 @@ export interface paths {
          * Record completed maintenance, resolve related alerts and release the vehicle
          * @description Requires role: MAINTENANCE_OFFICER. The plans of the listed rules are reset (last service km / date),
          *     and open alerts for those rules become RESOLVED. If no rule of the vehicle is still DUE, the vehicle becomes AVAILABLE.
+         *     A mileage more than 10,000 km above the vehicle's recorded mileage is rejected with 400 VALIDATION_ERROR (field odometerKm).
          */
         post: operations["createMaintenanceRecord"];
         delete?: never;
@@ -1277,6 +1278,7 @@ export interface components {
             warnDays?: number | null;
             active: boolean;
         };
+        /** @description A field that is not sent keeps its value. At least one of intervalKm or intervalMonths must stay set. */
         MaintenanceRuleUpdate: {
             intervalKm?: number | null;
             intervalMonths?: number | null;
