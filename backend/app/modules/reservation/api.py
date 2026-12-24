@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
@@ -324,6 +324,9 @@ def _passengers(session: Session, reservation_id: UUID) -> tuple[PassengerSeat, 
 
 
 __all__ = [
+    "ReportReservation",
+    "list_reservations_in_period",
+    "vehicles_for_trips",
     "JoinedRide",
     "LocationView",
     "PassengerSeat",
@@ -341,3 +344,37 @@ __all__ = [
     "remove_passenger",
     "seats_available",
 ]
+
+
+@dataclass(frozen=True, slots=True)
+class ReportReservation:
+    reservation_id: UUID
+    vehicle_id: UUID
+    start_at: datetime
+    end_at: datetime
+    status: str
+    estimated_km: int
+    passenger_count: int
+
+
+def list_reservations_in_period(
+    session: Session, start_at: datetime, end_at: datetime
+) -> list[ReportReservation]:
+    """All non-cancelled overlaps with [start_at, end_at), including partial trips."""
+    passengers = (
+        select(func.count(RidePassengerModel.user_id))
+        .where(RidePassengerModel.reservation_id == ReservationModel.id)
+        .scalar_subquery()
+    )
+    r = ReservationModel
+    query = select(r.id, r.vehicle_id, r.start_at, r.end_at, r.status, r.estimated_km, passengers).where(
+        r.status != "CANCELLED", r.start_at < end_at, r.end_at > start_at
+    )
+    return [ReportReservation(*row) for row in session.execute(query)]
+
+
+def vehicles_for_trips(session: Session, ids: list[UUID]) -> dict[UUID, UUID]:
+    r = ReservationModel
+    return dict(
+        session.execute(select(r.id, r.vehicle_id).where(r.id.in_(ids), r.status == "COMPLETED")).all()
+    )
