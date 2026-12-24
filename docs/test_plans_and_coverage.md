@@ -161,6 +161,7 @@ Rule: consumption more than 25% above the vehicle's average, or litres above tan
 | TC-FUEL-16 | US-29 | The same receipt (vehicle, mileage, litres, total) is submitted twice | Second one `409 DUPLICATE_FUEL_RECEIPT`; nothing saved | I |
 | TC-FUEL-17 | US-29 | Mileage lower than the vehicle's recorded mileage or the latest receipt (e.g. 1 km for a vehicle at 59,450 km) | `422 ODOMETER_DECREASED`; nothing saved | U, I |
 | TC-FUEL-18 | US-29 | Mileage more than 10,000 km above the vehicle or the latest receipt (e.g. 9,999,999 km) | `400 VALIDATION_ERROR` on `odometerKm`; nothing saved, the next correct receipt is accepted | U, I |
+| TC-FUEL-19 | US-31 | Spike too large for the `numeric(6,2)` columns (baseline 8 L/100 km, 48 L only 5 km after the last full tank: 960 L/100 km, +11,900 %) | Receipt `201`; `CONSUMPTION_SPIKE` saved with values capped at 9,999.99; no server error | U, I |
 
 ### 6.7 Ride Sharing
 
