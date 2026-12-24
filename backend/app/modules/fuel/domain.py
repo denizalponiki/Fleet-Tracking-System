@@ -75,6 +75,9 @@ def check_odometer(odometer_km: int, vehicle_km: int, last_receipt_km: int | Non
 
 SPIKE_THRESHOLD = Decimal("1.25")  # more than 25% above the baseline is a spike (F5)
 MIN_BASELINE_INTERVALS = 3  # the baseline is used only after 3 completed intervals (REQ-FUE-02)
+# The fuel_anomaly columns are numeric(6,2). A larger value (a full tank a few km after the last one)
+# is stored as this ceiling, so the receipt is still saved and the spike is still flagged.
+MAX_STORED_VALUE = Decimal("9999.99")
 
 
 @dataclass(frozen=True)
@@ -154,10 +157,14 @@ def detect_spike(latest: Interval, earlier: Iterable[Interval], spikes: set[UUID
     if base is None or measured <= base * SPIKE_THRESHOLD:
         return None
     return Spike(
-        measured=round2(measured),
-        baseline=round2(base),
-        deviation_percent=round2((measured - base) * 100 / base),
+        measured=_stored(measured),
+        baseline=_stored(base),
+        deviation_percent=_stored((measured - base) * 100 / base),
     )
+
+
+def _stored(value: Decimal) -> Decimal:
+    return min(round2(value), MAX_STORED_VALUE)
 
 
 def round2(value: Decimal) -> Decimal:
