@@ -1273,7 +1273,13 @@ paths:
       description: |
         For full-tank receipts, L/100 km is calculated against the previous full tank. Consumption more than 25% above
         the vehicle's average produces a `CONSUMPTION_SPIKE` anomaly; a receipt outside any reservation produces
-        `OUTSIDE_RESERVATION`. The receipt is saved in both cases.
+        `OUTSIDE_RESERVATION`. The receipt is saved in both cases. A receipt has at most one anomaly; when both
+        apply, `CONSUMPTION_SPIKE` is stored, so that the interval also stays out of the baseline.
+
+        The mileage cannot be lower than the vehicle's recorded mileage or the vehicle's latest receipt
+        (`422 ODOMETER_DECREASED`), and cannot be more than 10,000 km above the higher of the two
+        (`400 VALIDATION_ERROR` on `odometerKm`, as for handovers). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
+        (`409 DUPLICATE_FUEL_RECEIPT`).
       requestBody:
         required: true
         content:
@@ -1297,6 +1303,17 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The same receipt is already recorded
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://fleetsync.local/problems/duplicate-fuel-receipt
+                title: Duplicate fuel receipt
+                status: 409
+                code: DUPLICATE_FUEL_RECEIPT
+                detail: 'This receipt is already recorded for 06 FS 102: 48.5 L for 2,134.00 TL at 59,880 km, filled at 13 Nov 2026, 12:10.'
         '422':
           description: The receipt is physically impossible
           content:
@@ -1729,6 +1746,7 @@ components:
         - ODOMETER_DECREASED
         - CHECKLIST_INCOMPLETE
         - FUEL_EXCEEDS_TANK
+        - DUPLICATE_FUEL_RECEIPT
     PageMeta:
       type: object
       required: [page, size, totalElements, totalPages]
@@ -2364,9 +2382,13 @@ components:
         vehicleId: { type: string, format: uuid }
         plate: { $ref: '#/components/schemas/Plate' }
         type: { $ref: '#/components/schemas/FuelAnomalyType' }
-        measuredLPer100Km: { type: [number, 'null'], examples: [14.6] }
-        baselineLPer100Km: { type: [number, 'null'], examples: [10.8] }
-        deviationPercent: { type: [number, 'null'], examples: [35.2] }
+        measuredLPer100Km: { type: [number, 'null'], maximum: 9999.99, examples: [14.6] }
+        baselineLPer100Km: { type: [number, 'null'], maximum: 9999.99, examples: [10.8] }
+        deviationPercent:
+          type: [number, 'null']
+          maximum: 9999.99
+          description: Values above 9,999.99 (for example a full tank a few km after the last one) are stored and returned as 9,999.99. The same ceiling applies to `measuredLPer100Km` and `baselineLPer100Km`.
+          examples: [35.2]
         detectedAt: { type: string, format: date-time }
     ConsumptionSummary:
       type: object
