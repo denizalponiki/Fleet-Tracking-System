@@ -67,7 +67,7 @@ describe('FuelHistoryPage (US-44)', () => {
     expect(await within(flagged).findAllByRole('listitem')).toHaveLength(2);
     expect(within(flagged).getByText('This receipt is not inside any reservation of the vehicle.')).toBeInTheDocument();
     await userEvent.click(within(flagged).getByRole('link', { name: '06 FS 101' }));
-    expect(await screen.findByRole('heading', { name: 'History · 06 FS 101' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'History 06 FS 101' })).toBeInTheDocument();
     expect(await screen.findByText('No fuel receipts in this period.')).toBeInTheDocument();
     expect(await screen.findByText(/needs two full-tank receipts/)).toBeInTheDocument();
   });

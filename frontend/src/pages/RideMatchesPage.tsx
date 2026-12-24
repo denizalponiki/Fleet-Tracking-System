@@ -12,6 +12,7 @@ import { label } from '../components/labels';
 import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
+import { Plate } from '../components/Plate';
 import { validateSearch, type Search, type SearchErrors } from './rides';
 import { nextQuarter, formatRange, locationLabel, toOffsetIso, type Location } from './trip';
 
@@ -171,7 +172,7 @@ export function RideMatchesPage() {
                         <Chip tone="success">{ride.seatsAvailable === 1 ? '1 seat available' : `${ride.seatsAvailable} seats available`}</Chip>
                       </div>
                       <p className="mt-1 text-sm text-slate-700">
-                        Driver: {ride.driver.fullName} · {ride.vehicle.plate} · {label(ride.vehicle.type)}
+                        Driver: {ride.driver.fullName} · <Plate size="xs">{ride.vehicle.plate}</Plate> · {label(ride.vehicle.type)}
                       </p>
                       <p className="text-sm text-slate-600">
                         {formatRange(ride.startAt, ride.endAt)} · departure difference: {ride.departureDiffMinutes} min

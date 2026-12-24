@@ -62,6 +62,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{userId}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reset a user's password
+         * @description Requires role: FLEET_MANAGER.
+         */
+        put: operations["resetUserPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drivers/{driverId}": {
         parameters: {
             query?: never;
@@ -610,7 +633,7 @@ export interface paths {
         };
         /**
          * Return expected maintenance in a date range for the calendar view
-         * @description For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days.
+         * @description For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days. If the rule also has a month interval, the earlier date is returned.
          */
         get: operations["getMaintenanceCalendar"];
         put?: never;
@@ -634,6 +657,7 @@ export interface paths {
          * Record completed maintenance, resolve related alerts and release the vehicle
          * @description Requires role: MAINTENANCE_OFFICER. The plans of the listed rules are reset (last service km / date),
          *     and open alerts for those rules become RESOLVED. If no rule of the vehicle is still DUE, the vehicle becomes AVAILABLE.
+         *     A mileage more than 10,000 km above the vehicle's recorded mileage is rejected with 400 VALIDATION_ERROR (field odometerKm).
          */
         post: operations["createMaintenanceRecord"];
         delete?: never;
@@ -932,6 +956,9 @@ export interface components {
             department?: string;
             password: string;
         };
+        ResetPasswordRequest: {
+            password: string;
+        };
         DriverProfile: {
             /** Format: uuid */
             userId: string;
@@ -962,10 +989,17 @@ export interface components {
         };
         NewLicense: {
             licenseClass: components["schemas"]["LicenseClass"];
+            /** @description Letters, digits, spaces, and hyphens only (must contain at least one letter or digit). */
             licenseNumber: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Year must be between 1950 and 2100.
+             */
             issuedAt: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Year must be between 1950 and 2100; must be after issuedAt and not in the past.
+             */
             expiresAt: string;
         };
         DriverEligibility: {
@@ -1283,6 +1317,7 @@ export interface components {
             warnDays?: number | null;
             active: boolean;
         };
+        /** @description A field that is not sent keeps its value. At least one of intervalKm or intervalMonths must stay set. */
         MaintenanceRuleUpdate: {
             intervalKm?: number | null;
             intervalMonths?: number | null;
@@ -1850,6 +1885,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getDriverProfile: {

@@ -9,6 +9,7 @@ import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
+import { Plate } from '../components/Plate';
 import { CancelReservation, LeaveRide } from './ReservationActions';
 import { formatRange } from './trip';
 
@@ -121,8 +122,8 @@ export function ReservationsPage() {
                   <li key={r.id} data-testid="reservation" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-card">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="text-lg font-bold text-navy">
-                          {r.vehicle.plate} · {r.destination.name}
+                        <h2 className="flex flex-wrap items-center gap-2.5 text-lg font-bold text-navy">
+                          <Plate>{r.vehicle.plate}</Plate> {r.destination.name}
                         </h2>
                         <Chip tone={statusTone(r.status)}>{label(r.status)}</Chip>
                         {passenger && <Chip tone="info">Passenger</Chip>}

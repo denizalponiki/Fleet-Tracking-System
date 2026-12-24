@@ -6,7 +6,6 @@ import { Banner } from '../components/Banner';
 import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
-import { Icon } from '../components/Icon';
 import { Input } from '../components/Input';
 import { label, plainText } from '../components/labels';
 import { NumberInput } from '../components/NumberInput';
@@ -14,6 +13,8 @@ import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
 import { Stepper } from '../components/Stepper';
+import { Plate, PlateText } from '../components/Plate';
+import { VehicleSpecLine } from './VehicleSpecs';
 import {
   departureError,
   nextQuarter,
@@ -249,20 +250,17 @@ function RecommendationView({
               {recommended.map(({ vehicle, score, warnings }) => (
                 <li key={vehicle.id} data-testid="recommended" className="rounded-xl border border-green-200 bg-green-50 p-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-primary">
-                      <Icon name="car" />
-                    </span>
-                    <h3 className="text-lg font-bold text-slate-900">{vehicle.plate}</h3>
+                    <h3>
+                      <Plate size="md">{vehicle.plate}</Plate>
+                    </h3>
                     <Chip tone="success">Recommended</Chip>
                     <span className="text-xs text-slate-500">score {score.toFixed(2)}</span>
                   </div>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {label(vehicle.type)} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km · {label(vehicle.status)}
-                  </p>
+                  <VehicleSpecLine vehicle={vehicle} showStatus />
                   {warnings.map((warning) => (
                     <p key={warning.code} className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-amber-800">
                       <Chip tone="warning">{label(warning.code)}</Chip>
-                      {warning.message}
+                      <PlateText>{warning.message}</PlateText>
                     </p>
                   ))}
                   <Button
@@ -271,7 +269,7 @@ function RecommendationView({
                     disabled={reservingId != null && reservingId !== vehicle.id}
                     onClick={() => onReserve(vehicle.id)}
                   >
-                    Reserve {vehicle.plate}
+                    Reserve <span className="ml-2"><Plate>{vehicle.plate}</Plate></span>
                   </Button>
                 </li>
               ))}
@@ -290,19 +288,18 @@ function RecommendationView({
               {blocked.map(({ vehicle, reasons }) => (
                 <li key={vehicle.id} data-testid="blocked" className="rounded-xl border border-red-200 bg-red-50 p-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-primary">
-                      <Icon name="car" />
-                    </span>
-                    <h3 className="text-lg font-bold text-slate-900">{vehicle.plate}</h3>
+                    <h3>
+                      <Plate size="md">{vehicle.plate}</Plate>
+                    </h3>
                     <Chip tone="danger">Blocked</Chip>
                   </div>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {label(vehicle.type)} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km
-                  </p>
+                  <VehicleSpecLine vehicle={vehicle} />
                   {reasons.map((reason) => (
                     <div key={reason.code} className="mt-2 text-[13px] text-red-800">
                       <Chip tone="danger">{label(reason.code)}</Chip>
-                      <p className="mt-1">{plainText(reason.message)}</p>
+                      <p className="mt-1">
+                        <PlateText>{plainText(reason.message)}</PlateText>
+                      </p>
                     </div>
                   ))}
                 </li>
@@ -331,9 +328,8 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
           Reservation details
         </h2>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="text-xl font-bold text-slate-900">
-            {r.vehicle.plate} · {label(r.vehicle.type)}
-          </p>
+          <Plate size="md">{r.vehicle.plate}</Plate>
+          <p className="text-lg font-bold text-slate-900">{label(r.vehicle.type)}</p>
           <Chip tone={statusTone(r.status)}>{label(r.status)}</Chip>
         </div>
         <dl className="mt-4 flex flex-col gap-2 text-[15px] text-slate-700">
