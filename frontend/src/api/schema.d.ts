@@ -659,7 +659,8 @@ export interface paths {
          *     apply, `CONSUMPTION_SPIKE` is stored, so that the interval also stays out of the baseline.
          *
          *     The mileage cannot be lower than the vehicle's recorded mileage or the vehicle's latest receipt
-         *     (`422 ODOMETER_DECREASED`). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
+         *     (`422 ODOMETER_DECREASED`), and cannot be more than 10,000 km above the higher of the two
+         *     (`400 VALIDATION_ERROR` on `odometerKm`, as for handovers). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
          *     (`409 DUPLICATE_FUEL_RECEIPT`).
          */
         post: operations["createFuelReceipt"];
@@ -1416,7 +1417,10 @@ export interface components {
             measuredLPer100Km?: number | null;
             /** @example 10.8 */
             baselineLPer100Km?: number | null;
-            /** @example 35.2 */
+            /**
+             * @description Values above 9,999.99 (for example a full tank a few km after the last one) are stored and returned as 9,999.99. The same ceiling applies to `measuredLPer100Km` and `baselineLPer100Km`.
+             * @example 35.2
+             */
             deviationPercent?: number | null;
             /** Format: date-time */
             detectedAt: string;
