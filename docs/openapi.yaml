@@ -1250,7 +1250,8 @@ paths:
         apply, `CONSUMPTION_SPIKE` is stored, so that the interval also stays out of the baseline.
 
         The mileage cannot be lower than the vehicle's recorded mileage or the vehicle's latest receipt
-        (`422 ODOMETER_DECREASED`). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
+        (`422 ODOMETER_DECREASED`), and cannot be more than 10,000 km above the higher of the two
+        (`400 VALIDATION_ERROR` on `odometerKm`, as for handovers). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
         (`409 DUPLICATE_FUEL_RECEIPT`).
       requestBody:
         required: true
