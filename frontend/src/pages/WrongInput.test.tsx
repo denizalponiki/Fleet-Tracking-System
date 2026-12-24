@@ -201,10 +201,10 @@ describe('when something fails', () => {
 
 describe('numbers that cannot be right', () => {
   it('asks once before saving an odometer with a digit too many', async () => {
+    vi.setSystemTime(new Date('2026-11-12T06:00:00+03:00'));
     const calls = stubApi('STAFF', { 'POST /reservations/r1/pickup': () => json({ title: 'Stopped', status: 409, detail: 'Test ends here.' }, 409) });
     const user = await signInAt('/handover/pickup?reservation=r1');
-    expect(await screen.findByText('This trip has not started yet')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Odometer (km)'), '0');
+    await user.type(await screen.findByLabelText('Odometer (km)'), '0');
     await user.type(screen.getByLabelText('Fuel level (%)'), '80');
     await user.click(screen.getByRole('checkbox', { name: /Lights/ }));
     await user.click(screen.getByRole('button', { name: 'Confirm pickup' }));
@@ -213,6 +213,15 @@ describe('numbers that cannot be right', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm pickup' }));
     expect(await screen.findByText('Test ends here.')).toBeInTheDocument();
     expect(calls).toContain('POST /reservations/r1/pickup');
+  });
+
+  it('keeps a pickup closed until 2 hours before the trip (US-26)', async () => {
+    vi.setSystemTime(new Date('2026-11-12T05:59:00+03:00'));
+    stubApi('STAFF');
+    await signInAt('/handover/pickup?reservation=r1');
+    expect(await screen.findByText('Pickup is not open yet')).toBeInTheDocument();
+    expect(screen.getByText(/at most 2 hours before the trip, from 12 Nov 2026, 06:00/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm pickup' })).toBeDisabled();
   });
 
   it('doubts a jump of the odometer and a strange fuel price', () => {

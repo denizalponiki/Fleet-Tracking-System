@@ -10,6 +10,7 @@ import { label } from '../components/labels';
 import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
+import { Plate } from '../components/Plate';
 import { toOffsetIso } from './trip';
 import {
   anomalyText,
@@ -122,7 +123,9 @@ export function FuelReceiptPage() {
               </div>
               <div>
                 <dt className="text-xs text-slate-500">Vehicle</dt>
-                <dd className="font-semibold text-slate-900">{plate}</dd>
+                <dd className="mt-1">
+                  <Plate>{plate}</Plate>
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">Litres · total</dt>

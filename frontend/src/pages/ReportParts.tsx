@@ -3,6 +3,7 @@ import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
 import { Input } from '../components/Input';
+import { Plate } from '../components/Plate';
 import { periodText, presets, validatePeriod, type Period, type PeriodErrors } from './reports';
 import type { LoadState } from './useLoad';
 
@@ -128,7 +129,7 @@ export function ReportTable<T extends { vehicleId: string; plate: string }>({ ca
           {items.map((item) => (
             <tr key={item.vehicleId} className="border-t border-line/60">
               <th scope="row" className="whitespace-nowrap px-6 py-4 text-left font-semibold text-navy">
-                {item.plate}
+                <Plate>{item.plate}</Plate>
               </th>
               {columns.map((c) => (
                 <td key={c.header} className={`px-6 py-4 text-slate-800 ${align(c)} ${c.strong ? 'font-bold' : ''}`}>

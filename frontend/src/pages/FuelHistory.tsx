@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { api } from '../api/client';
 import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
+import { Plate } from '../components/Plate';
 import { anomalyDetail, formatLitres, formatTry, type FuelAnomaly } from './fuel';
 import { formatDateTime, km } from './maintenance';
 import { Loaded } from './ReportParts';
@@ -56,8 +57,8 @@ export function FuelHistory({ vehicleId, plate, period, showRecorder = false }: 
   return (
     <section aria-labelledby="history-title" className={CARD}>
       <div className="px-6 pb-4 pt-5">
-        <h2 id="history-title" className="text-lg font-semibold text-navy">
-          History · {plate}
+        <h2 id="history-title" className="flex flex-wrap items-center gap-2.5 text-lg font-semibold text-navy">
+          History <Plate>{plate}</Plate>
         </h2>
         <p className="text-xs text-slate-500">{range}</p>
         <Consumption vehicleId={vehicleId} period={period} />

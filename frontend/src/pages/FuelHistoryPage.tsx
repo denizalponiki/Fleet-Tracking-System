@@ -5,6 +5,7 @@ import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
+import { Plate } from '../components/Plate';
 import { anomalyDetail } from './fuel';
 import { FuelHistory } from './FuelHistory';
 import { formatDateTime } from './maintenance';
@@ -39,7 +40,7 @@ function FlaggedReceipts({ period }: { period: Period }) {
                         to={{ search: `?${new URLSearchParams({ ...period, vehicleId: a.vehicleId }).toString()}` }}
                         className="font-semibold text-navy underline-offset-2 hover:underline"
                       >
-                        {a.plate}
+                        <Plate>{a.plate}</Plate>
                       </Link>
                       <Chip tone="warning">{label(a.type)}</Chip>
                     </div>

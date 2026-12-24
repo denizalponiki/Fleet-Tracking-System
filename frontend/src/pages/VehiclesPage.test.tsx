@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { VehiclesPage } from './VehiclesPage';
 import { maintenanceDetail, type Vehicle } from './vehicles';
 
@@ -51,14 +52,14 @@ afterEach(() => vi.unstubAllGlobals());
 describe('VehiclesPage (US-39)', () => {
   it('AC1: each card shows plate, status, odometer and remaining km to the next service', async () => {
     const fetchMock = stubVehicles(FLEET);
-    render(<VehiclesPage />);
+    render(<VehiclesPage />, { wrapper: MemoryRouter });
 
     const cards = await screen.findAllByTestId('vehicle-card');
     expect(cards).toHaveLength(3);
     const first = within(cards[0]);
     expect(first.getByRole('heading', { name: '06 FS 101' })).toBeInTheDocument();
     expect(first.getByText('Available')).toBeInTheDocument();
-    expect(first.getByText('Odometer: 39,900 km')).toBeInTheDocument();
+    expect(first.getByText('39,900 km')).toBeInTheDocument();
     expect(first.getByText('Oil change · 100 km left')).toBeInTheDocument();
 
     const request = fetchMock.mock.calls[0][0];
@@ -68,7 +69,7 @@ describe('VehiclesPage (US-39)', () => {
 
   it('AC2: DUE_SOON and DUE vehicles are highlighted, OK vehicles are not', async () => {
     stubVehicles(FLEET);
-    render(<VehiclesPage />);
+    render(<VehiclesPage />, { wrapper: MemoryRouter });
 
     const cards = await screen.findAllByTestId('vehicle-card');
     expect(cards.map((c) => c.dataset.attention === 'true')).toEqual([true, false, true]);
@@ -79,7 +80,7 @@ describe('VehiclesPage (US-39)', () => {
 
   it('filters by status and shows the count on each tab', async () => {
     stubVehicles(FLEET);
-    render(<VehiclesPage />);
+    render(<VehiclesPage />, { wrapper: MemoryRouter });
     await screen.findAllByTestId('vehicle-card');
 
     const tab = screen.getByRole('button', { name: 'In maintenance (1)' });
@@ -94,19 +95,19 @@ describe('VehiclesPage (US-39)', () => {
 
   it('says when only the first page is shown', async () => {
     stubVehicles(FLEET, 140);
-    render(<VehiclesPage />);
+    render(<VehiclesPage />, { wrapper: MemoryRouter });
     expect(await screen.findByText('Showing the first 3 of 140 vehicles.')).toBeInTheDocument();
   });
 
   it('shows the API problem when the list cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ title: 'Bad request', status: 400, detail: 'Unknown status.' }, 400)));
-    render(<VehiclesPage />);
+    render(<VehiclesPage />, { wrapper: MemoryRouter });
     expect(await screen.findByRole('alert')).toHaveTextContent('Unknown status.');
   });
 
   it('shows a connection error when the server is not reachable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))));
-    render(<VehiclesPage />);
+    render(<VehiclesPage />, { wrapper: MemoryRouter });
     expect(await screen.findByRole('alert')).toHaveTextContent('Server not reachable');
   });
 });

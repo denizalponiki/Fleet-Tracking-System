@@ -12,6 +12,7 @@ import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
+import { Plate, PlateText } from '../components/Plate';
 import { useOpenAlerts } from '../maintenance/openAlerts';
 import {
   km,
@@ -288,12 +289,12 @@ export function RecordServicePage() {
               linkedAlerts.map((a) => (
                 <div key={a.id} data-testid="linked-alert" className="mt-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-bold text-navy">{a.plate}</p>
+                    <Plate>{a.plate}</Plate>
                     <Chip tone={statusTone(a.level)}>{label(a.level)}</Chip>
                     <Chip tone="danger">{label(a.status)}</Chip>
                   </div>
                   <p className="mt-2 text-sm text-slate-700">
-                    {label(a.ruleCode)}: {a.message}
+                    {label(a.ruleCode)}: <PlateText>{a.message}</PlateText>
                   </p>
                 </div>
               ))
