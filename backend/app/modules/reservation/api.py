@@ -16,6 +16,7 @@ from app.modules.reservation.domain import as_utc
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.modules.reservation.repository import (
     delete_passenger,
+    find_user_overlap,
     get_passenger,
     passenger_count,
     shareable_reservations,
@@ -252,6 +253,19 @@ def join_ride(session: Session, reservation_id: UUID, user_id: UUID) -> JoinedRi
     )
     if any(row.user_id == user_id for row in rows):
         raise DomainError(409, "ALREADY_JOINED", "You are already a passenger on this ride.")
+    if (
+        find_user_overlap(
+            session,
+            user_id,
+            reservation.start_at,
+            reservation.end_at,
+            exclude_reservation_id=reservation.id,
+        )
+        is not None
+    ):
+        raise DomainError(
+            409, "RESERVATION_CONFLICT", "You already have a reservation or joined ride in this period."
+        )
     vehicle = vehicle_api.get_vehicle(session, reservation.vehicle_id)
     if vehicle is None:
         raise DomainError(404, "NOT_FOUND", "No vehicle exists with this id.")
