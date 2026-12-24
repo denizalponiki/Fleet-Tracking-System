@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Chip } from '../components/Chip';
+import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { anomalyDetail } from './fuel';
@@ -40,7 +41,7 @@ function FlaggedReceipts({ period }: { period: Period }) {
                       >
                         {a.plate}
                       </Link>
-                      <Chip tone="warning">{a.type}</Chip>
+                      <Chip tone="warning">{label(a.type)}</Chip>
                     </div>
                     <p className="mt-1 text-[13px] text-slate-800">{anomalyDetail(a)}</p>
                     <p className="mt-1 text-xs text-slate-600">Detected {formatDateTime(a.detectedAt)}</p>
@@ -84,7 +85,7 @@ export function FuelHistoryPage() {
                   </option>
                 ))}
               </Select>
-              {vehicle && <FuelHistory vehicleId={vehicle.id} plate={vehicle.plate} period={period} showRecorder />}
+              {vehicle && <FuelHistory key={vehicle.id} vehicleId={vehicle.id} plate={vehicle.plate} period={period} showRecorder />}
             </>
           );
         }}

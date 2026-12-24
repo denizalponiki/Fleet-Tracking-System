@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
+import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { Loaded, PercentBar, PeriodPicker, ReportTable, StatTile } from './ReportParts';
 import { getCarbonReport, getCostReport, getUtilizationReport } from './reportApi';
@@ -132,14 +133,14 @@ function CarbonContent({ period }: { period: Period }) {
             <dl className={TILES}>
               <StatTile icon="fuel" label="Total emissions" value={`${decimal(report.totalKgCo2)} kg CO₂`} note={`${decimal(liters)} L of fuel`} />
               <StatTile icon="gauge" label="Emissions per km" value={gramsPerKm === null ? '—' : `${decimal(gramsPerKm)} g`} note={gramsPerKm === null ? 'No distance in this period' : `CO₂ over ${integer(distance)} km`} />
-              <StatTile icon="users" tone="success" label="Saved by ride sharing" value={saved == null ? '—' : `${decimal(saved)} kg CO₂`} note="Estimate: trips that needed no second vehicle" />
+              <StatTile icon="users" label="Saved by ride sharing" value={saved == null ? '—' : `${decimal(saved)} kg CO₂`} note="Estimate: trips that needed no second vehicle" />
             </dl>
             <ReportTable
               caption="Carbon footprint per vehicle"
               items={report.items}
               totalLabel="Total"
               columns={[
-                { header: 'Fuel type', cell: (i) => i.fuelType, text: true },
+                { header: 'Fuel type', cell: (i) => label(i.fuelType), text: true },
                 { header: 'Litres', cell: (i) => decimal(i.liters), total: decimal(liters) },
                 { header: 'Km', cell: (i) => integer(i.km), total: integer(distance) },
                 { header: 'kg CO₂', cell: (i) => decimal(i.kgCo2), total: decimal(report.totalKgCo2), strong: true },
@@ -148,7 +149,7 @@ function CarbonContent({ period }: { period: Period }) {
             />
             {factors.length > 0 && (
               <Banner title="How it is calculated">
-                kg CO₂ = litres × emission factor. Factors per litre: {factors.map(([fuel, factor]) => `${fuel} ${decimal(factor)}`).join(' · ')}.
+                kg CO₂ = litres × emission factor. Factors per litre: {factors.map(([fuel, factor]) => `${label(fuel)} ${decimal(factor)}`).join(' · ')}.
               </Banner>
             )}
           </>

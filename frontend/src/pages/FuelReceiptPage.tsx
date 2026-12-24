@@ -2,9 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Input } from '../components/Input';
+import { label } from '../components/labels';
+import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { toOffsetIso } from './trip';
@@ -20,6 +23,8 @@ import {
   type FuelForm,
   type FuelReceipt,
 } from './fuel';
+import { decimal } from './reports';
+import { odometerDoubt, priceDoubt, unitPrice, useSecondLook } from './secondLook';
 import { FuelHistory } from './FuelHistory';
 import { formatDateTime, km } from './maintenance';
 import type { Vehicle } from './vehicles';
@@ -56,6 +61,8 @@ export function FuelReceiptPage() {
   }, []);
 
   const vehicle = vehicles.find((v) => v.id === form.vehicleId);
+  const price = unitPrice(form.liters, form.totalPrice);
+  const secondLook = useSecondLook([odometerDoubt(form.odometerKm, vehicle?.odometerKm), priceDoubt(form.liters, form.totalPrice)]);
 
   function update<K extends keyof FuelForm>(key: K, value: FuelForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -70,6 +77,7 @@ export function FuelReceiptPage() {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
+    if (secondLook.holdBack()) return;
     setSaving(true);
     setError(null);
     try {
@@ -98,7 +106,7 @@ export function FuelReceiptPage() {
     return (
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
         <PageHeader title="Fuel receipt saved" subtitle="The unit price is calculated by the system from the litres and the total amount." />
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <Banner tone="success" title="Fuel receipt saved">
             {plate}: {formatLitres(saved.liters)} for {formatTry(saved.totalPrice)}.
           </Banner>
@@ -143,7 +151,7 @@ export function FuelReceiptPage() {
           {saved.anomaly && (
             <Banner tone="warning" title={saved.anomaly.type === 'CONSUMPTION_SPIKE' ? 'Consumption spike detected' : 'Receipt outside a reservation'}>
               <span className="mr-2 inline-block align-middle">
-                <Chip tone="warning">{saved.anomaly.type}</Chip>
+                <Chip tone="warning">{label(saved.anomaly.type)}</Chip>
               </span>
               {anomalyText(saved.anomaly)}
             </Banner>
@@ -172,9 +180,7 @@ export function FuelReceiptPage() {
       <PageHeader title="Fuel receipts" subtitle="Record a fuel receipt for your trip and see the vehicle's receipt history." />
 
       {loadError && (
-        <Banner tone="danger" title={loadError.title}>
-          {loadError.detail}
-        </Banner>
+        <LoadError title={loadError.title} detail={loadError.detail} />
       )}
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
@@ -189,31 +195,24 @@ export function FuelReceiptPage() {
                 </option>
               ))}
             </Select>
-            <Input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
+            <NumberInput
+              decimals={2}
+              maxDigits={4}
               label="Litres"
               helper={vehicle ? `Tank capacity: ${formatLitres(vehicle.tankCapacityLiters)}` : undefined}
               error={errors.liters}
               value={form.liters}
               onChange={(e) => update('liters', e.target.value)}
             />
-            <Input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
-              label="Total amount (TL)"
+            <NumberInput
+              decimals={2}
+              label="Total amount (TRY)"
+              helper={price === null ? undefined : `${decimal(price)} TRY per litre`}
               error={errors.totalPrice}
               value={form.totalPrice}
               onChange={(e) => update('totalPrice', e.target.value)}
             />
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={0}
+            <NumberInput
               label="Odometer (km)"
               helper={vehicle ? `Vehicle mileage: ${km(vehicle.odometerKm)}` : undefined}
               error={errors.odometerKm}
@@ -245,6 +244,8 @@ export function FuelReceiptPage() {
               </span>
             </label>
           </div>
+
+          {secondLook.notice}
 
           {error && (
             <div className="mt-5">

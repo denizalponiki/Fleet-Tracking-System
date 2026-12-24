@@ -18,8 +18,10 @@ from app.modules.handover.schemas import (
     ChecklistItemResultResponse,
     ChecklistTemplateItemResponse,
     ChecklistTemplateResponse,
+    DamageReportResponse,
     HandoverRecordResponse,
     MaintenanceAlertResponse,
+    NewDamageReportRequest,
     PickupRequest,
     ReturnRequest,
     ReturnResultResponse,
@@ -94,6 +96,21 @@ def _return_response(view: service.ReturnView) -> ReturnResultResponse:
     )
 
 
+def _damage_response(view: service.DamageView) -> DamageReportResponse:
+    report = view.report
+    return DamageReportResponse(
+        id=report.id,
+        vehicle_id=report.vehicle_id,
+        reservation_id=report.reservation_id,
+        area=report.area,
+        severity=report.severity,
+        description=report.description,
+        photo_url=report.photo_url,
+        reported_by=UserSummaryResponse(id=view.reported_by.id, full_name=view.reported_by.full_name),
+        reported_at=report.reported_at,
+    )
+
+
 # ------------------------------------------------------------------ routes
 
 
@@ -161,3 +178,45 @@ def record_return(
         notes=body.notes,
     )
     return _return_response(service.record_return(reservation_id, data, user, store, modules))
+
+
+@router.post(
+    "/damage-reports",
+    operation_id="createDamageReport",
+    status_code=status.HTTP_201_CREATED,
+    response_model=DamageReportResponse,
+    response_model_exclude_none=True,
+    summary="Report damage outside a handover",
+)
+def create_damage_report(
+    body: NewDamageReportRequest,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    store: Annotated[service.HandoverStore, Depends(get_store)],
+    modules: Annotated[service.OtherModules, Depends(get_other_modules)],
+) -> DamageReportResponse:
+    """US-28 · T-28.1 (#208)."""
+    data = service.DamageInput(
+        vehicle_id=body.vehicle_id,
+        reservation_id=body.reservation_id,
+        damage=NewDamage(
+            area=body.area, severity=body.severity, description=body.description, photo_url=body.photo_url
+        ),
+    )
+    return _damage_response(service.report_damage(data, user, store, modules))
+
+
+@router.get(
+    "/vehicles/{vehicleId}/damage-reports",
+    operation_id="listDamageReports",
+    response_model=list[DamageReportResponse],
+    response_model_exclude_none=True,
+    summary="List a vehicle's damage history",
+)
+def list_damage_reports(
+    vehicle_id: Annotated[UUID, Path(alias="vehicleId")],
+    _user: Annotated[CurrentUser, Depends(current_user)],
+    store: Annotated[service.HandoverStore, Depends(get_store)],
+    modules: Annotated[service.OtherModules, Depends(get_other_modules)],
+) -> list[DamageReportResponse]:
+    """US-28 · T-28.2 (#209)."""
+    return [_damage_response(v) for v in service.list_vehicle_damages(vehicle_id, store, modules)]

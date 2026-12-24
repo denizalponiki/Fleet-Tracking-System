@@ -174,18 +174,20 @@ def assert_cancellable(status: str) -> None:
 
 
 _VALID_FOR_FUEL = frozenset({"CONFIRMED", "ACTIVE", "COMPLETED"})
+PICKUP_WINDOW = timedelta(hours=2)
 
 
 def reservation_covers_timestamp(status: str, start_at: datetime, end_at: datetime, at: datetime) -> bool:
     """True when a non-cancelled reservation covers ``at`` (US-31 OUTSIDE_RESERVATION check).
 
-    Boundaries are inclusive (``start_at <= at <= end_at``). An ``ACTIVE`` reservation whose
-    ``end_at`` has passed (late return) covers any ``at >= start_at``.
+    Includes the 2-hour early pickup window before ``start_at`` (#375). Boundaries are inclusive
+    (``start_at - 2h <= at <= end_at``). An ``ACTIVE`` reservation whose ``end_at`` has passed
+    (late return) covers any ``at >= start_at - 2h``.
     """
     if status not in _VALID_FOR_FUEL:
         return False
     at_utc = as_utc(at)
-    start_utc = as_utc(start_at)
+    effective_start = as_utc(start_at) - PICKUP_WINDOW
     if status == "ACTIVE":
-        return at_utc >= start_utc
-    return start_utc <= at_utc <= as_utc(end_at)
+        return at_utc >= effective_start
+    return effective_start <= at_utc <= as_utc(end_at)

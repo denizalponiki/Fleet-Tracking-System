@@ -57,9 +57,9 @@ describe('VehiclesPage (US-39)', () => {
     expect(cards).toHaveLength(3);
     const first = within(cards[0]);
     expect(first.getByRole('heading', { name: '06 FS 101' })).toBeInTheDocument();
-    expect(first.getByText('AVAILABLE')).toBeInTheDocument();
+    expect(first.getByText('Available')).toBeInTheDocument();
     expect(first.getByText('Odometer: 39,900 km')).toBeInTheDocument();
-    expect(first.getByText('OIL_CHANGE · 100 km left')).toBeInTheDocument();
+    expect(first.getByText('Oil change · 100 km left')).toBeInTheDocument();
 
     const request = fetchMock.mock.calls[0][0];
     expect(new URL(request.url).pathname).toBe('/api/v1/vehicles');
@@ -72,9 +72,9 @@ describe('VehiclesPage (US-39)', () => {
 
     const cards = await screen.findAllByTestId('vehicle-card');
     expect(cards.map((c) => c.dataset.attention === 'true')).toEqual([true, false, true]);
-    expect(within(cards[0]).getByText('Maintenance: DUE_SOON')).toBeInTheDocument();
-    expect(within(cards[2]).getByText('Maintenance: DUE')).toBeInTheDocument();
-    expect(within(cards[2]).getByText('INSPECTION · 350 km overdue')).toBeInTheDocument();
+    expect(within(cards[0]).getByText('Maintenance: Due soon')).toBeInTheDocument();
+    expect(within(cards[2]).getByText('Maintenance: Due')).toBeInTheDocument();
+    expect(within(cards[2]).getByText('Inspection · 350 km overdue')).toBeInTheDocument();
   });
 
   it('filters by status and shows the count on each tab', async () => {
@@ -114,10 +114,10 @@ describe('VehiclesPage (US-39)', () => {
 describe('maintenanceDetail', () => {
   it('writes km and days, overdue values and the no-rule case', () => {
     expect(maintenanceDetail({ overallStatus: 'OK', nextRuleCode: 'OIL_CHANGE', remainingKm: 550, remainingDays: 140 })).toBe(
-      'OIL_CHANGE · 550 km left · 140 days left',
+      'Oil change · 550 km left · 140 days left',
     );
     expect(maintenanceDetail({ overallStatus: 'DUE', nextRuleCode: 'INSPECTION', remainingKm: null, remainingDays: -3 })).toBe(
-      'INSPECTION · 3 days overdue',
+      'Inspection · 3 days overdue',
     );
     expect(maintenanceDetail({ overallStatus: 'OK' })).toBe('No rule due soon');
   });

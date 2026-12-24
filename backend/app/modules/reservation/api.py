@@ -7,14 +7,16 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modules.identity import api as identity_api
 from app.modules.reservation import service
+from app.modules.reservation.domain import as_utc
 from app.modules.reservation.models import LocationModel, ReservationModel, RidePassengerModel
 from app.modules.reservation.repository import (
     delete_passenger,
+    find_user_overlap,
     get_passenger,
     passenger_count,
     shareable_reservations,
@@ -44,6 +46,7 @@ class ReservationSummaryDTO:
     requester_id: UUID
     status: str
     estimated_km: int
+    start_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +100,7 @@ def _to_summary(reservation: ReservationModel) -> ReservationSummaryDTO:
         requester_id=reservation.requester_id,
         status=reservation.status,
         estimated_km=reservation.estimated_km,
+        start_at=as_utc(reservation.start_at),
     )
 
 
@@ -249,6 +253,19 @@ def join_ride(session: Session, reservation_id: UUID, user_id: UUID) -> JoinedRi
     )
     if any(row.user_id == user_id for row in rows):
         raise DomainError(409, "ALREADY_JOINED", "You are already a passenger on this ride.")
+    if (
+        find_user_overlap(
+            session,
+            user_id,
+            reservation.start_at,
+            reservation.end_at,
+            exclude_reservation_id=reservation.id,
+        )
+        is not None
+    ):
+        raise DomainError(
+            409, "RESERVATION_CONFLICT", "You already have a reservation or joined ride in this period."
+        )
     vehicle = vehicle_api.get_vehicle(session, reservation.vehicle_id)
     if vehicle is None:
         raise DomainError(404, "NOT_FOUND", "No vehicle exists with this id.")
@@ -307,6 +324,9 @@ def _passengers(session: Session, reservation_id: UUID) -> tuple[PassengerSeat, 
 
 
 __all__ = [
+    "ReportReservation",
+    "list_reservations_in_period",
+    "vehicles_for_trips",
     "JoinedRide",
     "LocationView",
     "PassengerSeat",
@@ -324,3 +344,37 @@ __all__ = [
     "remove_passenger",
     "seats_available",
 ]
+
+
+@dataclass(frozen=True, slots=True)
+class ReportReservation:
+    reservation_id: UUID
+    vehicle_id: UUID
+    start_at: datetime
+    end_at: datetime
+    status: str
+    estimated_km: int
+    passenger_count: int
+
+
+def list_reservations_in_period(
+    session: Session, start_at: datetime, end_at: datetime
+) -> list[ReportReservation]:
+    """All non-cancelled overlaps with [start_at, end_at), including partial trips."""
+    passengers = (
+        select(func.count(RidePassengerModel.user_id))
+        .where(RidePassengerModel.reservation_id == ReservationModel.id)
+        .scalar_subquery()
+    )
+    r = ReservationModel
+    query = select(r.id, r.vehicle_id, r.start_at, r.end_at, r.status, r.estimated_km, passengers).where(
+        r.status != "CANCELLED", r.start_at < end_at, r.end_at > start_at
+    )
+    return [ReportReservation(*row) for row in session.execute(query)]
+
+
+def vehicles_for_trips(session: Session, ids: list[UUID]) -> dict[UUID, UUID]:
+    r = ReservationModel
+    return dict(
+        session.execute(select(r.id, r.vehicle_id).where(r.id.in_(ids), r.status == "COMPLETED")).all()
+    )

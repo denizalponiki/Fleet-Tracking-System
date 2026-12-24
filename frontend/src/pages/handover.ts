@@ -59,7 +59,7 @@ export function validateHandover(form: HandoverForm, items: ChecklistTemplateIte
   const fuel = wholeNumber(form.fuelLevelPercent);
   if (fuel === null || fuel > 100) errors.fuelLevelPercent = 'Enter a fuel level between 0 and 100.';
 
-  const missing = items.filter((item) => item.required && !form.checked.includes(item.code)).map((item) => item.code);
+  const missing = items.filter((item) => item.required && !form.checked.includes(item.code)).map((item) => item.label);
   if (missing.length > 0) errors.items = `Tick every required item: ${missing.join(', ')}.`;
 
   const damageErrors = form.damages.map((damage) => {
