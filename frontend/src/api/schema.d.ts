@@ -62,6 +62,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{userId}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reset a user's password
+         * @description Requires role: FLEET_MANAGER.
+         */
+        put: operations["resetUserPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drivers/{driverId}": {
         parameters: {
             query?: never;
@@ -927,6 +950,9 @@ export interface components {
             department?: string;
             password: string;
         };
+        ResetPasswordRequest: {
+            password: string;
+        };
         DriverProfile: {
             /** Format: uuid */
             userId: string;
@@ -957,10 +983,17 @@ export interface components {
         };
         NewLicense: {
             licenseClass: components["schemas"]["LicenseClass"];
+            /** @description Letters, digits, spaces, and hyphens only (must contain at least one letter or digit). */
             licenseNumber: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Year must be between 1950 and 2100.
+             */
             issuedAt: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Year must be between 1950 and 2100; must be after issuedAt and not in the past.
+             */
             expiresAt: string;
         };
         DriverEligibility: {
@@ -1843,6 +1876,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getDriverProfile: {
