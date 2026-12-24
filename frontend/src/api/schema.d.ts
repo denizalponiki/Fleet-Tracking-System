@@ -1417,7 +1417,10 @@ export interface components {
             measuredLPer100Km?: number | null;
             /** @example 10.8 */
             baselineLPer100Km?: number | null;
-            /** @example 35.2 */
+            /**
+             * @description Values above 9,999.99 (for example a full tank a few km after the last one) are stored and returned as 9,999.99. The same ceiling applies to `measuredLPer100Km` and `baselineLPer100Km`.
+             * @example 35.2
+             */
             deviationPercent?: number | null;
             /** Format: date-time */
             detectedAt: string;
