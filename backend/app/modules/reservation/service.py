@@ -26,6 +26,7 @@ from app.modules.reservation.repository import (
     add_reservation,
     can_view,
     find_overlap,
+    find_user_overlap,
     get_destination,
     get_reservation,
     has_overlap,
@@ -199,6 +200,10 @@ def create_reservation(
         raise DomainError(409, "VEHICLE_MAINTENANCE_DUE", maintenance.blocks[0].message)
     if find_overlap(session, vehicle_id, start_at, end_at) is not None:
         raise DomainError(409, "RESERVATION_CONFLICT", f"{vehicle.plate} is already reserved in this period.")
+    if find_user_overlap(session, requester_id, start_at, end_at) is not None:
+        raise DomainError(
+            409, "RESERVATION_CONFLICT", "You already have a reservation or joined ride in this period."
+        )
     if vehicle.status != "AVAILABLE":
         raise DomainError(409, "VEHICLE_UNAVAILABLE", f"{vehicle.plate} is {vehicle.status}.")
     reservation = ReservationModel(

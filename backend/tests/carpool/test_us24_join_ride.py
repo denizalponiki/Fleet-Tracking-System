@@ -70,22 +70,26 @@ def _ride(
     seats_needed: int = 7,
     allow_ride_sharing: bool = True,
     status: str = "CONFIRMED",
+    requester_id: UUID = DRIVER,
+    vehicle_id: UUID = VEHICLE,
+    start_at: datetime = START,
+    end_at: datetime | None = None,
 ) -> UUID:
     reservation_id = uuid4()
     session.add(
         ReservationModel(
             id=reservation_id,
-            vehicle_id=VEHICLE,
-            requester_id=DRIVER,
+            vehicle_id=vehicle_id,
+            requester_id=requester_id,
             destination_id=KONYA,
             purpose="Laboratory visit",
-            start_at=START,
-            end_at=START + timedelta(hours=2),
+            start_at=start_at,
+            end_at=end_at if end_at is not None else start_at + timedelta(hours=2),
             estimated_km=400,
             seats_needed=seats_needed,
             allow_ride_sharing=allow_ride_sharing,
             status=status,
-            created_at=START,
+            created_at=start_at,
         )
     )
     session.commit()
@@ -161,3 +165,39 @@ def test_joining_requires_a_token(client: TestClient) -> None:
     reservation_id = _ride(client.db)  # type: ignore[attr-defined]
     response = client.post(f"/api/v1/reservations/{reservation_id}/passengers")
     assert response.status_code == 401
+
+
+def test_joining_unknown_reservation_or_missing_vehicle_returns_404(client: TestClient) -> None:
+    assert _join(client, uuid4()).status_code == 404
+
+    orphan_ride = _ride(client.db, vehicle_id=uuid4())  # type: ignore[attr-defined]
+    response = _join(client, orphan_ride)
+    assert response.status_code == 404
+    assert response.json()["code"] == "NOT_FOUND"
+
+
+def test_passenger_cannot_join_two_overlapping_rides_but_back_to_back_works(client: TestClient) -> None:
+    first = _ride(client.db, start_at=START, end_at=START + timedelta(hours=2))  # type: ignore[attr-defined]
+    overlapping = _ride(
+        client.db, start_at=START + timedelta(hours=1), end_at=START + timedelta(hours=3)  # type: ignore[attr-defined]
+    )
+    back_to_back = _ride(
+        client.db, start_at=START + timedelta(hours=2), end_at=START + timedelta(hours=4)  # type: ignore[attr-defined]
+    )
+
+    assert _join(client, first).status_code == 201
+    conflict = _join(client, overlapping)
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "RESERVATION_CONFLICT"
+    assert _join(client, back_to_back).status_code == 201
+
+
+def test_driver_with_overlapping_reservation_cannot_join_another_ride(client: TestClient) -> None:
+    _ride(client.db, requester_id=RIDER, start_at=START, end_at=START + timedelta(hours=2))  # type: ignore[attr-defined]
+    other_ride = _ride(
+        client.db, requester_id=DRIVER, start_at=START + timedelta(minutes=30), end_at=START + timedelta(hours=3)  # type: ignore[attr-defined]
+    )
+
+    response = _join(client, other_ride, user_id=RIDER)
+    assert response.status_code == 409
+    assert response.json()["code"] == "RESERVATION_CONFLICT"

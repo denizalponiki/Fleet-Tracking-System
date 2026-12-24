@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import params
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -44,7 +44,10 @@ def _unit_of_work() -> Iterator[Session]:
         session.close()
 
 
-def get_session(session: Annotated[Session, Depends(_unit_of_work, scope="function")]) -> Session:
+TransactionSession = Annotated[Session, params.Depends(dependency=_unit_of_work, scope="function")]
+
+
+def get_session(session: TransactionSession) -> Session:
     """FastAPI dependency: one session and one transaction per request.
 
     `scope="function"` ends the unit of work before the response is sent. With FastAPI's default
