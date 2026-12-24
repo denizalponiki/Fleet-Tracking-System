@@ -1,8 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { App, ROUTER_FUTURE } from '../App';
 import { AuthProvider } from '../auth/AuthContext';
+import { ALERT_POLL_MS } from '../maintenance/openAlerts';
+import { OpenAlertsProvider } from '../maintenance/OpenAlertsProvider';
 import { DashboardPage } from './DashboardPage';
 import { CarbonReportPage, CostReportPage, UtilizationReportPage } from './ReportPages';
 import { csvFileName, periodFromQuery, periodText, perKm, presets, validatePeriod } from './reports';
@@ -166,6 +168,42 @@ describe('Reports dashboard (US-45)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Last month' }));
     await waitFor(() => expect(server.lastQuery('/reports/summary')).toEqual(presets()[1]!.period));
     expect(screen.getByRole('button', { name: 'Last month' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('renews the alerts and the summary with every poll of the alert count, and keeps them when a poll fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let phase: 'before' | 'after' | 'offline' = 'before';
+      const none = { content: [], page: { page: 0, size: 3, totalElements: 0, totalPages: 0 } };
+      const answer = (before: unknown, after: unknown) => () => (phase === 'offline' ? json(FORBIDDEN, 403) : json(phase === 'before' ? before : after));
+      const server = stubApi({
+        '/maintenance/alerts': answer(none, ALERTS),
+        '/reports/summary': answer({ ...SUMMARY, openMaintenanceAlerts: 0 }, SUMMARY),
+      });
+      render(
+        <MemoryRouter initialEntries={[`/dashboard${QUERY}`]} future={ROUTER_FUTURE}>
+          <OpenAlertsProvider role="FLEET_MANAGER">
+            <DashboardPage />
+          </OpenAlertsProvider>
+        </MemoryRouter>,
+      );
+      expect(await screen.findByText('No open maintenance alerts.')).toBeInTheDocument();
+      await waitFor(() => expect(tile('Open alerts')).toHaveTextContent('0'));
+      expect(server.calls('/reports/summary')).toHaveLength(1);
+
+      phase = 'after';
+      await act(() => vi.advanceTimersByTimeAsync(ALERT_POLL_MS));
+      expect(await screen.findByText('Oil change due in 100 km.')).toBeInTheDocument();
+      await waitFor(() => expect(tile('Open alerts')).toHaveTextContent('4'));
+      expect(server.lastQuery('/reports/summary')).toEqual(PERIOD);
+
+      phase = 'offline';
+      await act(() => vi.advanceTimersByTimeAsync(ALERT_POLL_MS));
+      expect(screen.getByText('Oil change due in 100 km.')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('AC2: a staff member who opens the dashboard URL is kept out and no report is requested', async () => {

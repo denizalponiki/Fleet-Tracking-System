@@ -6,6 +6,7 @@ import { Chip } from '../components/Chip';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
+import { Plate } from '../components/Plate';
 import { formatDay, km, monthGrid, monthName, monthOf, monthRange, shiftMonth, today, type CalendarEntry, type Month } from './maintenance';
 import { showLoadingLater } from './useLoad';
 
@@ -105,14 +106,20 @@ export function MaintenanceCalendarPage() {
                       <td
                         key={cell.date}
                         aria-current={isToday ? 'date' : undefined}
-                        className={`h-[90px] rounded-lg p-1.5 align-top ${cell.inMonth ? 'bg-field' : ''} ${isToday ? 'ring-2 ring-navy' : ''}`}
+                        className={`relative h-14 rounded-lg p-1.5 align-top sm:h-[90px] ${cell.inMonth ? 'bg-field' : ''} ${isToday ? 'ring-2 ring-navy' : ''}`}
                       >
                         <span className={`text-xs font-semibold ${!cell.inMonth ? 'font-normal text-slate-500' : cell.weekend ? 'text-primary' : 'text-navy'}`}>{cell.day}</span>
                         {items.map((e) => (
                           <p key={`${e.vehicleId}-${e.ruleCode}`} data-testid="calendar-entry" className={`mt-1 rounded px-1.5 py-1 text-[11px] leading-tight ${ENTRY_TONE[e.status]}`}>
-                            <span className="block font-semibold">{e.plate}</span>
-                            <span className="block">{label(e.ruleCode)}</span>
-                            <span className="block">{label(e.status)}</span>
+                            {/* A phone has no room for the text: a mark in the cell, and the details in "Upcoming" below. */}
+                            <span aria-hidden="true" className="block h-1.5 rounded-full bg-current sm:hidden" />
+                            <span className="sr-only sm:not-sr-only">
+                              <span className="mb-1 block">
+                                <Plate size="xs" wrap>{e.plate}</Plate>
+                              </span>
+                              <span className="block">{label(e.ruleCode)}</span>
+                              <span className="block">{label(e.status)}</span>
+                            </span>
                           </p>
                         ))}
                       </td>
@@ -141,7 +148,7 @@ export function MaintenanceCalendarPage() {
                 {upcoming.map((e) => (
                   <li key={`${e.vehicleId}-${e.ruleCode}`} className="rounded-xl bg-field p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-bold text-navy">{e.plate}</p>
+                      <Plate>{e.plate}</Plate>
                       <Chip tone={statusTone(e.status)}>{label(e.status)}</Chip>
                     </div>
                     <p className="mt-1 text-sm font-medium text-slate-800">

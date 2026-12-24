@@ -13,4 +13,19 @@ Destinations are loaded from the reservation public API catalog, with stable UUI
 
 Three canonical vehicles are seeded: 06 FS 101 (39,900 km, 100 km to oil service), 06 FS 102 (59,450 km, 550 km to oil service), and 06 FS 103 (12,300 km, five seats). IDs match OpenAPI. The migration supplies maintenance rules; the seed creates one plan per active rule for new vehicles. Service dates use the current Istanbul date, other rules start at current mileage, and fuel/tank choices not fixed by the contract are synthetic. Existing vehicles are not reset on rerun. Use a fresh dedicated database to replay the initial demo. Reservations and subsequent maintenance outcomes are created during the demo, not preloaded.
 
-Docker startup wiring remains separate in #340; seed execution is explicit and requires DEMO_SEED_PASSWORD.
+## One-command demo startup
+
+Use a separate Compose project and a fresh database volume for the jury demo.
+Configure the root .env as described in docs/docker-compose.md and add a unique
+DEMO_SEED_PASSWORD (at least eight characters). Keep it out of version control.
+Stop any stack using ports 8080 or 8000 first.
+
+```sh
+docker compose -p fleetsync-demo -f docker-compose.yml -f compose.demo.yml up --build -d --wait
+```
+
+Open http://localhost:8080/login and sign in as manager@fleetsync.example,
+driver@fleetsync.example, passenger@fleetsync.example or maintenance@fleetsync.example.
+The override migrates and seeds before the API starts. A failed seed stops startup.
+The ordinary docker-compose.yml does not load demo users. Existing demo passwords
+are preserved on restart. Stop the demo with `docker compose -p fleetsync-demo down`.

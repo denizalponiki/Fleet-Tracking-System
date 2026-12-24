@@ -198,28 +198,28 @@ export function UsersPage() {
           <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="overflow-hidden rounded-2xl bg-white shadow-card">
               <div role="region" aria-label="User list" tabIndex={0} className="relative overflow-x-auto">
-                <table className="w-full min-w-[520px] text-sm">
+                <table className="w-full min-w-[480px] text-sm">
                   <caption className="sr-only">Users</caption>
                   <thead className="bg-[#EAF3FA] text-left text-xs uppercase tracking-wide text-navy">
                     <tr>
-                      <th scope="col" className="px-6 py-3 font-bold">User</th>
-                      <th scope="col" className="px-3 py-3 font-bold">Role</th>
-                      <th scope="col" className="px-3 py-3 font-bold">Department</th>
-                      <th scope="col" className="px-6 py-3 font-bold">Licences</th>
+                      <th scope="col" className="py-3 pl-6 pr-2 font-bold">User</th>
+                      <th scope="col" className="px-2 py-3 font-bold">Role</th>
+                      <th scope="col" className="px-2 py-3 font-bold">Department</th>
+                      <th scope="col" className="py-3 pl-2 pr-6 font-bold">Licences</th>
                     </tr>
                   </thead>
                   <tbody>
                     {shown.map((u) => (
                       <tr key={u.id} data-testid="user-row" className={`border-t border-line/60 ${u.id === selectedId ? 'bg-tint-100' : ''}`}>
-                        <th scope="row" className="min-w-[190px] px-6 py-3.5 text-left font-normal">
+                        <th scope="row" className="min-w-[140px] py-3.5 pl-6 pr-2 text-left font-normal">
                           <span className="block font-semibold text-navy [overflow-wrap:anywhere]">{u.fullName}</span>
                           <span className="block text-xs text-slate-600 [overflow-wrap:anywhere]">{u.email}</span>
                         </th>
-                        <td className="whitespace-nowrap px-3 py-3.5">
+                        <td className="whitespace-nowrap px-2 py-3.5">
                           <Chip tone={u.role === 'STAFF' ? 'neutral' : 'info'}>{ROLE_LABEL[u.role]}</Chip>
                         </td>
-                        <td className="px-3 py-3.5 text-slate-700">{u.department || '—'}</td>
-                        <td className="px-6 py-3.5">
+                        <td className="px-2 py-3.5 text-slate-700">{u.department || '—'}</td>
+                        <td className="py-3.5 pl-2 pr-6">
                           <button
                             type="button"
                             aria-pressed={u.id === selectedId}

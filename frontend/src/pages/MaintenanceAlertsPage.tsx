@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
+import { Plate, PlateText } from '../components/Plate';
 import { useOpenAlerts } from '../maintenance/openAlerts';
 import { formatDateTime, km, recordServiceLink, type MaintenanceAlert } from './maintenance';
 import { showLoadingLater } from './useLoad';
@@ -28,7 +29,9 @@ function SummaryCard({ icon, title, value, note }: { icon: IconName; title: stri
         <h2 className="text-[15px] font-medium text-slate-800">{title}</h2>
       </div>
       <p className="text-4xl font-bold text-navy">{value}</p>
-      <p className="text-[13px] text-slate-600">{note}</p>
+      <p className="text-[13px] text-slate-600">
+        <PlateText>{note}</PlateText>
+      </p>
     </div>
   );
 }
@@ -96,7 +99,7 @@ export function MaintenanceAlertsPage() {
             icon="car"
             title="Service due"
             value={duePlates.length}
-            note={duePlates.length ? duePlates.join(', ') : 'No vehicle is due'}
+            note={duePlates.length ? duePlates.join('  ') : 'No vehicle is due'}
           />
           <SummaryCard icon="calendar" title="Due soon" value={dueSoon.length} note="Within the warning threshold" />
         </div>
@@ -133,7 +136,7 @@ export function MaintenanceAlertsPage() {
             {load.tab === 'OPEN' ? 'No open alerts. Every vehicle is within its service intervals.' : 'No resolved alerts yet.'}
           </p>
         ) : (
-          <div className="relative overflow-x-auto rounded-2xl bg-white shadow-card">
+          <div role="region" aria-label="Alert list" tabIndex={0} className="relative overflow-x-auto rounded-2xl bg-white shadow-card">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-tint-100 text-xs uppercase tracking-wide text-navy">
                 <tr>
@@ -153,13 +156,15 @@ export function MaintenanceAlertsPage() {
                 {alerts.map((alert) => (
                   <tr key={alert.id} data-testid="alert-row" className="border-t border-line align-middle">
                     <th scope="row" className="whitespace-nowrap px-6 py-4 font-semibold text-navy">
-                      {alert.plate}
+                      <Plate>{alert.plate}</Plate>
                     </th>
                     <td className="px-4 py-4">{label(alert.ruleCode)}</td>
                     <td className="px-4 py-4">
                       <Chip tone={statusTone(alert.level)}>{label(alert.level)}</Chip>
                     </td>
-                    <td className="px-4 py-4 text-slate-800">{alert.message}</td>
+                    <td className="px-4 py-4 text-slate-800">
+                      <PlateText>{alert.message}</PlateText>
+                    </td>
                     <td className="whitespace-nowrap px-4 py-4 text-slate-700">
                       {formatDateTime(load.tab === 'RESOLVED' && alert.resolvedAt ? alert.resolvedAt : alert.createdAt)}
                       {alert.odometerKmAtAlert != null && <span className="block text-xs text-slate-500">at {km(alert.odometerKmAtAlert)}</span>}

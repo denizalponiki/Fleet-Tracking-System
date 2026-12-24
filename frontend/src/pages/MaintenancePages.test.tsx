@@ -5,6 +5,7 @@ import { App, ROUTER_FUTURE } from '../App';
 import { AuthProvider } from '../auth/AuthContext';
 import { ALERT_POLL_MS, useOpenAlerts } from '../maintenance/openAlerts';
 import { OpenAlertsProvider } from '../maintenance/OpenAlertsProvider';
+import { sentence } from '../test/sentence';
 import { MaintenanceCalendarPage } from './MaintenanceCalendarPage';
 import { formatDay, monthGrid, monthRange, recordServiceLink, shiftMonth, validateService, type MaintenanceAlert } from './maintenance';
 import { RecordServicePage } from './RecordServicePage';
@@ -151,7 +152,7 @@ describe('US-43 maintenance screens', () => {
     await user.type(screen.getByLabelText('Notes (optional)'), 'Oil and filter changed.');
     await user.click(screen.getByRole('button', { name: 'Save service record' }));
 
-    expect(await screen.findByText('06 FS 102 is available again. 1 alert was resolved.')).toBeInTheDocument();
+    expect(await screen.findByText(sentence('06 FS 102 is available again. 1 alert was resolved.'))).toBeInTheDocument();
     expect(screen.getByText('Available')).toBeInTheDocument();
     expect(backend.recordBody()).toMatchObject({ vehicleId: 'v102', ruleCodes: ['OIL_CHANGE'], odometerKm: 60025, notes: 'Oil and filter changed.' });
     expect(await screen.findByRole('link', { name: 'Open alerts 1' })).toBeInTheDocument();
