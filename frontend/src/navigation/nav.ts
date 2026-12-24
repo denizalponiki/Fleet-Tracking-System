@@ -19,6 +19,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Return checklist', to: '/handover/return', sub: true },
     { label: 'Ride matches', to: '/rides', icon: 'users' },
     { label: 'Fuel receipts', to: '/fuel-receipts', icon: 'fuel' },
+    { label: 'Expenses', to: '/expenses', icon: 'receipt' },
     { label: 'Report damage', to: '/damage-reports', icon: 'alert' },
   ],
   MAINTENANCE_OFFICER: [
