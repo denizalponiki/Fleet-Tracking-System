@@ -120,17 +120,17 @@ describe('US-43 maintenance screens', () => {
     fakeBackend();
     await signInAt('/login');
 
-    expect(await screen.findByRole('link', { name: '2 open alerts' })).toHaveAttribute('href', '/maintenance/alerts');
+    expect(await screen.findByRole('link', { name: 'Open alerts 2' })).toHaveAttribute('href', '/maintenance/alerts');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: /Alerts\s*2 open/ })).toBeInTheDocument();
 
     const rows = await screen.findAllByTestId('alert-row');
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getByText('06 FS 102')).toBeInTheDocument();
-    expect(within(rows[0]!).getByText('DUE')).toBeInTheDocument();
+    expect(within(rows[0]!).getByText('Due')).toBeInTheDocument();
     expect(within(rows[0]!).getByText(/10,000 km service is due/)).toBeInTheDocument();
     expect(within(rows[0]!).getByText('at 60,020 km')).toBeInTheDocument();
-    expect(screen.getByText('1 DUE · 1 DUE_SOON')).toBeInTheDocument();
+    expect(screen.getByText('1 due · 1 due soon')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open (2)' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -140,10 +140,10 @@ describe('US-43 maintenance screens', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Record service for 06 FS 102' }));
     expect(await screen.findByRole('heading', { name: 'Record service', level: 1 })).toBeInTheDocument();
-    expect(await screen.findByLabelText('Odometer (km)')).toHaveValue(60020);
+    expect(await screen.findByLabelText('Odometer (km)')).toHaveValue('60020');
     expect(screen.getByLabelText('Vehicle')).toHaveValue('v102');
-    expect(screen.getByRole('checkbox', { name: /OIL_CHANGE/ })).toBeChecked();
-    expect(screen.queryByRole('checkbox', { name: /OLD_RULE/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Oil change/ })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /Old rule/ })).not.toBeInTheDocument();
     expect(within(screen.getByTestId('linked-alert')).getByText('06 FS 102')).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Odometer (km)'));
@@ -151,10 +151,10 @@ describe('US-43 maintenance screens', () => {
     await user.type(screen.getByLabelText('Notes (optional)'), 'Oil and filter changed.');
     await user.click(screen.getByRole('button', { name: 'Save service record' }));
 
-    expect(await screen.findByText('06 FS 102 is AVAILABLE again. 1 alert was resolved.')).toBeInTheDocument();
-    expect(screen.getByText('AVAILABLE')).toBeInTheDocument();
+    expect(await screen.findByText('06 FS 102 is available again. 1 alert was resolved.')).toBeInTheDocument();
+    expect(screen.getByText('Available')).toBeInTheDocument();
     expect(backend.recordBody()).toMatchObject({ vehicleId: 'v102', ruleCodes: ['OIL_CHANGE'], odometerKm: 60025, notes: 'Oil and filter changed.' });
-    expect(await screen.findByRole('link', { name: '1 open alert' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Open alerts 1' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Back to alerts' }));
     const rows = await screen.findAllByTestId('alert-row');
@@ -199,7 +199,7 @@ describe('US-43 maintenance screens', () => {
   it('shows the indicator to the fleet manager without a record button link target', async () => {
     fakeBackend(MANAGER);
     await signInAt('/login');
-    expect(await screen.findByRole('status', { name: '2 open alerts' })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'Open alerts 2' })).toBeInTheDocument();
   });
 
   it('polls the open-alert count every 60 seconds', async () => {
@@ -263,9 +263,9 @@ describe('Maintenance calendar (M3)', () => {
     expect(screen.getByRole('cell', { current: 'date' })).toHaveTextContent('22');
     // Only services from today on are "upcoming".
     const upcoming = within(screen.getByRole('heading', { name: 'Upcoming' }).parentElement!);
-    expect(upcoming.getByText('OIL_CHANGE · 26 Nov 2026')).toBeInTheDocument();
+    expect(upcoming.getByText('Oil change · 26 Nov 2026')).toBeInTheDocument();
     expect(upcoming.getByText('Estimated from mileage')).toBeInTheDocument();
-    expect(upcoming.queryByText(/INSPECTION/)).not.toBeInTheDocument();
+    expect(upcoming.queryByText(/Inspection/)).not.toBeInTheDocument();
 
     const url = new URL(fetchMock.mock.calls[0]![0].url);
     expect(Object.fromEntries(url.searchParams)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
@@ -287,6 +287,8 @@ describe('maintenance helpers', () => {
     expect(weeks).toHaveLength(6);
     expect(weeks[0]![0]).toMatchObject({ date: '2026-10-26', inMonth: false });
     expect(weeks[0]![6]).toMatchObject({ date: '2026-11-01', inMonth: true, weekend: true });
+    // December 2026 needs five weeks; the sixth keeps the calendar from changing its height.
+    expect(monthGrid({ year: 2026, month: 11 })).toHaveLength(6);
     expect(monthRange({ year: 2026, month: 1 })).toEqual({ from: '2026-02-01', to: '2026-02-28' });
     expect(shiftMonth({ year: 2026, month: 11 }, 1)).toEqual({ year: 2027, month: 0 });
     expect(formatDay('2026-11-26')).toBe('26 Nov 2026');
@@ -325,8 +327,8 @@ describe('RecordServicePage on its own', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('checkbox', { name: /OIL_CHANGE/ })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /TIRE_LIFE/ })).not.toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: /Oil change/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Tyre life/ })).not.toBeChecked();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

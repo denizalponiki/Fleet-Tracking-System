@@ -48,7 +48,7 @@ class DomainEvent:
 | `vehicle_id` | UUID | Returned vehicle | Rule evaluation |
 | `odometer_km` | int | Odometer at return, already written to the vehicle | Km-based rules (`intervalKm`), `odometerKmAtAlert` |
 | `trip_km` | int | `odometer_km` − pickup odometer | Alert message |
-| `severe_damage_reported` | bool | At least one `SEVERE` damage in this return | No; read back by `handover` for the final status (§3) |
+| `severe_damage_reported` | bool | At least one `SEVERE` damage in this return, or reported during the trip (`state_diagrams.md` SM-1) | No; read back by `handover` for the final status (§3) |
 
 ```python
 # backend/app/modules/handover/events.py
@@ -95,7 +95,7 @@ class TripEvaluationResult:
 
 `handover` then sets the vehicle status **once**, from `IN_USE`:
 
-| Severe damage in the return? | `any_rule_due`? | Final status | Transition (`state_diagrams.md` §1) |
+| Severe damage in the return or during the trip? | `any_rule_due`? | Final status | Transition (`state_diagrams.md` §1) |
 |---|---|---|---|
 | Yes | any | `OUT_OF_SERVICE` | `IN_USE → OUT_OF_SERVICE` |
 | No | Yes | `IN_MAINTENANCE` | `IN_USE → IN_MAINTENANCE` |
@@ -107,7 +107,7 @@ One writer and one transition keep the state machine valid: if `maintenance` set
 
 ## 4. Steps inside `recordReturn` (one transaction)
 
-1. Validate: reservation `ACTIVE`; return odometer ≥ pickup odometer (else 422 `ODOMETER_DECREASED`); required checklist items present.
+1. Validate: reservation `ACTIVE`; return odometer ≥ pickup odometer (else 422 `ODOMETER_DECREASED`) and at most 10,000 km above it (else 400 `VALIDATION_ERROR`); required checklist items present.
 2. Store the `RETURN` handover record, its items and damages.
 3. Compute `tripKm` and `kmLimitExceeded` (`tripKm > estimatedKm × 1.3`).
 4. `vehicle.updateOdometer(odometerKm)`.
@@ -140,7 +140,7 @@ sequenceDiagram
 
 ## 5. Damage reports
 
-`handover` sets `OUT_OF_SERVICE` for a `SEVERE` damage by calling `vehicle/api.py` directly (allowed dependency `handover → vehicle`); no event is published. A `SevereDamageReported` event can be added later if a notification subscriber needs it.
+`handover` sets `OUT_OF_SERVICE` for a `SEVERE` damage by calling `vehicle/api.py` directly (allowed dependency `handover → vehicle`); no event is published. For `POST /damage-reports` (US-28) this happens at once when the vehicle is `AVAILABLE`, and at the return when it is `IN_USE` (`state_diagrams.md` SM-1). A `SevereDamageReported` event can be added later if a notification subscriber needs it.
 
 ## 6. Tests
 

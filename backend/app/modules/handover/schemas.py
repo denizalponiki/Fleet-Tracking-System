@@ -78,7 +78,15 @@ class NewDamageRequest(BaseModel):
     area: DamageArea
     severity: DamageSeverity
     description: str = Field(min_length=3, max_length=500)
-    photo_url: str | None = Field(default=None, alias="photoUrl", max_length=2000)
+    # http(s) only: the web application shows this value as a link.
+    photo_url: str | None = Field(default=None, alias="photoUrl", max_length=2000, pattern=r"^https?://\S+$")
+
+
+class NewDamageReportRequest(NewDamageRequest):
+    """NewDamageReport in docs/openapi.yaml: body of POST /damage-reports."""
+
+    vehicle_id: UUID = Field(alias="vehicleId")
+    reservation_id: UUID | None = Field(default=None, alias="reservationId")
 
 
 class ReturnRequest(BaseModel):
@@ -120,3 +128,19 @@ class ReturnResultResponse(BaseModel):
     km_limit_exceeded: bool = Field(alias="kmLimitExceeded")
     vehicle_status: str = Field(alias="vehicleStatus")
     maintenance_alerts: list[MaintenanceAlertResponse] = Field(alias="maintenanceAlerts")
+
+
+class DamageReportResponse(BaseModel):
+    """DamageReport in docs/openapi.yaml."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: UUID
+    vehicle_id: UUID = Field(alias="vehicleId")
+    reservation_id: UUID | None = Field(default=None, alias="reservationId")
+    area: str
+    severity: str
+    description: str
+    photo_url: str | None = Field(default=None, alias="photoUrl")
+    reported_by: UserSummaryResponse = Field(alias="reportedBy")
+    reported_at: datetime = Field(alias="reportedAt")

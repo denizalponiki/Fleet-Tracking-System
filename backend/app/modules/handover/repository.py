@@ -1,11 +1,12 @@
 """SQLAlchemy queries for the handover module's own tables (docs/uml/er_diagram.md §3)."""
 
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.handover.models import HandoverRecordModel
+from app.modules.handover.models import DamageReportModel, HandoverRecordModel
 
 
 class HandoverRepository:
@@ -24,3 +25,31 @@ class HandoverRepository:
             HandoverRecordModel.reservation_id == reservation_id, HandoverRecordModel.type == handover_type
         )
         return self._session.scalars(query).one_or_none()
+
+    def add_damage(self, damage: DamageReportModel) -> DamageReportModel:
+        """Stage a damage reported outside a handover (US-28)."""
+        self._session.add(damage)
+        self._session.flush()
+        return damage
+
+    def list_damages(self, vehicle_id: UUID) -> list[DamageReportModel]:
+        """Every damage of the vehicle, reported on its own or in a return, newest first (US-28 AC2)."""
+        query = (
+            select(DamageReportModel)
+            .where(DamageReportModel.vehicle_id == vehicle_id)
+            .order_by(DamageReportModel.reported_at.desc(), DamageReportModel.id)
+        )
+        return list(self._session.scalars(query))
+
+    def has_severe_damage_since(self, vehicle_id: UUID, since: datetime) -> bool:
+        """True if a SEVERE damage was reported for the vehicle at or after `since` (SM-1)."""
+        query = (
+            select(DamageReportModel.id)
+            .where(
+                DamageReportModel.vehicle_id == vehicle_id,
+                DamageReportModel.severity == "SEVERE",
+                DamageReportModel.reported_at >= since,
+            )
+            .limit(1)
+        )
+        return self._session.scalar(query) is not None

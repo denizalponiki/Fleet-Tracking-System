@@ -24,6 +24,7 @@ class ReservationInfo:
     requester_id: UUID
     status: str
     estimated_km: int
+    start_at: datetime
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,9 @@ class OtherModules(Protocol):
 class HandoverStore(Protocol):
     def add(self, record: HandoverRecordModel) -> HandoverRecordModel: ...
     def find(self, reservation_id: UUID, handover_type: str) -> HandoverRecordModel | None: ...
+    def add_damage(self, damage: DamageReportModel) -> DamageReportModel: ...
+    def list_damages(self, vehicle_id: UUID) -> list[DamageReportModel]: ...
+    def has_severe_damage_since(self, vehicle_id: UUID, since: datetime) -> bool: ...
 
 
 @dataclass(frozen=True)
@@ -117,6 +121,19 @@ class ReturnView:
     km_limit_exceeded: bool
     vehicle_status: str
     maintenance_alerts: tuple[AlertInfo, ...]
+
+
+@dataclass(frozen=True)
+class DamageInput:
+    vehicle_id: UUID
+    reservation_id: UUID | None
+    damage: NewDamage
+
+
+@dataclass(frozen=True)
+class DamageView:
+    report: DamageReportModel
+    reported_by: UserInfo
 
 
 # ------------------------------------------------------------------ use cases
@@ -158,6 +175,8 @@ def record_pickup(
             403, "FORBIDDEN", "Only the driver of the reservation or a fleet manager can pick it up."
         )
     domain.ensure_can_pick_up(reservation.status)
+    now = datetime.now(UTC)
+    domain.ensure_pickup_window_open(reservation.start_at, now)
     domain.ensure_checklist_complete(HandoverType.PICKUP, data.items)
 
     vehicle = modules.get_vehicle(reservation.vehicle_id)
@@ -166,6 +185,7 @@ def record_pickup(
     domain.ensure_odometer_not_decreased(
         data.odometer_km, vehicle.odometer_km, "the vehicle's recorded mileage"
     )
+    domain.ensure_plausible_odometer(data.odometer_km, vehicle.odometer_km, "the vehicle's recorded mileage")
 
     record = store.add(
         HandoverRecordModel(
@@ -176,7 +196,7 @@ def record_pickup(
             fuel_level_percent=data.fuel_level_percent,
             notes=data.notes,
             recorded_by=user.id,
-            recorded_at=datetime.now(UTC),
+            recorded_at=now,
             items=[HandoverItemModel(code=i.code, ok=i.ok, note=i.note) for i in data.items],
         )
     )
@@ -210,8 +230,12 @@ def record_return(
             409, "INVALID_RESERVATION_STATE", "The reservation has no pickup record to return against."
         )
     trip_km = domain.trip_km(pickup.odometer_km, data.odometer_km)  # 422 ODOMETER_DECREASED
+    domain.ensure_plausible_odometer(data.odometer_km, pickup.odometer_km, "the pickup mileage")
     km_limit_exceeded = domain.is_km_limit_exceeded(trip_km, reservation.estimated_km)
-    severe_damage = domain.severe_damage_reported(data.damages)
+    # SM-1: a SEVERE damage reported during the trip (POST /damage-reports) counts at the return.
+    severe_damage = domain.severe_damage_reported(data.damages) or store.has_severe_damage_since(
+        reservation.vehicle_id, pickup.recorded_at
+    )
 
     now = datetime.now(UTC)
     record = store.add(
@@ -267,3 +291,49 @@ def record_return(
         vehicle_status=final_status,
         maintenance_alerts=evaluation.alerts,
     )
+
+
+def report_damage(
+    data: DamageInput, user: CurrentUser, store: HandoverStore, modules: OtherModules
+) -> DamageView:
+    """US-28 (T-28.1): save a damage found outside a handover; any signed-in user can report one."""
+    vehicle = modules.get_vehicle(data.vehicle_id)
+    if vehicle is None:
+        raise DomainError(404, "NOT_FOUND", f"No vehicle with id {data.vehicle_id}.")
+    if data.reservation_id is not None:
+        reservation = modules.get_reservation(data.reservation_id)
+        if reservation is None:
+            raise DomainError(404, "NOT_FOUND", f"No reservation with id {data.reservation_id}.")
+        if reservation.vehicle_id != vehicle.id:
+            message = "The reservation is for another vehicle."
+            raise DomainError(
+                400, "VALIDATION_ERROR", message, errors=[{"field": "reservationId", "message": message}]
+            )
+
+    report = store.add_damage(
+        DamageReportModel(
+            id=uuid4(),
+            vehicle_id=vehicle.id,
+            reservation_id=data.reservation_id,
+            area=data.damage.area,
+            severity=data.damage.severity,
+            description=data.damage.description,
+            photo_url=data.damage.photo_url,
+            reported_by=user.id,
+            reported_at=datetime.now(UTC),
+        )
+    )
+    if domain.damage_changes_vehicle_status(data.damage.severity, vehicle.status):
+        modules.change_vehicle_status(
+            vehicle.id, "OUT_OF_SERVICE", reason="Severe damage reported", changed_by=user.id
+        )
+    return DamageView(report=report, reported_by=modules.get_user(user.id))
+
+
+def list_vehicle_damages(vehicle_id: UUID, store: HandoverStore, modules: OtherModules) -> list[DamageView]:
+    """US-28 (T-28.2): the vehicle's damage history, newest first."""
+    if modules.get_vehicle(vehicle_id) is None:
+        raise DomainError(404, "NOT_FOUND", f"No vehicle with id {vehicle_id}.")
+    reports = store.list_damages(vehicle_id)
+    reporters = {user_id: modules.get_user(user_id) for user_id in {r.reported_by for r in reports}}
+    return [DamageView(report=r, reported_by=reporters[r.reported_by]) for r in reports]
