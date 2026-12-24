@@ -220,3 +220,84 @@ def test_us03_other_staff_cannot_view_driver_profile_returns_403(
     )
     assert res.status_code == 403
     assert res.json()["code"] == "FORBIDDEN"
+
+
+@pytest.mark.parametrize(
+    ("issued_at", "expires_at", "expected_field"),
+    [
+        ("0001-01-01", "2030-01-01", "issuedAt"),
+        ("2024-01-01", "9999-12-31", "expiresAt"),
+        ("0001-01-01", "0001-12-31", "issuedAt"),
+        ("9999-01-01", "9999-12-31", "expiresAt"),
+    ],
+)
+def test_us03_unrealistic_license_years_return_400(
+    identity_client: TestClient,
+    staff_driver: UserModel,
+    issued_at: str,
+    expires_at: str,
+    expected_field: str,
+):
+    res = identity_client.post(
+        f"/api/v1/drivers/{staff_driver.id}/licenses",
+        headers=_headers(staff_driver.id, Role.STAFF),
+        json={
+            "licenseClass": "B",
+            "licenseNumber": "TR-B-30001",
+            "issuedAt": issued_at,
+            "expiresAt": expires_at,
+        },
+    )
+    assert res.status_code == 400
+    assert res.json()["code"] == "VALIDATION_ERROR"
+    assert any(err["field"] == expected_field for err in res.json()["errors"])
+
+
+@pytest.mark.parametrize(
+    "bad_number",
+    [
+        "TR-🚗-1234",
+        "🚗🚗🚗",
+        "TR@12345",
+        "TR/12345",
+        "---",
+        "   ",
+    ],
+)
+def test_us03_invalid_license_number_returns_400(
+    identity_client: TestClient,
+    staff_driver: UserModel,
+    bad_number: str,
+):
+    today = date.today()
+    res = identity_client.post(
+        f"/api/v1/drivers/{staff_driver.id}/licenses",
+        headers=_headers(staff_driver.id, Role.STAFF),
+        json={
+            "licenseClass": "B",
+            "licenseNumber": bad_number,
+            "issuedAt": (today - timedelta(days=30)).isoformat(),
+            "expiresAt": (today + timedelta(days=365)).isoformat(),
+        },
+    )
+    assert res.status_code == 400
+    assert res.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_us03_turkish_letters_spaces_and_hyphens_in_license_number_allowed(
+    identity_client: TestClient,
+    staff_driver: UserModel,
+):
+    today = date.today()
+    res = identity_client.post(
+        f"/api/v1/drivers/{staff_driver.id}/licenses",
+        headers=_headers(staff_driver.id, Role.STAFF),
+        json={
+            "licenseClass": "B",
+            "licenseNumber": "TR-ÇĞİÖŞÜ 1234",
+            "issuedAt": (today - timedelta(days=30)).isoformat(),
+            "expiresAt": (today + timedelta(days=365)).isoformat(),
+        },
+    )
+    assert res.status_code == 201
+    assert res.json()["licenseNumber"] == "TR-ÇĞİÖŞÜ 1234"

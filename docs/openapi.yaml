@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FleetSync API
-  version: 1.0.0
+  version: 1.1.0
   summary: Smart fleet management, periodic maintenance and carpooling platform
   description: |
     REST API contract for FleetSync (API-first). This file is the single source of truth:
@@ -161,6 +161,32 @@ paths:
                 status: 409
                 code: DUPLICATE_EMAIL
                 detail: A user with elif.demir@campus.edu.tr already exists.
+
+
+  /users/{userId}/password:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        description: Target user id
+        schema: { type: string, format: uuid }
+    put:
+      operationId: resetUserPassword
+      tags: [auth]
+      summary: Reset a user's password
+      description: 'Requires role: FLEET_MANAGER.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204':
+          description: Password updated
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ---------------------------------------------------------------- drivers
   /drivers/{driverId}:
@@ -1179,7 +1205,7 @@ paths:
       operationId: getMaintenanceCalendar
       tags: [maintenance]
       summary: Return expected maintenance in a date range for the calendar view
-      description: For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days.
+      description: For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days. If the rule also has a month interval, the earlier date is returned.
       parameters:
         - $ref: '#/components/parameters/FromDate'
         - $ref: '#/components/parameters/ToDate'
@@ -1202,6 +1228,7 @@ paths:
       description: |
         Requires role: MAINTENANCE_OFFICER. The plans of the listed rules are reset (last service km / date),
         and open alerts for those rules become RESOLVED. If no rule of the vehicle is still DUE, the vehicle becomes AVAILABLE.
+        A mileage more than 10,000 km above the vehicle's recorded mileage is rejected with 400 VALIDATION_ERROR (field odometerKm).
       requestBody:
         required: true
         content:
@@ -1246,7 +1273,13 @@ paths:
       description: |
         For full-tank receipts, L/100 km is calculated against the previous full tank. Consumption more than 25% above
         the vehicle's average produces a `CONSUMPTION_SPIKE` anomaly; a receipt outside any reservation produces
-        `OUTSIDE_RESERVATION`. The receipt is saved in both cases.
+        `OUTSIDE_RESERVATION`. The receipt is saved in both cases. A receipt has at most one anomaly; when both
+        apply, `CONSUMPTION_SPIKE` is stored, so that the interval also stays out of the baseline.
+
+        The mileage cannot be lower than the vehicle's recorded mileage or the vehicle's latest receipt
+        (`422 ODOMETER_DECREASED`), and cannot be more than 10,000 km above the higher of the two
+        (`400 VALIDATION_ERROR` on `odometerKm`, as for handovers). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
+        (`409 DUPLICATE_FUEL_RECEIPT`).
       requestBody:
         required: true
         content:
@@ -1270,6 +1303,17 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The same receipt is already recorded
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://fleetsync.local/problems/duplicate-fuel-receipt
+                title: Duplicate fuel receipt
+                status: 409
+                code: DUPLICATE_FUEL_RECEIPT
+                detail: 'This receipt is already recorded for 06 FS 102: 48.5 L for 2,134.00 TL at 59,880 km, filled at 13 Nov 2026, 12:10.'
         '422':
           description: The receipt is physically impossible
           content:
@@ -1702,6 +1746,7 @@ components:
         - ODOMETER_DECREASED
         - CHECKLIST_INCOMPLETE
         - FUEL_EXCEEDS_TANK
+        - DUPLICATE_FUEL_RECEIPT
     PageMeta:
       type: object
       required: [page, size, totalElements, totalPages]
@@ -1774,6 +1819,15 @@ components:
         role: { $ref: '#/components/schemas/Role' }
         department: { type: string, maxLength: 100 }
         password: { type: string, minLength: 8, writeOnly: true }
+
+
+    ResetPasswordRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 8, writeOnly: true }
+
+
     DriverProfile:
       type: object
       required: [userId, fullName, licenses, canDrive]
@@ -1808,9 +1862,20 @@ components:
       required: [licenseClass, licenseNumber, issuedAt, expiresAt]
       properties:
         licenseClass: { $ref: '#/components/schemas/LicenseClass' }
-        licenseNumber: { type: string, minLength: 3, maxLength: 20 }
-        issuedAt: { type: string, format: date }
-        expiresAt: { type: string, format: date }
+        licenseNumber:
+          type: string
+          minLength: 3
+          maxLength: 20
+          pattern: '^[A-Za-zÇĞİÖŞÜçğıöşü0-9 -]+$'
+          description: Letters, digits, spaces, and hyphens only (must contain at least one letter or digit).
+        issuedAt:
+          type: string
+          format: date
+          description: Year must be between 1950 and 2100.
+        expiresAt:
+          type: string
+          format: date
+          description: Year must be between 1950 and 2100; must be after issuedAt and not in the past.
     DriverEligibility:
       type: object
       required: [driverId, vehicleId, eligible, reasons]
@@ -2173,11 +2238,12 @@ components:
         active: { type: boolean }
     MaintenanceRuleUpdate:
       type: object
+      description: A field that is not sent keeps its value. At least one of intervalKm or intervalMonths must stay set.
       properties:
-        intervalKm: { type: [integer, 'null'], minimum: 1 }
-        intervalMonths: { type: [integer, 'null'], minimum: 1 }
-        warnKm: { type: [integer, 'null'], minimum: 0 }
-        warnDays: { type: [integer, 'null'], minimum: 0 }
+        intervalKm: { type: [integer, 'null'], minimum: 1, maximum: 1000000 }
+        intervalMonths: { type: [integer, 'null'], minimum: 1, maximum: 1200 }
+        warnKm: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        warnDays: { type: [integer, 'null'], minimum: 0, maximum: 36500 }
         active: { type: boolean }
     RuleEvaluation:
       type: object
@@ -2316,9 +2382,13 @@ components:
         vehicleId: { type: string, format: uuid }
         plate: { $ref: '#/components/schemas/Plate' }
         type: { $ref: '#/components/schemas/FuelAnomalyType' }
-        measuredLPer100Km: { type: [number, 'null'], examples: [14.6] }
-        baselineLPer100Km: { type: [number, 'null'], examples: [10.8] }
-        deviationPercent: { type: [number, 'null'], examples: [35.2] }
+        measuredLPer100Km: { type: [number, 'null'], maximum: 9999.99, examples: [14.6] }
+        baselineLPer100Km: { type: [number, 'null'], maximum: 9999.99, examples: [10.8] }
+        deviationPercent:
+          type: [number, 'null']
+          maximum: 9999.99
+          description: Values above 9,999.99 (for example a full tank a few km after the last one) are stored and returned as 9,999.99. The same ceiling applies to `measuredLPer100Km` and `baselineLPer100Km`.
+          examples: [35.2]
         detectedAt: { type: string, format: date-time }
     ConsumptionSummary:
       type: object

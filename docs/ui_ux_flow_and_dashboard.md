@@ -45,6 +45,8 @@ The role overview includes supporting screens that do not have a separate story 
 |---|---|---|
 | My reservations / All reservations | Staff members see their own reservations and rides they joined as passengers; Fleet Managers can see all reservations. The screen shows reservation and trip details and provides cancellation where the reservation state allows it. | `GET /reservations`; `POST /reservations/{reservationId}/cancel` |
 | Users & licence verification | Fleet Managers can browse users, inspect a driver's profile and licence records, and record that a licence has been verified after checking the physical document. | `GET /users`; `GET /drivers/{driverId}`; `GET /drivers/{driverId}/licenses`; `POST /drivers/{driverId}/licenses/{licenseId}/verify` |
+| Vehicle details | Opened from a vehicle card. Fleet Managers edit the details, change the status with a reason (US-09), and see the service history (US-17) and the damage history (US-28). | `GET /vehicles/{vehicleId}`; `PATCH /vehicles/{vehicleId}`; `POST /vehicles/{vehicleId}/status`; `GET /vehicles/{vehicleId}/maintenance-records`; `GET /vehicles/{vehicleId}/damage-reports` |
+| Report damage | Staff members report damage they notice outside a pickup or return (US-28) and see what was already reported for the vehicle. | `POST /damage-reports`; `GET /vehicles/{vehicleId}/damage-reports` |
 
 ## 4. Main demo flow
 

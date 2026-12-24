@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PlateText } from './Plate';
 
 type Tone = 'info' | 'success' | 'warning' | 'danger';
 
@@ -13,8 +14,12 @@ const TONES: Record<Tone, string> = {
 export function Banner({ tone = 'info', title, children }: { tone?: Tone; title: string; children?: ReactNode }) {
   return (
     <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-xl border-l-4 px-5 py-3 ${TONES[tone]}`}>
-      <p className="text-sm font-semibold">{title}</p>
-      {children && <div className="mt-1 text-[13px]">{children}</div>}
+      <p className="text-sm font-semibold">
+        <PlateText>{title}</PlateText>
+      </p>
+      {children && <div className="mt-1 text-[13px]">
+          <PlateText>{children}</PlateText>
+        </div>}
     </div>
   );
 }

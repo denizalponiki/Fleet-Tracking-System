@@ -10,11 +10,13 @@ export const ALERT_ROLES: readonly Role[] = ['MAINTENANCE_OFFICER', 'FLEET_MANAG
 export type OpenAlerts = {
   /** Open alerts, or null before the first answer or for roles without the badge. */
   count: number | null;
+  /** Goes up with every later answer, so a page can reload what it shows together with the count. */
+  version: number;
   /** Ask again now, e.g. after a service record resolved alerts. */
   refresh: () => void;
 };
 
-export const OpenAlertsContext = createContext<OpenAlerts>({ count: null, refresh: () => {} });
+export const OpenAlertsContext = createContext<OpenAlerts>({ count: null, version: 0, refresh: () => {} });
 
 export function useOpenAlerts(): OpenAlerts {
   return useContext(OpenAlertsContext);
