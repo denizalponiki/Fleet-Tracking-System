@@ -83,17 +83,26 @@ def _create(
 def test_confirmed_and_completed_cover_inclusive_bounds(db_session: Session, status: str) -> None:
     _create(db_session, status=status)
 
+    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START - timedelta(hours=2)) is True
+    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START - timedelta(hours=1)) is True
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START) is True
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START + timedelta(hours=2)) is True
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, END) is True
-    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START - timedelta(seconds=1)) is False
+    assert (
+        reservation_api.has_reservation_at(db_session, VEHICLE_ID, START - timedelta(hours=2, seconds=1))
+        is False
+    )
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, END + timedelta(seconds=1)) is False
 
 
 def test_active_covers_late_return_after_end_at(db_session: Session) -> None:
     _create(db_session, status="ACTIVE")
 
-    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START - timedelta(seconds=1)) is False
+    assert (
+        reservation_api.has_reservation_at(db_session, VEHICLE_ID, START - timedelta(hours=2, seconds=1))
+        is False
+    )
+    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START - timedelta(hours=2)) is True
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, START) is True
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, END) is True
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, END + timedelta(hours=5)) is True
@@ -115,9 +124,10 @@ def test_different_vehicle_and_no_reservations_return_false(db_session: Session)
 def test_non_utc_aware_datetime_is_normalized(db_session: Session) -> None:
     _create(db_session, status="CONFIRMED")
 
-    # 11:00+03:00 == 08:00Z (exact start_at), 17:00+03:00 == 14:00Z (exact end_at)
-    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, datetime(2026, 12, 23, 11, 0, tzinfo=ISTANBUL)) is True
+    # 09:00+03:00 == 06:00Z (start_at - 2h pickup window), 17:00+03:00 == 14:00Z (exact end_at)
+    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, datetime(2026, 12, 23, 9, 0, tzinfo=ISTANBUL)) is True
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, datetime(2026, 12, 23, 17, 0, tzinfo=ISTANBUL)) is True
+    assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, datetime(2026, 12, 23, 8, 59, 59, tzinfo=ISTANBUL)) is False
     assert reservation_api.has_reservation_at(db_session, VEHICLE_ID, datetime(2026, 12, 23, 17, 0, 1, tzinfo=ISTANBUL)) is False
 
 
