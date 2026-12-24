@@ -79,3 +79,30 @@ class ConsumptionSummary(BaseModel):
     segments: list[ConsumptionSegment]
 
     model_config = {"populate_by_name": True}
+
+
+ExpenseCategory = Literal["TOLL", "PARKING", "CAR_WASH", "BRIDGE", "OTHER"]
+
+
+class NewExpense(BaseModel):
+    """openapi.yaml · components.schemas.NewExpense"""
+
+    vehicleId: UUID
+    reservationId: UUID | None = None
+    category: ExpenseCategory
+    amount: float = Field(gt=0, description="TRY")
+    spentAt: AwareDatetime
+    description: str | None = Field(default=None, max_length=300)
+
+
+class Expense(BaseModel):
+    """openapi.yaml · components.schemas.Expense"""
+
+    id: UUID
+    vehicleId: UUID
+    reservationId: UUID | None = None
+    category: ExpenseCategory
+    amount: float
+    spentAt: datetime
+    description: str | None = None
+    recordedBy: UserSummary

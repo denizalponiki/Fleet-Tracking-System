@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from app.modules.fuel import domain, schemas
-from app.modules.fuel.models import FuelAnomaly, FuelReceipt
+from app.modules.fuel.models import Expense, FuelAnomaly, FuelReceipt
 from app.shared.problems import DomainError
 
 LOCAL_ZONE = ZoneInfo("Europe/Istanbul")
@@ -39,6 +39,8 @@ VehicleLookup = Callable[[UUID], VehicleFuelInfo | None]
 UserLookup = Callable[[UUID], UserInfo]
 ReservationCheck = Callable[[UUID, datetime], bool]
 """True when a non-cancelled reservation of the vehicle covers the moment (reservation facade, #371)."""
+ReservationExistsCheck = Callable[[UUID], bool]
+"""True when the given reservation id exists (reservation facade)."""
 
 
 class ReceiptStore(Protocol):
@@ -54,6 +56,18 @@ class ReceiptStore(Protocol):
     def anomalies_in_period(
         self, start: datetime, end: datetime, vehicle_id: UUID | None = None
     ) -> list[tuple[FuelAnomaly, FuelReceipt]]: ...
+
+
+class ExpenseStore(Protocol):
+    def add(self, expense: Expense) -> Expense: ...
+    def in_period(
+        self,
+        start: datetime,
+        end: datetime,
+        *,
+        vehicle_id: UUID | None = None,
+        category: str | None = None,
+    ) -> list[Expense]: ...
 
 
 # ------------------------------------------------------------------ US-29, US-31 · record a receipt
@@ -229,6 +243,64 @@ def list_anomalies(
     return result
 
 
+# ------------------------------------------------------------------ US-32 · trip expenses
+
+
+def record_expense(
+    data: schemas.NewExpense,
+    recorded_by: UUID,
+    expenses: ExpenseStore,
+    find_vehicle: VehicleLookup,
+    find_user: UserLookup,
+    reservation_exists: ReservationExistsCheck | None = None,
+) -> schemas.Expense:
+    """US-32 AC1, AC2 · Validate and save a non-fuel trip expense."""
+    vehicle = _vehicle_or_404(data.vehicleId, find_vehicle)
+    if (
+        data.reservationId is not None
+        and reservation_exists is not None
+        and not reservation_exists(data.reservationId)
+    ):
+        raise DomainError(404, "NOT_FOUND", f"Reservation {data.reservationId} was not found.")
+    user = find_user(recorded_by)
+    expense = expenses.add(
+        Expense(
+            id=uuid4(),
+            vehicle_id=vehicle.id,
+            reservation_id=data.reservationId,
+            category=data.category,
+            amount=Decimal(str(data.amount)),
+            spent_at=data.spentAt.astimezone(UTC),
+            description=data.description,
+            recorded_by=recorded_by,
+        )
+    )
+    return _expense_to_schema(expense, user)
+
+
+def list_expenses(
+    start: date | None,
+    end: date | None,
+    vehicle_id: UUID | None,
+    category: schemas.ExpenseCategory | None,
+    expenses: ExpenseStore,
+    find_user_name: Callable[[UUID], str],
+    today: date | None = None,
+) -> list[schemas.Expense]:
+    """US-32 · Non-fuel expenses in the period, filtered by vehicle and/or category, newest first."""
+    first, last = domain.resolve_period(start, end, today or _today())
+    start_utc, end_utc = (bound.astimezone(UTC) for bound in _bounds(first, last))
+    rows = expenses.in_period(start_utc, end_utc, vehicle_id=vehicle_id, category=category)
+    names: dict[UUID, str] = {}
+    result = []
+    for row in rows:
+        if row.recorded_by not in names:
+            names[row.recorded_by] = find_user_name(row.recorded_by)
+        user = UserInfo(id=row.recorded_by, full_name=names[row.recorded_by])
+        result.append(_expense_to_schema(row, user))
+    return result
+
+
 # ------------------------------------------------------------------ helpers
 
 
@@ -294,6 +366,19 @@ def _anomaly_schema(
         baselineLPer100Km=_optional(anomaly.baseline_l_per_100km),
         deviationPercent=_optional(anomaly.deviation_percent),
         detectedAt=anomaly.detected_at,
+    )
+
+
+def _expense_to_schema(expense: Expense, user: UserInfo) -> schemas.Expense:
+    return schemas.Expense(
+        id=expense.id,
+        vehicleId=expense.vehicle_id,
+        reservationId=expense.reservation_id,
+        category=expense.category,  # type: ignore[arg-type]
+        amount=float(expense.amount),
+        spentAt=expense.spent_at,
+        description=expense.description,
+        recordedBy=schemas.UserSummary(id=user.id, fullName=user.full_name),
     )
 
 

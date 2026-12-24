@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.modules.fuel import schemas, service
-from app.modules.fuel.repository import FuelReceiptRepository
+from app.modules.fuel.repository import ExpenseRepository, FuelReceiptRepository
 from app.modules.identity import api as identity_api
 from app.modules.reservation import api as reservation_api
 from app.modules.vehicle import api as vehicle_api
@@ -29,6 +29,10 @@ router = APIRouter(tags=["fuel"])
 
 def get_repository(session: Annotated[Session, Depends(get_session)]) -> FuelReceiptRepository:
     return FuelReceiptRepository(session)
+
+
+def get_expense_repository(session: Annotated[Session, Depends(get_session)]) -> ExpenseRepository:
+    return ExpenseRepository(session)
 
 
 def get_vehicle_lookup(session: Annotated[Session, Depends(get_session)]) -> service.VehicleLookup:
@@ -79,6 +83,15 @@ def get_reservation_check(session: Annotated[Session, Depends(get_session)]) -> 
         return reservation_api.has_reservation_at(session, vehicle_id, at)
 
     return _check
+
+
+def get_reservation_exists(session: Annotated[Session, Depends(get_session)]) -> service.ReservationExistsCheck:
+    """Whether a reservation id exists, read through the reservation facade (US-32)."""
+
+    def _exists(reservation_id: UUID) -> bool:
+        return reservation_api.get_reservation(session, reservation_id) is not None
+
+    return _exists
 
 
 FromDate = Annotated[date | None, Query(alias="from")]
@@ -156,3 +169,39 @@ def list_fuel_anomalies(
 ) -> list[schemas.FuelAnomaly]:
     """US-31 · Flagged fuel receipts (fleet manager only)."""
     return service.list_anomalies(start, end, vehicleId, receipts, find_vehicle)
+
+
+@router.post(
+    "/expenses",
+    operation_id="createExpense",
+    status_code=status.HTTP_201_CREATED,
+    response_model=schemas.Expense,
+)
+def create_expense(
+    body: schemas.NewExpense,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    expenses: Annotated[ExpenseRepository, Depends(get_expense_repository)],
+    find_vehicle: Annotated[service.VehicleLookup, Depends(get_vehicle_lookup)],
+    find_user: Annotated[service.UserLookup, Depends(get_user_lookup)],
+    reservation_exists: Annotated[service.ReservationExistsCheck, Depends(get_reservation_exists)],
+) -> schemas.Expense:
+    """US-32 · Record a non-fuel trip expense (tolls, parking, bridge fees, car washes)."""
+    return service.record_expense(body, user.id, expenses, find_vehicle, find_user, reservation_exists)
+
+
+@router.get(
+    "/expenses",
+    operation_id="listExpenses",
+    response_model=list[schemas.Expense],
+)
+def list_expenses(
+    _: Annotated[CurrentUser, Depends(current_user)],
+    expenses: Annotated[ExpenseRepository, Depends(get_expense_repository)],
+    find_user_name: Annotated[Callable[[UUID], str], Depends(get_user_name_lookup)],
+    vehicleId: UUID | None = None,
+    category: schemas.ExpenseCategory | None = None,
+    start: FromDate = None,
+    end: ToDate = None,
+) -> list[schemas.Expense]:
+    """US-32 · List non-fuel expenses in the period, newest first."""
+    return service.list_expenses(start, end, vehicleId, category, expenses, find_user_name)
