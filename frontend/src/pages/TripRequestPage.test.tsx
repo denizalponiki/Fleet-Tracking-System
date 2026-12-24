@@ -85,7 +85,12 @@ async function fillForm() {
   return user;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+// The trips of these tests are on 12 November 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T09:00:00+03:00') }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('TripRequestPage (US-40)', () => {
   it('suggests the round-trip distance when a destination is chosen', async () => {
@@ -95,12 +100,12 @@ describe('TripRequestPage (US-40)', () => {
 
     expect(await screen.findByRole('option', { name: 'Konya Campus (Konya · 200 km from base)' })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Destination'), KONYA.id);
-    expect(screen.getByLabelText('Estimated distance (km)')).toHaveValue(400);
+    expect(screen.getByLabelText('Estimated distance (km)')).toHaveValue('400');
 
     await user.clear(screen.getByLabelText('Estimated distance (km)'));
     await user.type(screen.getByLabelText('Estimated distance (km)'), '420');
     await user.selectOptions(screen.getByLabelText('Destination'), ISTANBUL.id);
-    expect(screen.getByLabelText('Estimated distance (km)')).toHaveValue(420);
+    expect(screen.getByLabelText('Estimated distance (km)')).toHaveValue('420');
   });
 
   it('offers quarter hours in the time pickers and starts the end picker at the start', async () => {
@@ -143,13 +148,13 @@ describe('TripRequestPage (US-40)', () => {
 
     const recommended = within(screen.getByTestId('recommended'));
     expect(recommended.getByText('06 FS 102')).toBeInTheDocument();
-    expect(recommended.getByText('MAINTENANCE_DUE_SOON')).toBeInTheDocument();
+    expect(recommended.getByText('Maintenance due soon')).toBeInTheDocument();
     expect(recommended.getByText('score 0.72')).toBeInTheDocument();
 
     const blocked = screen.getAllByTestId('blocked');
-    expect(within(blocked[0]).getByText('MAINTENANCE_DUE')).toBeInTheDocument();
+    expect(within(blocked[0]).getByText('Maintenance due')).toBeInTheDocument();
     expect(within(blocked[0]).getByText(/plus a 100 km safety buffer/)).toBeInTheDocument();
-    expect(within(blocked[1]).getByText('INSUFFICIENT_SEATS')).toBeInTheDocument();
+    expect(within(blocked[1]).getByText('Insufficient seats')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reserve 06 FS 101' })).not.toBeInTheDocument();
 
     const url = new URL((fetchMock.mock.calls[1][0]).url);
@@ -160,6 +165,18 @@ describe('TripRequestPage (US-40)', () => {
       estimatedKm: '400',
       destinationId: KONYA.id,
     });
+  });
+
+  it('does not reserve when the start has passed in the meantime', async () => {
+    const fetchMock = stubApi({ 'GET /locations': () => json([KONYA]), 'GET /vehicles/recommendations': () => json(RESULT) });
+    renderPage();
+    const user = await fillForm();
+    await user.click(screen.getByRole('button', { name: 'Find suitable vehicles' }));
+    const reserve = await screen.findByRole('button', { name: 'Reserve 06 FS 102' });
+    vi.setSystemTime(new Date('2026-11-12T08:01:00+03:00'));
+    await user.click(reserve);
+    expect(screen.getByText('The start time has passed')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2); // locations and recommendations, no reservation
   });
 
   it('AC2: reserving a recommended vehicle shows the confirmation', async () => {
@@ -178,7 +195,7 @@ describe('TripRequestPage (US-40)', () => {
     await user.click(await screen.findByRole('button', { name: 'Reserve 06 FS 102' }));
 
     expect(await screen.findByRole('heading', { name: 'Reservation confirmed', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(/06 FS 102 is reserved for 12 Nov, 08:00 → 13 Nov, 19:00\. Status: CONFIRMED\./)).toBeInTheDocument();
+    expect(screen.getByText(/06 FS 102 is reserved for 12 Nov, 08:00 → 13 Nov, 19:00\. Status: confirmed\./)).toBeInTheDocument();
     expect(screen.getByText('7 needed · 2 free seats offered for ride sharing')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start pickup checklist' })).toHaveAttribute('href', '/handover/pickup?reservation=r1');
     expect(body).toEqual({
@@ -226,7 +243,7 @@ describe('TripRequestPage (US-40)', () => {
 
     expect(await screen.findByText(/No vehicle fits this trip/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Edit request' }));
-    expect(screen.getByLabelText('Seats needed')).toHaveValue(7);
+    expect(screen.getByLabelText('Seats needed')).toHaveValue('7');
     expect(screen.getByLabelText('Purpose')).toHaveValue('Laboratory visit at the Konya campus');
   });
 

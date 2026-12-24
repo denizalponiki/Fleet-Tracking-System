@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { api } from '../api/client';
 import { Chip } from '../components/Chip';
+import { label } from '../components/labels';
 import { anomalyDetail, formatLitres, formatTry, type FuelAnomaly } from './fuel';
 import { formatDateTime, km } from './maintenance';
 import { Loaded } from './ReportParts';
@@ -14,7 +15,7 @@ function Check({ anomaly }: { anomaly: FuelAnomaly | null | undefined }) {
   if (!anomaly) return <Chip tone="success">No anomaly</Chip>;
   return (
     <>
-      <Chip tone="warning">{anomaly.type}</Chip>
+      <Chip tone="warning">{label(anomaly.type)}</Chip>
       <span className="mt-1.5 block text-xs text-amber-900">{anomalyDetail(anomaly)}</span>
     </>
   );
@@ -66,7 +67,7 @@ export function FuelHistory({ vehicleId, plate, period, showRecorder = false }: 
           receipts.length === 0 ? (
             <p className="px-6 pb-6 text-sm text-slate-600">No fuel receipts in this period.</p>
           ) : (
-            <div role="region" aria-label={`Fuel receipts of ${plate}`} tabIndex={0} className="overflow-x-auto">
+            <div role="region" aria-label={`Fuel receipts of ${plate}`} tabIndex={0} className="relative overflow-x-auto">
               <table className="w-full min-w-[620px] text-sm">
                 <caption className="sr-only">Fuel receipts of {plate}, newest first</caption>
                 <thead className="bg-[#EAF3FA] text-xs uppercase tracking-wide text-navy">
@@ -84,7 +85,7 @@ export function FuelHistory({ vehicleId, plate, period, showRecorder = false }: 
                       <td className="py-3.5 pl-6 pr-2 text-slate-900">
                         <span className="whitespace-nowrap font-medium">{formatDateTime(r.filledAt)}</span>
                         {(r.station || showRecorder) && (
-                          <span className="block text-xs text-slate-600">{[r.station, showRecorder ? r.recordedBy.fullName : null].filter(Boolean).join(' · ')}</span>
+                          <span className="block text-xs text-slate-600 [overflow-wrap:anywhere]">{[r.station, showRecorder ? r.recordedBy.fullName : null].filter(Boolean).join(' · ')}</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-2 py-3.5 text-right tabular-nums text-slate-800">

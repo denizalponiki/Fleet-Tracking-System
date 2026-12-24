@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { Chip } from '../components/Chip';
+import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
 import { Loaded, PercentBar, PeriodPicker, StatTile } from './ReportParts';
@@ -22,15 +23,14 @@ const CARD_TITLE = 'text-lg font-semibold text-navy';
 const ALERTS_SHOWN = 3;
 
 function SummaryTiles({ summary }: { summary: FleetSummary }) {
-  const alerts = summary.openMaintenanceAlerts;
   return (
     <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <StatTile icon="car" label="Vehicles" value={integer(summary.totalVehicles)} note={summary.activeReservations === 1 ? '1 active reservation' : `${integer(summary.activeReservations)} active reservations`} />
       <StatTile icon="chart" label="Total cost" value={`${decimal(summary.totalCost)} TRY`} note="Fuel, expenses and maintenance" />
-      <StatTile icon="fuel" tone="success" label="Carbon footprint" value={`${decimal(summary.totalKgCo2)} kg`} note="CO₂ from fuel" />
+      <StatTile icon="fuel" label="Carbon footprint" value={`${decimal(summary.totalKgCo2)} kg`} note="CO₂ from fuel" />
       <StatTile icon="gauge" label="Utilisation" value={percent(summary.fleetUtilizationPercent)} note="Reserved ÷ available working hours" />
-      <StatTile icon="bell" tone={alerts > 0 ? 'warning' : 'info'} label="Open alerts" value={integer(alerts)} note="Maintenance, right now" />
-      <StatTile icon="users" tone="success" label="Shared rides" value={integer(summary.sharedRides)} note={`${integer(summary.savedKm)} km saved by ride sharing`} />
+      <StatTile icon="bell" label="Open alerts" value={integer(summary.openMaintenanceAlerts)} note="Maintenance, right now" />
+      <StatTile icon="users" label="Shared rides" value={integer(summary.sharedRides)} note={`${integer(summary.savedKm)} km saved by ride sharing`} />
     </dl>
   );
 }
@@ -49,7 +49,7 @@ function VehiclesByStatus({ summary }: { summary: FleetSummary }) {
       <ul className="mt-4 flex flex-col gap-3">
         {STATUSES.map(({ status }) => (
           <li key={status} className="flex items-center justify-between">
-            <Chip tone={statusTone(status)}>{status}</Chip>
+            <Chip tone={statusTone(status)}>{label(status)}</Chip>
             <span className="font-bold tabular-nums text-navy">{summary.vehiclesByStatus[status]}</span>
           </li>
         ))}
@@ -120,7 +120,7 @@ function NeedsAttention({ search }: { search: string }) {
                     <li key={alert.id} className={`rounded-xl p-4 ${alert.level === 'DUE' ? 'bg-red-50' : 'bg-amber-50'}`}>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-navy">{alert.plate}</span>
-                        <Chip tone={statusTone(alert.level)}>{alert.level}</Chip>
+                        <Chip tone={statusTone(alert.level)}>{label(alert.level)}</Chip>
                       </div>
                       <p className="mt-1 text-[13px] text-slate-800">{alert.message}</p>
                     </li>

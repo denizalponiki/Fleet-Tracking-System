@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client';
+import { label } from '../components/labels';
 import type { Vehicle } from './vehicles';
 
 export type FuelReceipt = Schemas['FuelReceipt'];
@@ -14,6 +15,8 @@ export type FuelForm = {
   filledAt: string; // datetime-local
 };
 export type FuelErrors = Partial<Record<keyof FuelForm, string>>;
+
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 function positive(text: string): boolean {
   const value = Number(text.replace(',', '.'));
@@ -37,13 +40,14 @@ export function validateFuel(form: FuelForm, now: string): FuelErrors {
   if (form.station.length > 120) errors.station = 'At most 120 characters.';
   if (!form.filledAt) errors.filledAt = 'Enter the date and time of the fill-up.';
   else if (form.filledAt > now) errors.filledAt = 'The fill-up cannot be in the future.';
+  else if (new Date(now).getTime() - new Date(form.filledAt).getTime() > YEAR_MS) errors.filledAt = 'This is more than a year ago. Check the date.';
   return errors;
 }
 
 const money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const litres = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-export const formatTry = (value: number) => `${money.format(value)} TL`;
+export const formatTry = (value: number) => `${money.format(value)} TRY`;
 export const formatLitres = (value: number) => `${litres.format(value)} L`;
 
 /** "now" as a datetime-local value in the browser's time zone, e.g. "2026-12-12T09:30". */
@@ -68,7 +72,7 @@ export function anomalyText(anomaly: FuelAnomaly): string {
   return `${anomalyDetail(anomaly)} The fleet manager can see it in the fuel history.`;
 }
 
-/** "06 FS 102 · MINIBUS · tank 90 L" */
+/** "06 FS 102 · Minibus · tank 90 L" */
 export function vehicleOption(vehicle: Vehicle): string {
-  return `${vehicle.plate} · ${vehicle.type} · tank ${formatLitres(vehicle.tankCapacityLiters)}`;
+  return `${vehicle.plate} · ${label(vehicle.type)} · tank ${formatLitres(vehicle.tankCapacityLiters)}`;
 }

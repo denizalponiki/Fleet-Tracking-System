@@ -65,8 +65,7 @@ export function monthGrid({ year, month }: Month): GridDay[][] {
   const first = new Date(Date.UTC(year, month, 1));
   const offset = (first.getUTCDay() + 6) % 7; // Monday = 0
   const start = Date.UTC(year, month, 1 - offset);
-  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const cells = Math.ceil((offset + last) / 7) * 7;
+  const cells = 6 * 7; // Always six weeks, so the calendar keeps its height from month to month.
   const weeks: GridDay[][] = [];
   for (let i = 0; i < cells; i += 1) {
     const d = new Date(start + i * 86_400_000);
@@ -100,6 +99,7 @@ export function validateService(form: ServiceForm, vehicle: Pick<Vehicle, 'odome
   else if (vehicle && Number(form.odometerKm) < vehicle.odometerKm) errors.odometerKm = `The odometer cannot be lower than ${km(vehicle.odometerKm)}.`;
   if (!form.performedAt) errors.performedAt = 'Enter the service date.';
   else if (form.performedAt > now) errors.performedAt = 'The service date cannot be in the future.';
+  else if (Number(form.performedAt.slice(0, 4)) < Number(now.slice(0, 4)) - 5) errors.performedAt = 'This is more than 5 years ago. Check the year.';
   if (form.cost.trim() && !(Number(form.cost) >= 0)) errors.cost = 'Enter a cost of 0 or more.';
   if (form.workshop.length > 120) errors.workshop = 'At most 120 characters.';
   if (form.notes.length > 1000) errors.notes = 'At most 1000 characters.';
