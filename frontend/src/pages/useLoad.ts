@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { problemMessage } from '../api/problem';
 
 export type LoadState<T> = { state: 'loading' } | { state: 'error'; title: string; detail: string; retry: () => void } | { state: 'done'; data: T };
@@ -12,8 +12,11 @@ export function showLoadingLater(show: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-/** Runs a GET when `request` changes (wrap it in useCallback) and ignores answers that arrive too late. */
-export function useLoad<T>(request: () => Promise<{ data?: T; error?: unknown }>, fallback: string): LoadState<T> {
+/**
+ * Runs a GET when `request` changes (wrap it in useCallback) and ignores answers that arrive too late.
+ * When only `version` goes up, the data is renewed in the background: no loading text, and the old data stays if it fails.
+ */
+export function useLoad<T>(request: () => Promise<{ data?: T; error?: unknown }>, fallback: string, version = 0): LoadState<T> {
   const [load, setLoad] = useState<LoadState<T>>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -33,5 +36,22 @@ export function useLoad<T>(request: () => Promise<{ data?: T; error?: unknown }>
       cancelLoading();
     };
   }, [request, fallback, attempt]);
+
+  const shownVersion = useRef(version);
+  useEffect(() => {
+    if (shownVersion.current === version) return;
+    shownVersion.current = version;
+    let active = true;
+    request()
+      .then(({ data }) => {
+        if (active && data !== undefined) setLoad({ state: 'done', data });
+      })
+      .catch(() => {
+        // The next version tries again.
+      });
+    return () => {
+      active = false;
+    };
+  }, [request, version]);
   return load;
 }

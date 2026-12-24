@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ROUTER_FUTURE } from '../App';
 import { AuthContext, type AuthState } from '../auth/useAuth';
+import { sentence } from '../test/sentence';
 import { ReservationsPage } from './ReservationsPage';
 import { RideMatchesPage } from './RideMatchesPage';
 import { validateSearch } from './rides';
@@ -92,7 +93,7 @@ describe('RideMatchesPage (US-41)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Matching rides (1)' })).toBeInTheDocument();
     const ride = within(screen.getByTestId('ride'));
-    expect(ride.getByText('Driver: Elif Demir · 06 FS 102 · Minibus')).toBeInTheDocument();
+    expect(ride.getByText(sentence('Driver: Elif Demir · 06 FS 102 · Minibus'))).toBeInTheDocument();
     expect(ride.getByText('12 Nov, 08:00 → 13 Nov, 19:00 · departure difference: 0 min')).toBeInTheDocument();
     expect(ride.getByText('2 seats available')).toBeInTheDocument();
 
@@ -116,7 +117,7 @@ describe('RideMatchesPage (US-41)', () => {
     await user.click(await screen.findByRole('button', { name: 'Join this ride with Elif Demir' }));
 
     expect(await screen.findByText('You joined the ride')).toBeInTheDocument();
-    expect(screen.getByText(/passenger on 06 FS 102 to Konya Campus/)).toBeInTheDocument();
+    expect(screen.getByText(sentence('passenger on 06 FS 102 to Konya Campus'))).toBeInTheDocument();
     expect(screen.getByText('Joined')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open My reservations' })).toHaveAttribute('href', '/reservations');
   });
@@ -225,7 +226,7 @@ describe('ReservationsPage', () => {
     await user.click(screen.getByRole('button', { name: /Cancel reservation/ }));
     await user.type(screen.getByLabelText('Reason (optional)'), 'Meeting moved');
     await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
-    expect(await screen.findByText('The reservation of 06 FS 102 is cancelled.')).toBeInTheDocument();
+    expect(await screen.findByText(sentence('The reservation of 06 FS 102 is cancelled.'))).toBeInTheDocument();
     expect(screen.getByText('Cancelled: Meeting moved')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancelled (1)' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Cancel reservation/ })).not.toBeInTheDocument();

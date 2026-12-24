@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ROUTER_FUTURE } from '../App';
+import { sentence } from '../test/sentence';
 import { HandoverPage } from './HandoverPage';
 import { kmLimitText, validateHandover, type Reservation } from './handover';
 
@@ -155,7 +156,7 @@ describe('HandoverPage – pickup (US-42)', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm pickup' }));
 
     expect(await screen.findByRole('heading', { name: 'Pickup recorded', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(/06 FS 102: 59,450 km, fuel 80%/)).toBeInTheDocument();
+    expect(screen.getByText(sentence('06 FS 102: 59,450 km, fuel 80%'))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to return checklist' })).toHaveAttribute('href', '/handover/return?reservation=r1');
     expect(body).toEqual({
       odometerKm: 59450,

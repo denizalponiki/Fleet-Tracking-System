@@ -22,15 +22,13 @@ development dependencies and local secrets are excluded from the image.
 
 ## Scope and dependencies
 
-The backend image includes `alembic.ini`, `migrations/` and `scripts/`. The scripts package is initially empty until #104 merges. Run the demo seed explicitly after startup; no passwords or demo records are injected automatically by this PR.
+The backend image includes `alembic.ini`, `migrations/` and `scripts/`. For automatic seeding on a dedicated demo database, follow [the demo startup instructions](demo-seed.md#one-command-demo-startup).
 
 - A healthy API confirms database connectivity, **not schema or demo readiness**.
 - The backend runs `alembic upgrade head` before starting Uvicorn. Migration failure prevents API startup. The initial revision creates the schema and default maintenance rules.
 - The integrated frontend uses the real API through Nginx; Prism is not used.
 - Demo seed data belongs to #104 and follows sprint2_seed_data_design.md.
 - Existing backend tests and the coverage gate from #331 remain unchanged.
-- Full #103 acceptance requires all three services and a verified login page.
-  Runtime CI evidence is required before marking #103 complete.
 
 ## Stop and troubleshooting
 
@@ -53,4 +51,4 @@ demo accounts (#104); tables are initialized by Alembic on startup.
 ## Validation scope
 
 Build the image, start the services, verify the health response, restart the
-services and confirm data persistence on a Docker-enabled machine. The smoke workflow also verifies the migration revision and default rules. Demo accounts and frontend login still require #104. Configuration review alone is not runtime evidence.
+services and confirm data persistence on a Docker-enabled machine. The smoke workflow also verifies the migration revision and default rules. The smoke job also checks that normal startup creates no accounts, then starts the demo twice and tests all four logins through Nginx.
