@@ -159,3 +159,36 @@ def test_invalid_period_is_rejected(start, end):
     with pytest.raises(DomainError) as error:
         domain.resolve_period(start, end, date(2026, 12, 23))
     assert (error.value.status, error.value.code) == (400, "VALIDATION_ERROR")
+
+
+# ------------------------------------------------------------------ REQ-FUE-01 · implausible jump
+
+
+def test_a_jump_of_exactly_10000_km_is_accepted():
+    domain.check_odometer(69_450, vehicle_km=59_450, last_receipt_km=None)
+    domain.check_odometer(70_100, vehicle_km=59_450, last_receipt_km=60_100)
+
+
+@pytest.mark.parametrize(
+    ("odometer_km", "last_receipt_km", "detail"),
+    [
+        (
+            69_451,
+            None,
+            "The receipt mileage (69,451 km) is 10,001 km above the vehicle's recorded mileage (59,450 km); "
+            "at most 10,000 km is accepted. Check the reading.",
+        ),
+        (
+            9_999_999,
+            60_100,
+            "The receipt mileage (9,999,999 km) is 9,939,899 km above the previous receipt (60,100 km); "
+            "at most 10,000 km is accepted. Check the reading.",
+        ),
+    ],
+    ids=["over-the-vehicle", "typo-over-the-last-receipt"],
+)
+def test_a_jump_of_more_than_10000_km_is_rejected_on_odometer_km(odometer_km, last_receipt_km, detail):
+    with pytest.raises(DomainError) as error:
+        domain.check_odometer(odometer_km, vehicle_km=59_450, last_receipt_km=last_receipt_km)
+    assert (error.value.status, error.value.code, error.value.detail) == (400, "VALIDATION_ERROR", detail)
+    assert error.value.extensions["errors"] == [{"field": "odometerKm", "message": detail}]
