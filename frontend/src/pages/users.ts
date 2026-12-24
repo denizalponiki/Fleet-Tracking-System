@@ -16,13 +16,19 @@ type Errors<T> = Partial<Record<keyof T, string>>;
 export const EMPTY_USER: UserForm = { fullName: '', email: '', role: 'STAFF', department: '', password: '' };
 export const EMPTY_LICENSE: LicenseForm = { licenseClass: '', licenseNumber: '', issuedAt: '', expiresAt: '' };
 
+/** The limit of NewUser and ResetPasswordRequest; the server refuses a password of only spaces. */
+export function passwordError(password: string): string | undefined {
+  return password.trim().length < 8 ? 'The password needs at least 8 characters.' : undefined;
+}
+
 /** The limits of NewUser in docs/openapi.yaml. */
 export function validateUser(form: UserForm): Errors<UserForm> {
   const errors: Errors<UserForm> = {};
   const name = form.fullName.trim();
   if (name.length < 2 || name.length > 100) errors.fullName = 'Enter the full name in 2–100 characters.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = 'Enter a valid email address.';
-  if (form.password.trim().length < 8) errors.password = 'The password needs at least 8 characters.';
+  const password = passwordError(form.password);
+  if (password) errors.password = password;
   return errors;
 }
 
@@ -32,7 +38,7 @@ export function validateLicense(form: LicenseForm, now = today()): Errors<Licens
   const number = form.licenseNumber.trim();
   if (!form.licenseClass) errors.licenseClass = 'Choose the class.';
   if (number.length < 3 || number.length > 20) errors.licenseNumber = 'Enter the licence number in 3–20 characters.';
-  else if (!/^[A-Za-z0-9][A-Za-z0-9 ./-]*$/.test(number)) errors.licenseNumber = 'Use only letters, digits, spaces and . / -';
+  else if (!/^[A-Za-zÇĞİÖŞÜçğıöşü0-9 -]+$/.test(number) || !/[^ -]/.test(number)) errors.licenseNumber = 'Use only letters, digits, spaces and hyphens.';
   if (!form.issuedAt) errors.issuedAt = 'Enter the issue date.';
   else if (form.issuedAt < '1950-01-01') errors.issuedAt = 'Check the year of the issue date.';
   else if (form.issuedAt > now) errors.issuedAt = 'The issue date cannot be in the future.';

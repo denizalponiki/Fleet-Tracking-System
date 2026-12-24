@@ -12,6 +12,7 @@ import { PasswordInput } from '../components/PasswordInput';
 import { Select } from '../components/Select';
 import { ROLE_LABEL } from '../navigation/nav';
 import { DriverPanel } from './DriverPanel';
+import { PasswordPanel } from './PasswordPanel';
 import { EMPTY_USER, ROLES, validateUser, type Role, type User, type UserForm } from './users';
 
 type Message = { title: string; detail: string };
@@ -139,7 +140,7 @@ export function UsersPage() {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader title="Users & licences" subtitle="Create accounts, and verify a driving licence after checking the document." />
+        <PageHeader title="Users & licences" subtitle="Create accounts, set new passwords, and verify a driving licence after checking the document." />
         {load.state === 'done' && !adding && (
           <Button
             onClick={() => {
@@ -205,7 +206,7 @@ export function UsersPage() {
                       <th scope="col" className="py-3 pl-6 pr-2 font-bold">User</th>
                       <th scope="col" className="px-2 py-3 font-bold">Role</th>
                       <th scope="col" className="px-2 py-3 font-bold">Department</th>
-                      <th scope="col" className="py-3 pl-2 pr-6 font-bold">Licences</th>
+                      <th scope="col" className="py-3 pl-2 pr-6 font-bold">Details</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -226,7 +227,7 @@ export function UsersPage() {
                             onClick={() => setQuery({ user: u.id })}
                             className="whitespace-nowrap rounded-[10px] border border-tint-300 bg-white px-3 py-2 text-sm font-semibold text-navy hover:bg-tint-100"
                           >
-                            View<span className="sr-only"> licences of {u.fullName}</span>
+                            View<span className="sr-only"> {u.fullName}</span>
                           </button>
                         </td>
                       </tr>
@@ -243,13 +244,16 @@ export function UsersPage() {
             </div>
 
             {selected ? (
-              <DriverPanel key={selected.id} user={selected} />
+              <div key={selected.id} className="flex min-w-0 flex-col gap-6">
+                <DriverPanel user={selected} />
+                <PasswordPanel user={selected} />
+              </div>
             ) : (
               <section aria-labelledby="driver-title" className="rounded-2xl bg-white p-6 shadow-card">
                 <h2 id="driver-title" className="text-lg font-semibold text-navy">
-                  Driving licences
+                  User details
                 </h2>
-                <p className="mt-2 text-sm text-slate-600">Choose a user to see and verify the licences.</p>
+                <p className="mt-2 text-sm text-slate-600">Choose a user to verify the licences or set a new password.</p>
               </section>
             )}
           </div>
