@@ -285,3 +285,93 @@ def test_same_user_cannot_reserve_two_vehicles_for_overlapping_period(
         headers=_headers(staff.id),
     )
     assert back_to_back.status_code == 201
+
+
+def test_passenger_on_overlapping_ride_cannot_create_reservation(
+    reservation_client: TestClient, db_session: Session, staff: UserModel
+):
+    other_driver = UserModel(
+        id=uuid4(),
+        email="can.yilmaz@campus.edu.tr",
+        full_name="Can Yilmaz",
+        role=Role.STAFF.value,
+        password_hash=hash_password("demo1234"),
+    )
+    db_session.add(other_driver)
+    db_session.commit()
+
+    ride = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(10), _at(12), vehicle_id=VEHICLE_ID),
+        headers=_headers(other_driver.id),
+    )
+    assert ride.status_code == 201
+    ride_id = ride.json()["id"]
+
+    joined = reservation_client.post(
+        f"/api/v1/reservations/{ride_id}/passengers",
+        headers=_headers(staff.id),
+    )
+    assert joined.status_code == 201
+
+    conflict = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(11), _at(13), vehicle_id=SECOND_VEHICLE_ID, seats_needed=2),
+        headers=_headers(staff.id),
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "RESERVATION_CONFLICT"
+
+    back_to_back = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(12), _at(14), vehicle_id=SECOND_VEHICLE_ID, seats_needed=2),
+        headers=_headers(staff.id),
+    )
+    assert back_to_back.status_code == 201
+
+
+def test_create_reservation_not_found_and_capacity_and_unavailable_guards(
+    reservation_client: TestClient, staff: UserModel, monkeypatch: pytest.MonkeyPatch
+):
+    missing_dest = _body(_at(10), _at(12))
+    missing_dest["destinationId"] = str(uuid4())
+    assert (
+        reservation_client.post("/api/v1/reservations", json=missing_dest, headers=_headers(staff.id)).status_code
+        == 404
+    )
+
+    assert (
+        reservation_client.post(
+            "/api/v1/reservations",
+            json=_body(_at(10), _at(12), vehicle_id=uuid4()),
+            headers=_headers(staff.id),
+        ).status_code
+        == 404
+    )
+
+    too_many_seats = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(10), _at(12), vehicle_id=SECOND_VEHICLE_ID, seats_needed=6),
+        headers=_headers(staff.id),
+    )
+    assert too_many_seats.status_code == 422
+    assert too_many_seats.json()["code"] == "SEAT_CAPACITY_EXCEEDED"
+
+    monkeypatch.setattr(
+        vehicle_api,
+        "get_vehicle",
+        lambda session, vehicle_id: VehicleSummaryDTO(
+            id=VEHICLE_ID,
+            plate="06 FS 102",
+            type="MINIBUS",
+            seat_count=9,
+            odometer_km=59450,
+            status="IN_MAINTENANCE",
+            required_license_class="B",
+        ),
+    )
+    unavailable = reservation_client.post(
+        "/api/v1/reservations", json=_body(_at(10), _at(12)), headers=_headers(staff.id)
+    )
+    assert unavailable.status_code == 409
+    assert unavailable.json()["code"] == "VEHICLE_UNAVAILABLE"
