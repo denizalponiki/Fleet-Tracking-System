@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.fuel.models import FuelAnomaly, FuelReceipt
+from app.modules.fuel.models import Expense, FuelAnomaly, FuelReceipt
 
 
 class FuelReceiptRepository:
@@ -85,3 +85,34 @@ class FuelReceiptRepository:
         if vehicle_id is not None:
             query = query.where(FuelReceipt.vehicle_id == vehicle_id)
         return [(anomaly, receipt) for anomaly, receipt in self._session.execute(query)]
+
+
+class ExpenseRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, expense: Expense) -> Expense:
+        """Stage the expense; the request's unit of work commits it (ADR-002 rule 5)."""
+        self._session.add(expense)
+        self._session.flush()
+        return expense
+
+    def in_period(
+        self,
+        start: datetime,
+        end: datetime,
+        *,
+        vehicle_id: UUID | None = None,
+        category: str | None = None,
+    ) -> list[Expense]:
+        """Expenses spent in [start, end), newest first."""
+        query = (
+            select(Expense)
+            .where(Expense.spent_at >= start, Expense.spent_at < end)
+            .order_by(Expense.spent_at.desc())
+        )
+        if vehicle_id is not None:
+            query = query.where(Expense.vehicle_id == vehicle_id)
+        if category is not None:
+            query = query.where(Expense.category == category)
+        return list(self._session.scalars(query))

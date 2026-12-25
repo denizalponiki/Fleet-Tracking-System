@@ -150,7 +150,7 @@ export function LoginPage({ mockRolePicker = MOCK_ROLE_PICKER }: { mockRolePicke
           </button>
           {forgot && (
             <Banner tone="info" title="Ask your fleet manager">
-              Fleet managers look after the accounts. Tell them the email you sign in with. FTS does not send reset emails.
+              A fleet manager can set a new password for you. Tell them the email you sign in with. FTS does not send reset emails.
             </Banner>
           )}
 
