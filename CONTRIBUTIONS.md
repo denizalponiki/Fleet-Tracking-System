@@ -172,8 +172,13 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
 - **Sprint 3 work (2026-12-14; release verification pending):**
   - US-46 / #103: Docker Compose for React, FastAPI and PostgreSQL; automatic Alembic upgrade, Nginx API proxy, non-root runtime and persistence ([#340](https://github.com/denizalponiki/Fleet-Tracking-System/pull/340)); [successful full-stack smoke run](https://github.com/denizalponiki/Fleet-Tracking-System/actions/runs/48839346261). Latest develop synchronization requires fresh CI before merge.
   - US-47 / #104: four fictional users, verified D1 licence, three canonical destinations, three vehicles and maintenance plans; idempotent explicit seed command and tests ([#341](https://github.com/denizalponiki/Fleet-Tracking-System/pull/341), merged into develop).
-  - US-48 / #105: verified required backend tests and OpenAPI checks; QA coverage implementation credited to Abdullah (#331). Release-commit evidence and frontend required-check integration remain pending.
+  - US-48 / #105: verified required backend tests and OpenAPI checks; QA coverage implementation credited to Abdullah (#331). [MVP release evidence](https://github.com/denizalponiki/Fleet-Tracking-System/issues/173).
   - DevOps reviews of #310 and #339, and approval of initial Alembic migration #346.
+- **Sprint 4 work:**
+  - US-33–37 (#121–125), [#376](https://github.com/denizalponiki/Fleet-Tracking-System/pull/376). Implemented the fleet summary, cost, carbon, utilisation and CSV endpoints, including permission checks, actual trip distances and the fallback consumption tests.
+  - US-52 (#106), [#377](https://github.com/denizalponiki/Fleet-Tracking-System/pull/377). Added disposable SonarQube analysis and downloadable technical debt reports.
+  - [#388](https://github.com/denizalponiki/Fleet-Tracking-System/pull/388). Added isolated demo startup, repeated seed and login checks and frontend checks on every PR.
+  - US-48 (#105). Connected the required check to the full test suite and automated [submission evidence](docs/final-devops.md).
 - **Pull requests opened in Sprint 1:** #1–#7, #10, #12, #14, #37, #68, #110, #134
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=denizalponiki)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3Adenizalponiki) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3Adenizalponiki)
