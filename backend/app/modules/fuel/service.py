@@ -253,8 +253,18 @@ def record_expense(
     find_vehicle: VehicleLookup,
     find_user: UserLookup,
     reservation_exists: ReservationExistsCheck | None = None,
+    now: datetime | None = None,
 ) -> schemas.Expense:
     """US-32 AC1, AC2 · Validate and save a non-fuel trip expense."""
+    spent_at_utc = data.spentAt.astimezone(UTC)
+    if spent_at_utc > (now or datetime.now(UTC)):
+        message = "spentAt cannot be in the future."
+        raise DomainError(
+            400,
+            "VALIDATION_ERROR",
+            message,
+            errors=[{"field": "spentAt", "message": message}],
+        )
     vehicle = _vehicle_or_404(data.vehicleId, find_vehicle)
     if (
         data.reservationId is not None
@@ -269,8 +279,8 @@ def record_expense(
             vehicle_id=vehicle.id,
             reservation_id=data.reservationId,
             category=data.category,
-            amount=Decimal(str(data.amount)),
-            spent_at=data.spentAt.astimezone(UTC),
+            amount=domain.round2(Decimal(str(data.amount))),
+            spent_at=spent_at_utc,
             description=data.description,
             recorded_by=recorded_by,
         )

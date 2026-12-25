@@ -90,7 +90,7 @@ class NewExpense(BaseModel):
     vehicleId: UUID
     reservationId: UUID | None = None
     category: ExpenseCategory
-    amount: float = Field(gt=0, description="TRY")
+    amount: float = Field(ge=0.01, le=9_999_999.99, description="TRY")
     spentAt: AwareDatetime
     description: str | None = Field(default=None, max_length=300)
 

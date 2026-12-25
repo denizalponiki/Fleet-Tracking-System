@@ -193,12 +193,22 @@ def test_ac1_saved_expense_appears_in_cost_and_summary_reports(client: TestClien
 # ------------------------------------------------------------------ AC2 · validation & error paths
 
 
-@pytest.mark.parametrize("amount", [0, -0.01, -250])
-def test_ac2_zero_or_negative_amount_returns_400_validation_error(client: TestClient, amount: float) -> None:
+@pytest.mark.parametrize("amount", [0, 0.001, -0.01, -250, 10_000_000_000])
+def test_ac2_out_of_range_amount_returns_400_validation_error(client: TestClient, amount: float) -> None:
     response = client.post(URL, json=_payload(amount=amount), headers=DRIVER)
     assert response.status_code == 400
     assert response.headers["content-type"].startswith("application/problem+json")
     assert response.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_future_spent_at_returns_400_validation_error_on_spent_at(client: TestClient) -> None:
+    tomorrow = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    response = client.post(URL, json=_payload(spentAt=tomorrow), headers=DRIVER)
+    assert response.status_code == 400
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["code"] == "VALIDATION_ERROR"
+    assert any(err["field"] == "spentAt" for err in body["errors"])
 
 
 def test_invalid_category_naive_datetime_and_long_description_return_400(client: TestClient) -> None:
@@ -263,8 +273,8 @@ def test_list_expenses_filters_by_category_vehicle_and_period_newest_first(clien
 def test_list_expenses_default_period_and_invalid_period_and_auth(client: TestClient) -> None:
     assert client.get(URL).status_code == 401
 
-    now_iso = datetime.now(UTC).isoformat()
-    created = client.post(URL, json=_payload(spentAt=now_iso, amount=33.0), headers=DRIVER)
+    recent_iso = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+    created = client.post(URL, json=_payload(spentAt=recent_iso, amount=33.0), headers=DRIVER)
     assert created.status_code == 201
 
     default_list = client.get(URL, headers=DRIVER)
