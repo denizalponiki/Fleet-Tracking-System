@@ -2427,7 +2427,7 @@ components:
         vehicleId: { type: string, format: uuid }
         reservationId: { type: string, format: uuid }
         category: { $ref: '#/components/schemas/ExpenseCategory' }
-        amount: { type: number, exclusiveMinimum: 0, description: TRY }
+        amount: { type: number, minimum: 0.01, maximum: 9999999.99, description: TRY }
         spentAt: { type: string, format: date-time }
         description: { type: string, maxLength: 300 }
     Expense:
