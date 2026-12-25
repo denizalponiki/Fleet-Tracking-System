@@ -91,7 +91,7 @@ describe('UsersPage', () => {
   it('US-04: verifying the licence lets the driver drive', async () => {
     stub({ 'POST /drivers/u1/licenses/l1/verify': () => json({ ...D1, verified: true }) });
     const user = renderPage();
-    await user.click(await screen.findByRole('button', { name: 'View licences of Elif Demir' }));
+    await user.click(await screen.findByRole('button', { name: 'View Elif Demir' }));
     expect(await screen.findByText('Cannot drive')).toBeInTheDocument();
     const cards = screen.getAllByTestId('license');
     expect(within(cards[0]!).getByText('Not verified')).toBeInTheDocument();
@@ -132,6 +132,33 @@ describe('UsersPage', () => {
     expect(body).toEqual({ licenseClass: 'B', licenseNumber: '654321', issuedAt: '2024-01-10', expiresAt: '2099-01-10' });
   });
 
+  it('sets a new password for a user who forgot the old one', async () => {
+    let body: unknown;
+    let answer = () => json({ title: 'Validation error', status: 400, code: 'VALIDATION_ERROR', detail: '1 field is invalid.', errors: [{ field: 'password', message: 'password must not be blank.' }] }, 400);
+    stub({
+      'PUT /users/u1/password': async (request) => {
+        body = await request.json();
+        return answer();
+      },
+    });
+    const user = renderPage('?user=u1');
+    await user.click(await screen.findByRole('button', { name: 'Set new password' }));
+    await user.type(screen.getByLabelText('New password', { selector: 'input' }), 'short');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(screen.getByText('The password needs at least 8 characters.')).toBeInTheDocument();
+    expect(body).toBeUndefined();
+
+    await user.type(screen.getByLabelText('New password', { selector: 'input' }), '-but-now-long');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(await screen.findByText('password must not be blank.')).toBeInTheDocument();
+    expect(body).toEqual({ password: 'short-but-now-long' });
+
+    answer = () => new Response(null, { status: 204 });
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(await screen.findByText('Password changed')).toBeInTheDocument();
+    expect(screen.queryByLabelText('New password', { selector: 'input' })).not.toBeInTheDocument();
+  });
+
   it('shows server problems and connection errors', async () => {
     stub({ 'GET /users': () => json({ title: 'Forbidden', status: 403, detail: 'Your role cannot list users.' }, 403) });
     renderPage();
@@ -146,6 +173,9 @@ describe('user and licence rules', () => {
     expect(validateLicense(ok, '2026-12-23')).toEqual({});
     expect(validateLicense({ ...ok, expiresAt: '2026-12-22' }, '2026-12-23').expiresAt).toBe('This licence has already expired.');
     expect(validateLicense({ ...ok, issuedAt: '2027-01-01' }, '2026-12-23').issuedAt).toBe('The issue date cannot be in the future.');
+    expect(validateLicense({ ...ok, licenseNumber: 'ÇĞ 12-34' }, '2026-12-23')).toEqual({});
+    expect(validateLicense({ ...ok, licenseNumber: '12.34/5' }, '2026-12-23').licenseNumber).toBe('Use only letters, digits, spaces and hyphens.');
+    expect(validateLicense({ ...ok, licenseNumber: '- -' }, '2026-12-23').licenseNumber).toBe('Use only letters, digits, spaces and hyphens.');
     expect(isExpired({ ...D1, expiresAt: '2026-12-23', licenseClass: 'B' }, '2026-12-23')).toBe(false);
   });
 });
