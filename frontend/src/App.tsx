@@ -4,6 +4,7 @@ import { AppShell } from './layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DamageReportPage } from './pages/DamageReportPage';
+import { ExpensesPage } from './pages/ExpensesPage';
 import { FuelHistoryPage } from './pages/FuelHistoryPage';
 import { FuelReceiptPage } from './pages/FuelReceiptPage';
 import { HandoverPage } from './pages/HandoverPage';
@@ -37,6 +38,7 @@ export function App() {
           <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
           <Route path="/damage-reports" element={<DamageReportPage />} />
           <Route path="/fuel-receipts" element={<FuelReceiptPage />} />
+          <Route path="/expenses" element={<ExpensesPage />} />
           <Route path="/fuel-history" element={<FuelHistoryPage />} />
           <Route path="/reservations" element={<ReservationsPage />} />
           <Route path="/rides" element={<RideMatchesPage />} />

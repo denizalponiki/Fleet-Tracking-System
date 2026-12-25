@@ -18,7 +18,7 @@ The web application is built with React, Vite and Tailwind CSS (`srs/srs.md` §2
 
 | Role | Screens | Prototype |
 |---|---|---|
-| Staff member / driver (`STAFF`) | Login; Trip request & recommendation; My reservations; Ride matches; Pickup checklist; Return checklist; Fuel receipt form & history | S1–S9 |
+| Staff member / driver (`STAFF`) | Login; Trip request & recommendation; My reservations; Ride matches; Pickup checklist; Return checklist; Fuel receipt form & history; Expenses | S1–S9 (Expenses is not prototyped yet) |
 | Fleet manager (`FLEET_MANAGER`) | Login; Dashboard; Vehicle status cards; Fuel history; Reports (cost, carbon footprint, utilisation); All reservations; Users & licence verification | F1–F3 (Fuel history, All reservations and Users & licence verification are not prototyped yet) |
 | Maintenance officer (`MAINTENANCE_OFFICER`) | Login; Maintenance alerts; Maintenance calendar; Record service | M1–M3 |
 
@@ -47,6 +47,7 @@ The role overview includes supporting screens that do not have a separate story 
 | Users & licence verification | Fleet Managers can browse users, inspect a driver's profile and licence records, record that a licence has been verified after checking the physical document, and set a new password for a user who forgot the old one. | `GET /users`; `PUT /users/{userId}/password`; `GET /drivers/{driverId}`; `GET /drivers/{driverId}/licenses`; `POST /drivers/{driverId}/licenses/{licenseId}/verify` |
 | Vehicle details | Opened from a vehicle card. Fleet Managers edit the details, change the status with a reason (US-09), and see the service history (US-17) and the damage history (US-28). | `GET /vehicles/{vehicleId}`; `PATCH /vehicles/{vehicleId}`; `POST /vehicles/{vehicleId}/status`; `GET /vehicles/{vehicleId}/maintenance-records`; `GET /vehicles/{vehicleId}/damage-reports` |
 | Report damage | Staff members report damage they notice outside a pickup or return (US-28) and see what was already reported for the vehicle. | `POST /damage-reports`; `GET /vehicles/{vehicleId}/damage-reports` |
+| Expenses | Staff members record tolls, parking and other costs of a trip that are not fuel (US-32), and see the recorded expenses of the chosen vehicle. | `POST /expenses`; `GET /expenses` |
 
 ## 4. Main demo flow
 
