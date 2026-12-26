@@ -11,24 +11,39 @@ SENG 321 Software Engineering Term Project
 - **Implementation & Integration Engineer (Backend & API):** Ahmet Tarık Orhan
 - **Implementation & Integration Engineer (Frontend & UI):** Mustafa Düşünceli
 
-## Project Structure
-- `docs/`: System documentation, SRS, and OpenAPI specifications
-- `src/`: Application source code
+## Run the jury demo
 
+Install Docker with Compose v2. From a clean checkout, copy `.env.example` to `.env`.
+Set matching PostgreSQL credentials and DATABASE_URL (host `db`), a random JWT_SECRET
+and a separate DEMO_SEED_PASSWORD of at least eight characters. Keep .env private.
+Use a fresh project volume and free ports 8080 and 8000.
 
-## Local PostgreSQL setup
-
-With Docker running, open PowerShell in the repository root and run:
-
-```powershell
-Copy-Item .env.example .env
-docker compose config --quiet
-docker compose up -d db
-docker compose exec db pg_isready -U fleet -d fleet
+```sh
+docker compose -p fleetsync-demo -f docker-compose.yml -f compose.demo.yml up --build -d --wait
 ```
 
-If the database is still starting, wait a few seconds and repeat the last command. When it prints `accepting connections`, PostgreSQL is ready.
+Open [the login page](http://localhost:8080/login). Sign in with the demo password
+and one of the following accounts.
 
-To stop the database, run `docker compose down`. The named volume keeps the data between runs.
+| Task | Account |
+| --- | --- |
+| Request and drive | driver@fleetsync.example |
+| Join a ride | passenger@fleetsync.example |
+| Record service | maintenance@fleetsync.example |
+| Inspect reports | manager@fleetsync.example |
 
-This Sprint 1 setup starts PostgreSQL. Frontend and backend integration is tracked in #103.
+Stop with `docker compose -p fleetsync-demo down`. Data persists on restart.
+For another clean rehearsal, change the project name in both commands. Avoid
+reusing a database that already contains a completed trip. For an empty system
+use [the standard setup](docs/docker-compose.md).
+
+## Submission guide
+
+- [Release checks and technical debt](docs/final-devops.md)
+- [Integration and jury demo tests](docs/integration_and_e2e_test_report.md)
+- [Deployment diagram](docs/uml/deployment_diagram.md) and [API contract](docs/openapi.yaml)
+- [Sprint 4](docs/sprint-reports/sprint-4.md) and [individual contributions](CONTRIBUTIONS.md)
+- [Seed data](docs/demo-seed.md) and [report calculations](docs/reporting-final.md)
+
+Source directories are `backend/`, `frontend/` and `e2e/`. In an Actions submission
+archive, open `evidence/revision.txt` for the exact commit and CI run.
