@@ -1,8 +1,7 @@
 """US-11 (#96): remaining km and days of every rule of a vehicle. The thresholds are in test_rule_evaluation.py."""
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from uuid import uuid4
-from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.modules.maintenance.domain import add_months
 from app.modules.maintenance.models import MaintenanceRuleModel
 from app.shared.security import Role, issue_token
+from tests.maintenance.conftest import TODAY
 
 
 def _auth(role: Role = Role.FLEET_MANAGER) -> dict[str, str]:
@@ -22,13 +22,9 @@ def _url(vehicle_id: object) -> str:
     return f"/api/v1/vehicles/{vehicle_id}/maintenance-status"
 
 
-def _today():
-    return datetime.now(ZoneInfo("Europe/Istanbul")).date()
-
-
 def test_status_of_every_rule(api: TestClient, add_vehicle):
     """The example of getMaintenanceStatus in docs/openapi.yaml, with dates relative to today."""
-    serviced = _today() - timedelta(days=100)
+    serviced = TODAY - timedelta(days=100)
     vehicle_id = add_vehicle(39900, INSPECTION=(12000, serviced), OIL_CHANGE=(30000, serviced))
 
     res = api.get(_url(vehicle_id), headers=_auth())
@@ -49,7 +45,7 @@ def test_status_of_every_rule(api: TestClient, add_vehicle):
                 "nextDueKm": 40000,
                 "nextDueDate": oil_due.isoformat(),
                 "remainingKm": 100,
-                "remainingDays": (oil_due - _today()).days,
+                "remainingDays": (oil_due - TODAY).days,
                 "status": "DUE_SOON",
             },
             {
@@ -60,7 +56,7 @@ def test_status_of_every_rule(api: TestClient, add_vehicle):
                 "nextDueKm": None,
                 "nextDueDate": inspection_due.isoformat(),
                 "remainingKm": None,
-                "remainingDays": (inspection_due - _today()).days,
+                "remainingDays": (inspection_due - TODAY).days,
                 "status": "OK",
             },
         ],
@@ -68,14 +64,14 @@ def test_status_of_every_rule(api: TestClient, add_vehicle):
 
 
 def test_overdue_service_has_negative_remaining_km(api: TestClient, add_vehicle):
-    vehicle_id = add_vehicle(10050, OIL_CHANGE=(0, _today()))
+    vehicle_id = add_vehicle(10050, OIL_CHANGE=(0, TODAY))
     body = api.get(_url(vehicle_id), headers=_auth()).json()
     assert body["overallStatus"] == "DUE"
     assert body["evaluations"][0]["remainingKm"] == -50
 
 
 def test_switched_off_rule_is_not_evaluated(api: TestClient, session: Session, add_vehicle):
-    vehicle_id = add_vehicle(10050, OIL_CHANGE=(0, _today()), TIRE_LIFE=(0, _today()))
+    vehicle_id = add_vehicle(10050, OIL_CHANGE=(0, TODAY), TIRE_LIFE=(0, TODAY))
     session.scalar(
         select(MaintenanceRuleModel).where(MaintenanceRuleModel.code == "OIL_CHANGE")
     ).active = False

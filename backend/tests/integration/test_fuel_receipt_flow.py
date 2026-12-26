@@ -1,6 +1,7 @@
 """T-51.4 · A fuel receipt is saved with its unit price and updates the consumption (US-29, US-30, AC1)."""
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from tests.integration.conftest import VEHICLE_102, Api, reservation, trip_window
 
@@ -79,7 +80,9 @@ def test_a_spike_too_large_for_the_columns_is_saved_at_the_ceiling(api: Api):
         id=spike.json()["id"],
     )
     assert float(stored) == 9999.99
-    listed = next(
-        a for a in api.get("/fuel/anomalies", manager).json() if a["receiptId"] == spike.json()["id"]
-    )
+    # The trip starts 2 hours from now, so after 22:00 in Istanbul the receipt falls on tomorrow, which the
+    # default period (up to today) leaves out. Ask for the receipt's own day so the test passes at any hour.
+    day = (at + timedelta(minutes=10)).astimezone(ZoneInfo("Europe/Istanbul")).date().isoformat()
+    anomalies = api.get(f"/fuel/anomalies?from={day}&to={day}", manager).json()
+    listed = next(a for a in anomalies if a["receiptId"] == spike.json()["id"])
     assert (listed["measuredLPer100Km"], listed["deviationPercent"]) == (960.0, 9999.99)
