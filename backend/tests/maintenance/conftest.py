@@ -1,7 +1,7 @@
 """Fixtures of the maintenance tests: a SQLite database with the default rules, and an API client on it."""
 
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -12,9 +12,26 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.main import create_app
+from app.modules.maintenance import router, service
 from app.modules.maintenance.models import MaintenancePlanModel, MaintenanceRuleModel
 from app.modules.vehicle.models import VehicleModel
 from app.shared.db import Base, get_session
+
+# The maintenance module and its tests share this moment, so a run around midnight cannot see two dates.
+NOW = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)  # 12:00 in Istanbul
+TODAY = NOW.date()
+
+
+class _FixedClock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW.astimezone(tz)
+
+
+@pytest.fixture(autouse=True)
+def fixed_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "datetime", _FixedClock)
+    monkeypatch.setattr(router, "datetime", _FixedClock)
 
 
 @pytest.fixture

@@ -7,6 +7,7 @@ export type HandoverRecord = Schemas['HandoverRecord'];
 export type ReturnResult = Schemas['ReturnResult'];
 export type Reservation = Schemas['Reservation'];
 export type NewDamage = Schemas['NewDamage'];
+export type DamageReport = Schemas['DamageReport'];
 export type DamageArea = NewDamage['area'];
 export type DamageSeverity = NewDamage['severity'];
 
@@ -45,6 +46,23 @@ function wholeNumber(text: string): number | null {
 const number = new Intl.NumberFormat('en-US');
 export const km = (value: number) => `${number.format(value)} km`;
 
+/** The limits of `NewDamage`. */
+export function validateDamage(damage: DamageForm): DamageErrors {
+  const errors: DamageErrors = {};
+  if (!damage.area) errors.area = 'Choose an area.';
+  if (!damage.severity) errors.severity = 'Choose a severity.';
+  const length = damage.description.trim().length;
+  if (length < 3 || length > 500) errors.description = 'Describe the damage in 3–500 characters.';
+  return errors;
+}
+
+/** US-26: the server refuses a pickup earlier than this with 409 INVALID_RESERVATION_STATE. */
+export const PICKUP_OPENS_HOURS = 2;
+
+export function pickupOpensAt(startAt: string): Date {
+  return new Date(new Date(startAt).getTime() - PICKUP_OPENS_HOURS * 60 * 60 * 1000);
+}
+
 /**
  * The same rules the server applies (PickupRequest / ReturnRequest, 422 ODOMETER_DECREASED and
  * CHECKLIST_INCOMPLETE). `minOdometer` is the vehicle's mileage for a pickup and the pickup mileage
@@ -59,17 +77,10 @@ export function validateHandover(form: HandoverForm, items: ChecklistTemplateIte
   const fuel = wholeNumber(form.fuelLevelPercent);
   if (fuel === null || fuel > 100) errors.fuelLevelPercent = 'Enter a fuel level between 0 and 100.';
 
-  const missing = items.filter((item) => item.required && !form.checked.includes(item.code)).map((item) => item.code);
+  const missing = items.filter((item) => item.required && !form.checked.includes(item.code)).map((item) => item.label);
   if (missing.length > 0) errors.items = `Tick every required item: ${missing.join(', ')}.`;
 
-  const damageErrors = form.damages.map((damage) => {
-    const e: DamageErrors = {};
-    if (!damage.area) e.area = 'Choose an area.';
-    if (!damage.severity) e.severity = 'Choose a severity.';
-    const length = damage.description.trim().length;
-    if (length < 3 || length > 500) e.description = 'Describe the damage in 3–500 characters.';
-    return e;
-  });
+  const damageErrors = form.damages.map(validateDamage);
   if (damageErrors.some((e) => Object.keys(e).length > 0)) errors.damages = damageErrors;
   return errors;
 }

@@ -32,6 +32,7 @@ class ModuleAdapters:
             requester_id=dto.requester_id,
             status=str(dto.status),
             estimated_km=dto.estimated_km,
+            start_at=dto.start_at,
         )
 
     def activate_reservation(self, reservation_id: UUID) -> None:

@@ -18,8 +18,8 @@ The web application is built with React, Vite and Tailwind CSS (`srs/srs.md` §2
 
 | Role | Screens | Prototype |
 |---|---|---|
-| Staff member / driver (`STAFF`) | Login; Trip request & recommendation; My reservations; Ride matches; Pickup checklist; Return checklist; Fuel receipt form & history | S1–S9 |
-| Fleet manager (`FLEET_MANAGER`) | Login; Dashboard; Vehicle status cards; Reports (cost, carbon footprint, utilisation); All reservations; Users & licence verification | F1–F3 (All reservations and Users & licence verification are not prototyped yet) |
+| Staff member / driver (`STAFF`) | Login; Trip request & recommendation; My reservations; Ride matches; Pickup checklist; Return checklist; Fuel receipt form & history; Expenses | S1–S9 (Expenses is not prototyped yet) |
+| Fleet manager (`FLEET_MANAGER`) | Login; Dashboard; Vehicle status cards; Fuel history; Reports (cost, carbon footprint, utilisation); All reservations; Users & licence verification | F1–F3 (Fuel history, All reservations and Users & licence verification are not prototyped yet) |
 | Maintenance officer (`MAINTENANCE_OFFICER`) | Login; Maintenance alerts; Maintenance calendar; Record service | M1–M3 |
 
 The frontend shows navigation items according to the authenticated user's role. This is a user-interface measure only; the backend must enforce authorization for every protected operation.
@@ -34,7 +34,7 @@ The frontend shows navigation items according to the authenticated user's role. 
 | Ride matches | Matching rides with relevant trip information, departure time, driver information, and available seats. The user can join a ride and receive confirmation or a clear error if joining is not possible. | US-41 | Sprint 3 | `GET /rides/matches`; `POST /reservations/{reservationId}/passengers` |
 | Pickup / return checklist | Separate pickup and return checklist screens. They display the checklist items and collect the required handover information, including odometer and condition details as defined by the API. The result view shows the outcome returned by the backend, including any maintenance alert generated after return. | US-42 | Sprint 3 | `GET /checklist-templates`; `POST /reservations/{reservationId}/pickup`; `POST /reservations/{reservationId}/return` |
 | Maintenance alerts & calendar | A list of maintenance alerts, a calendar of expected maintenance, and a form for recording completed service. After a service record is submitted, the screen refreshes the alert and vehicle information using the API response. The header shows the number of open alerts (ADR-006). | US-43 | Sprint 3 | `GET /maintenance/alerts`; `GET /maintenance/calendar`; `POST /maintenance/records` |
-| Fuel receipt form & history | A form to record a fuel receipt and a vehicle-specific history of receipts. Validation feedback is shown for invalid values; any anomaly information returned by the API is presented to the relevant user. | US-44 | Final | `POST /fuel-receipts`; `GET /vehicles/{vehicleId}/fuel-receipts` |
+| Fuel receipt form & history | A form to record a fuel receipt and a vehicle-specific history of receipts. Validation feedback is shown for invalid values; any anomaly information returned by the API is presented to the relevant user. | US-44 | Final | `POST /fuel-receipts`; `GET /vehicles/{vehicleId}/fuel-receipts`; `GET /vehicles/{vehicleId}/consumption`; `GET /fuel/anomalies` (Fleet Manager) |
 | Reports dashboard | A selected-period dashboard showing fleet summary, cost, carbon footprint, and vehicle utilisation information, with a CSV export of the cost, carbon and utilisation reports (ADR-006). Access is restricted to the Fleet Manager role. | US-45 | Final | `GET /reports/summary`; `GET /reports/cost`; `GET /reports/carbon`; `GET /reports/utilization` |
 
 ### Supporting role screens
@@ -44,7 +44,10 @@ The role overview includes supporting screens that do not have a separate story 
 | Supporting screen | What it shows | API operations |
 |---|---|---|
 | My reservations / All reservations | Staff members see their own reservations and rides they joined as passengers; Fleet Managers can see all reservations. The screen shows reservation and trip details and provides cancellation where the reservation state allows it. | `GET /reservations`; `POST /reservations/{reservationId}/cancel` |
-| Users & licence verification | Fleet Managers can browse users, inspect a driver's profile and licence records, and record that a licence has been verified after checking the physical document. | `GET /users`; `GET /drivers/{driverId}`; `GET /drivers/{driverId}/licenses`; `POST /drivers/{driverId}/licenses/{licenseId}/verify` |
+| Users & licence verification | Fleet Managers can browse users, inspect a driver's profile and licence records, record that a licence has been verified after checking the physical document, and set a new password for a user who forgot the old one. | `GET /users`; `PUT /users/{userId}/password`; `GET /drivers/{driverId}`; `GET /drivers/{driverId}/licenses`; `POST /drivers/{driverId}/licenses/{licenseId}/verify` |
+| Vehicle details | Opened from a vehicle card. Fleet Managers edit the details, change the status with a reason (US-09), and see the service history (US-17) and the damage history (US-28). | `GET /vehicles/{vehicleId}`; `PATCH /vehicles/{vehicleId}`; `POST /vehicles/{vehicleId}/status`; `GET /vehicles/{vehicleId}/maintenance-records`; `GET /vehicles/{vehicleId}/damage-reports` |
+| Report damage | Staff members report damage they notice outside a pickup or return (US-28) and see what was already reported for the vehicle. | `POST /damage-reports`; `GET /vehicles/{vehicleId}/damage-reports` |
+| Expenses | Staff members record tolls, parking and other costs of a trip that are not fuel (US-32), and see the recorded expenses of the chosen vehicle. | `POST /expenses`; `GET /expenses` |
 
 ## 4. Main demo flow
 

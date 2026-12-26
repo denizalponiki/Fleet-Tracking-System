@@ -172,3 +172,81 @@ def test_us02_whitespace_only_full_name_returns_400(identity_client: TestClient)
     )
     assert res.status_code == 400
     assert res.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_reset_password_manager_updates_password_and_old_password_fails(identity_client: TestClient):
+    create_res = identity_client.post(
+        "/api/v1/users",
+        headers=_auth_header(Role.FLEET_MANAGER),
+        json={
+            "email": "reset.user@campus.edu.tr",
+            "fullName": "Reset User",
+            "role": "STAFF",
+            "password": "oldpassword1",
+        },
+    )
+    assert create_res.status_code == 201
+    user_id = create_res.json()["id"]
+
+    reset_res = identity_client.put(
+        f"/api/v1/users/{user_id}/password",
+        headers=_auth_header(Role.FLEET_MANAGER),
+        json={"password": "newpassword123"},
+    )
+    assert reset_res.status_code == 204
+    assert reset_res.content == b""
+
+    old_login = identity_client.post(
+        "/api/v1/auth/login",
+        json={"email": "reset.user@campus.edu.tr", "password": "oldpassword1"},
+    )
+    assert old_login.status_code == 401
+
+    new_login = identity_client.post(
+        "/api/v1/auth/login",
+        json={"email": "reset.user@campus.edu.tr", "password": "newpassword123"},
+    )
+    assert new_login.status_code == 200
+    assert new_login.json()["user"]["id"] == user_id
+
+
+def test_reset_password_unknown_user_returns_404(identity_client: TestClient):
+    res = identity_client.put(
+        f"/api/v1/users/{uuid4()}/password",
+        headers=_auth_header(Role.FLEET_MANAGER),
+        json={"password": "newpassword123"},
+    )
+    assert res.status_code == 404
+    assert res.headers["content-type"] == "application/problem+json"
+    assert res.json()["code"] == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("role", [Role.STAFF, Role.MAINTENANCE_OFFICER])
+def test_reset_password_non_manager_returns_403(identity_client: TestClient, role: Role):
+    res = identity_client.put(
+        f"/api/v1/users/{uuid4()}/password",
+        headers=_auth_header(role),
+        json={"password": "newpassword123"},
+    )
+    assert res.status_code == 403
+    assert res.json()["code"] == "FORBIDDEN"
+
+
+@pytest.mark.parametrize("bad_password", ["short", "        "])
+def test_reset_password_short_or_blank_returns_400(identity_client: TestClient, bad_password: str):
+    res = identity_client.put(
+        f"/api/v1/users/{uuid4()}/password",
+        headers=_auth_header(Role.FLEET_MANAGER),
+        json={"password": bad_password},
+    )
+    assert res.status_code == 400
+    assert res.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_reset_password_unauthenticated_returns_401(identity_client: TestClient):
+    res = identity_client.put(
+        f"/api/v1/users/{uuid4()}/password",
+        json={"password": "newpassword123"},
+    )
+    assert res.status_code == 401
+    assert res.json()["code"] == "UNAUTHORIZED"

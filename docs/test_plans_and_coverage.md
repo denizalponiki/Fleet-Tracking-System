@@ -158,6 +158,10 @@ Rule: consumption more than 25% above the vehicle's average, or litres above tan
 | TC-FUEL-13 | US-31 | Intervals 7.0, 8.0, 9.0, 8.0, none flagged | Baseline (`baselineLPer100Km`) = 8.0, the all-time average | U, I |
 | TC-FUEL-14 | US-30 | Full tank at 10,000 km; partial fill 15 L at 10,200 km; full tank 25 L at 10,500 km | One interval: (15 + 25) / 500 × 100 = 8.0 L/100 km | U |
 | TC-FUEL-15 | US-31 | The vehicle's very first receipt is dated outside any reservation | Anomaly `OUTSIDE_RESERVATION` (no baseline needed) | U, I |
+| TC-FUEL-16 | US-29 | The same receipt (vehicle, mileage, litres, total) is submitted twice | Second one `409 DUPLICATE_FUEL_RECEIPT`; nothing saved | I |
+| TC-FUEL-17 | US-29 | Mileage lower than the vehicle's recorded mileage or the latest receipt (e.g. 1 km for a vehicle at 59,450 km) | `422 ODOMETER_DECREASED`; nothing saved | U, I |
+| TC-FUEL-18 | US-29 | Mileage more than 10,000 km above the vehicle or the latest receipt (e.g. 9,999,999 km) | `400 VALIDATION_ERROR` on `odometerKm`; nothing saved, the next correct receipt is accepted | U, I |
+| TC-FUEL-19 | US-31 | Spike too large for the `numeric(6,2)` columns (baseline 8 L/100 km, 48 L only 5 km after the last full tank: 960 L/100 km, +11,900 %) | Receipt `201`; `CONSUMPTION_SPIKE` saved with values capped at 9,999.99; no server error | U, I |
 
 ### 6.7 Ride Sharing
 

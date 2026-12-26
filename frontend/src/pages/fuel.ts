@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client';
+import { label } from '../components/labels';
 import type { Vehicle } from './vehicles';
 
 export type FuelReceipt = Schemas['FuelReceipt'];
@@ -14,6 +15,8 @@ export type FuelForm = {
   filledAt: string; // datetime-local
 };
 export type FuelErrors = Partial<Record<keyof FuelForm, string>>;
+
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 function positive(text: string): boolean {
   const value = Number(text.replace(',', '.'));
@@ -37,13 +40,14 @@ export function validateFuel(form: FuelForm, now: string): FuelErrors {
   if (form.station.length > 120) errors.station = 'At most 120 characters.';
   if (!form.filledAt) errors.filledAt = 'Enter the date and time of the fill-up.';
   else if (form.filledAt > now) errors.filledAt = 'The fill-up cannot be in the future.';
+  else if (new Date(now).getTime() - new Date(form.filledAt).getTime() > YEAR_MS) errors.filledAt = 'This is more than a year ago. Check the date.';
   return errors;
 }
 
 const money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const litres = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-export const formatTry = (value: number) => `${money.format(value)} TL`;
+export const formatTry = (value: number) => `${money.format(value)} TRY`;
 export const formatLitres = (value: number) => `${litres.format(value)} L`;
 
 /** "now" as a datetime-local value in the browser's time zone, e.g. "2026-12-12T09:30". */
@@ -52,18 +56,23 @@ export function nowLocal(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** Plain-language text for the anomaly the server may attach to a saved receipt. */
-export function anomalyText(anomaly: FuelAnomaly): string {
+/** Why the server flagged a receipt, in plain language. */
+export function anomalyDetail(anomaly: FuelAnomaly): string {
   if (anomaly.type === 'CONSUMPTION_SPIKE') {
-    if (anomaly.measuredLPer100Km == null) return "Consumption is more than 25% above the vehicle's average. The fleet manager is notified.";
+    if (anomaly.measuredLPer100Km == null) return "Consumption is more than 25% above the vehicle's average.";
     const baseline = anomaly.baselineLPer100Km != null ? ` against an average of ${litres.format(anomaly.baselineLPer100Km)} L/100 km` : '';
     const deviation = anomaly.deviationPercent != null ? ` (+${litres.format(anomaly.deviationPercent)}%)` : '';
-    return `${litres.format(anomaly.measuredLPer100Km)} L/100 km${baseline}${deviation}. The fleet manager is notified.`;
+    return `${litres.format(anomaly.measuredLPer100Km)} L/100 km${baseline}${deviation}.`;
   }
-  return 'This receipt is not inside any reservation of the vehicle. The fleet manager is notified.';
+  return 'This receipt is not inside any reservation of the vehicle.';
 }
 
-/** "06 FS 102 · MINIBUS · tank 90 L" */
+/** The same text for the driver who has just saved the receipt. */
+export function anomalyText(anomaly: FuelAnomaly): string {
+  return `${anomalyDetail(anomaly)} The fleet manager can see it in the fuel history.`;
+}
+
+/** "06 FS 102 · Minibus · tank 90 L" */
 export function vehicleOption(vehicle: Vehicle): string {
-  return `${vehicle.plate} · ${vehicle.type} · tank ${formatLitres(vehicle.tankCapacityLiters)}`;
+  return `${vehicle.plate} · ${label(vehicle.type)} · tank ${formatLitres(vehicle.tankCapacityLiters)}`;
 }

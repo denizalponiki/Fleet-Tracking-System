@@ -24,6 +24,7 @@ from app.shared.security import Role, hash_password, issue_token
 
 IST = ZoneInfo("Europe/Istanbul")
 VEHICLE_ID = uuid4()
+SECOND_VEHICLE_ID = uuid4()
 KONYA = "9c2b0000-0000-4000-8000-00000000c042"
 
 
@@ -57,18 +58,27 @@ def staff(db_session: Session) -> UserModel:
 
 @pytest.fixture
 def reservation_client(app, db_session: Session, staff: UserModel, monkeypatch: pytest.MonkeyPatch):
-    vehicle = VehicleSummaryDTO(
-        id=VEHICLE_ID,
-        plate="06 FS 102",
-        type="MINIBUS",
-        seat_count=9,
-        odometer_km=59450,
-        status="AVAILABLE",
-        required_license_class="B",
-    )
-    monkeypatch.setattr(
-        vehicle_api, "get_vehicle", lambda session, vehicle_id: vehicle if vehicle_id == VEHICLE_ID else None
-    )
+    vehicles = {
+        VEHICLE_ID: VehicleSummaryDTO(
+            id=VEHICLE_ID,
+            plate="06 FS 102",
+            type="MINIBUS",
+            seat_count=9,
+            odometer_km=59450,
+            status="AVAILABLE",
+            required_license_class="B",
+        ),
+        SECOND_VEHICLE_ID: VehicleSummaryDTO(
+            id=SECOND_VEHICLE_ID,
+            plate="06 FS 103",
+            type="SEDAN",
+            seat_count=5,
+            odometer_km=12000,
+            status="AVAILABLE",
+            required_license_class="B",
+        ),
+    }
+    monkeypatch.setattr(vehicle_api, "get_vehicle", lambda session, vehicle_id: vehicles.get(vehicle_id))
     monkeypatch.setattr(
         identity_api,
         "check_driver_eligibility",
@@ -98,21 +108,22 @@ def _headers(user_id) -> dict[str, str]:
     return {"Authorization": f"Bearer {issue_token(user_id, Role.STAFF)}"}
 
 
-def _body(start: datetime, end: datetime) -> dict:
+def _body(start: datetime, end: datetime, *, vehicle_id=VEHICLE_ID, seats_needed: int = 7) -> dict:
     return {
-        "vehicleId": str(VEHICLE_ID),
+        "vehicleId": str(vehicle_id),
         "destinationId": KONYA,
         "purpose": "Laboratory visit at the Konya campus",
         "startAt": start.isoformat(),
         "endAt": end.isoformat(),
         "estimatedKm": 400,
-        "seatsNeeded": 7,
+        "seatsNeeded": seats_needed,
         "allowRideSharing": True,
     }
 
 
-def _at(hour: int, day: int = 12) -> datetime:
-    return datetime(2026, 11, day, hour, 0, tzinfo=IST)
+def _at(hour: int, days_ahead: int = 2) -> datetime:
+    base = datetime.now(IST) + timedelta(days=days_ahead)
+    return base.replace(hour=hour, minute=0, second=0, microsecond=0)
 
 
 def test_ac1_free_safe_vehicle_is_confirmed(reservation_client: TestClient, staff: UserModel):
@@ -236,3 +247,131 @@ def test_concurrent_overlap_exclusion_constraint_maps_to_409(
     )
     assert response.status_code == 409
     assert response.json()["code"] == "RESERVATION_CONFLICT"
+
+
+def test_past_start_time_is_rejected(reservation_client: TestClient, staff: UserModel):
+    past_start = datetime.now(IST) - timedelta(hours=1)
+    past_end = past_start + timedelta(hours=2)
+    response = reservation_client.post(
+        "/api/v1/reservations", json=_body(past_start, past_end), headers=_headers(staff.id)
+    )
+    assert response.status_code == 400
+    body = response.json()
+    assert body["code"] == "VALIDATION_ERROR"
+    assert any(err["field"] == "startAt" for err in body["errors"])
+
+
+def test_same_user_cannot_reserve_two_vehicles_for_overlapping_period(
+    reservation_client: TestClient, staff: UserModel
+):
+    first = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(10), _at(12), vehicle_id=VEHICLE_ID),
+        headers=_headers(staff.id),
+    )
+    assert first.status_code == 201
+
+    overlap = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(11), _at(13), vehicle_id=SECOND_VEHICLE_ID, seats_needed=2),
+        headers=_headers(staff.id),
+    )
+    assert overlap.status_code == 409
+    assert overlap.json()["code"] == "RESERVATION_CONFLICT"
+
+    back_to_back = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(12), _at(14), vehicle_id=SECOND_VEHICLE_ID, seats_needed=2),
+        headers=_headers(staff.id),
+    )
+    assert back_to_back.status_code == 201
+
+
+def test_passenger_on_overlapping_ride_cannot_create_reservation(
+    reservation_client: TestClient, db_session: Session, staff: UserModel
+):
+    other_driver = UserModel(
+        id=uuid4(),
+        email="can.yilmaz@campus.edu.tr",
+        full_name="Can Yilmaz",
+        role=Role.STAFF.value,
+        password_hash=hash_password("demo1234"),
+    )
+    db_session.add(other_driver)
+    db_session.commit()
+
+    ride = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(10), _at(12), vehicle_id=VEHICLE_ID),
+        headers=_headers(other_driver.id),
+    )
+    assert ride.status_code == 201
+    ride_id = ride.json()["id"]
+
+    joined = reservation_client.post(
+        f"/api/v1/reservations/{ride_id}/passengers",
+        headers=_headers(staff.id),
+    )
+    assert joined.status_code == 201
+
+    conflict = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(11), _at(13), vehicle_id=SECOND_VEHICLE_ID, seats_needed=2),
+        headers=_headers(staff.id),
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "RESERVATION_CONFLICT"
+
+    back_to_back = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(12), _at(14), vehicle_id=SECOND_VEHICLE_ID, seats_needed=2),
+        headers=_headers(staff.id),
+    )
+    assert back_to_back.status_code == 201
+
+
+def test_create_reservation_not_found_and_capacity_and_unavailable_guards(
+    reservation_client: TestClient, staff: UserModel, monkeypatch: pytest.MonkeyPatch
+):
+    missing_dest = _body(_at(10), _at(12))
+    missing_dest["destinationId"] = str(uuid4())
+    assert (
+        reservation_client.post("/api/v1/reservations", json=missing_dest, headers=_headers(staff.id)).status_code
+        == 404
+    )
+
+    assert (
+        reservation_client.post(
+            "/api/v1/reservations",
+            json=_body(_at(10), _at(12), vehicle_id=uuid4()),
+            headers=_headers(staff.id),
+        ).status_code
+        == 404
+    )
+
+    too_many_seats = reservation_client.post(
+        "/api/v1/reservations",
+        json=_body(_at(10), _at(12), vehicle_id=SECOND_VEHICLE_ID, seats_needed=6),
+        headers=_headers(staff.id),
+    )
+    assert too_many_seats.status_code == 422
+    assert too_many_seats.json()["code"] == "SEAT_CAPACITY_EXCEEDED"
+
+    monkeypatch.setattr(
+        vehicle_api,
+        "get_vehicle",
+        lambda session, vehicle_id: VehicleSummaryDTO(
+            id=VEHICLE_ID,
+            plate="06 FS 102",
+            type="MINIBUS",
+            seat_count=9,
+            odometer_km=59450,
+            status="IN_MAINTENANCE",
+            required_license_class="B",
+        ),
+    )
+    unavailable = reservation_client.post(
+        "/api/v1/reservations", json=_body(_at(10), _at(12)), headers=_headers(staff.id)
+    )
+    assert unavailable.status_code == 409
+    assert unavailable.json()["code"] == "VEHICLE_UNAVAILABLE"

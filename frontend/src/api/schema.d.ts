@@ -62,6 +62,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{userId}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reset a user's password
+         * @description Requires role: FLEET_MANAGER.
+         */
+        put: operations["resetUserPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drivers/{driverId}": {
         parameters: {
             query?: never;
@@ -610,7 +633,7 @@ export interface paths {
         };
         /**
          * Return expected maintenance in a date range for the calendar view
-         * @description For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days.
+         * @description For mileage-based rules the expected date is estimated from the vehicle's average daily mileage over the last 30 days. If the rule also has a month interval, the earlier date is returned.
          */
         get: operations["getMaintenanceCalendar"];
         put?: never;
@@ -634,6 +657,7 @@ export interface paths {
          * Record completed maintenance, resolve related alerts and release the vehicle
          * @description Requires role: MAINTENANCE_OFFICER. The plans of the listed rules are reset (last service km / date),
          *     and open alerts for those rules become RESOLVED. If no rule of the vehicle is still DUE, the vehicle becomes AVAILABLE.
+         *     A mileage more than 10,000 km above the vehicle's recorded mileage is rejected with 400 VALIDATION_ERROR (field odometerKm).
          */
         post: operations["createMaintenanceRecord"];
         delete?: never;
@@ -655,7 +679,13 @@ export interface paths {
          * Record a fuel receipt and check for consumption anomalies
          * @description For full-tank receipts, L/100 km is calculated against the previous full tank. Consumption more than 25% above
          *     the vehicle's average produces a `CONSUMPTION_SPIKE` anomaly; a receipt outside any reservation produces
-         *     `OUTSIDE_RESERVATION`. The receipt is saved in both cases.
+         *     `OUTSIDE_RESERVATION`. The receipt is saved in both cases. A receipt has at most one anomaly; when both
+         *     apply, `CONSUMPTION_SPIKE` is stored, so that the interval also stays out of the baseline.
+         *
+         *     The mileage cannot be lower than the vehicle's recorded mileage or the vehicle's latest receipt
+         *     (`422 ODOMETER_DECREASED`), and cannot be more than 10,000 km above the higher of the two
+         *     (`400 VALIDATION_ERROR` on `odometerKm`, as for handovers). The same receipt (vehicle, mileage, litres and total) cannot be recorded twice
+         *     (`409 DUPLICATE_FUEL_RECEIPT`).
          */
         post: operations["createFuelReceipt"];
         delete?: never;
@@ -855,7 +885,7 @@ export interface components {
             message: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_ERROR" | "INVALID_CREDENTIALS" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "DUPLICATE_EMAIL" | "DUPLICATE_LICENSE" | "DUPLICATE_PLATE" | "INVALID_STATUS_TRANSITION" | "RESERVATION_CONFLICT" | "VEHICLE_MAINTENANCE_DUE" | "VEHICLE_UNAVAILABLE" | "LICENSE_EXPIRED" | "LICENSE_CLASS_MISMATCH" | "SEAT_CAPACITY_EXCEEDED" | "RESERVATION_NOT_CANCELLABLE" | "INVALID_RESERVATION_STATE" | "ALREADY_JOINED" | "ODOMETER_DECREASED" | "CHECKLIST_INCOMPLETE" | "FUEL_EXCEEDS_TANK";
+        ErrorCode: "VALIDATION_ERROR" | "INVALID_CREDENTIALS" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "DUPLICATE_EMAIL" | "DUPLICATE_LICENSE" | "DUPLICATE_PLATE" | "INVALID_STATUS_TRANSITION" | "RESERVATION_CONFLICT" | "VEHICLE_MAINTENANCE_DUE" | "VEHICLE_UNAVAILABLE" | "LICENSE_EXPIRED" | "LICENSE_CLASS_MISMATCH" | "SEAT_CAPACITY_EXCEEDED" | "RESERVATION_NOT_CANCELLABLE" | "INVALID_RESERVATION_STATE" | "ALREADY_JOINED" | "ODOMETER_DECREASED" | "CHECKLIST_INCOMPLETE" | "FUEL_EXCEEDS_TANK" | "DUPLICATE_FUEL_RECEIPT";
         PageMeta: {
             page: number;
             size: number;
@@ -926,6 +956,9 @@ export interface components {
             department?: string;
             password: string;
         };
+        ResetPasswordRequest: {
+            password: string;
+        };
         DriverProfile: {
             /** Format: uuid */
             userId: string;
@@ -956,10 +989,17 @@ export interface components {
         };
         NewLicense: {
             licenseClass: components["schemas"]["LicenseClass"];
+            /** @description Letters, digits, spaces, and hyphens only (must contain at least one letter or digit). */
             licenseNumber: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Year must be between 1950 and 2100.
+             */
             issuedAt: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Year must be between 1950 and 2100; must be after issuedAt and not in the past.
+             */
             expiresAt: string;
         };
         DriverEligibility: {
@@ -1277,6 +1317,7 @@ export interface components {
             warnDays?: number | null;
             active: boolean;
         };
+        /** @description A field that is not sent keeps its value. At least one of intervalKm or intervalMonths must stay set. */
         MaintenanceRuleUpdate: {
             intervalKm?: number | null;
             intervalMonths?: number | null;
@@ -1411,7 +1452,10 @@ export interface components {
             measuredLPer100Km?: number | null;
             /** @example 10.8 */
             baselineLPer100Km?: number | null;
-            /** @example 35.2 */
+            /**
+             * @description Values above 9,999.99 (for example a full tank a few km after the last one) are stored and returned as 9,999.99. The same ceiling applies to `measuredLPer100Km` and `baselineLPer100Km`.
+             * @example 35.2
+             */
             deviationPercent?: number | null;
             /** Format: date-time */
             detectedAt: string;
@@ -1841,6 +1885,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getDriverProfile: {
@@ -3218,6 +3291,24 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            /** @description The same receipt is already recorded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://fleetsync.local/problems/duplicate-fuel-receipt",
+                     *       "title": "Duplicate fuel receipt",
+                     *       "status": 409,
+                     *       "code": "DUPLICATE_FUEL_RECEIPT",
+                     *       "detail": "This receipt is already recorded for 06 FS 102: 48.5 L for 2,134.00 TL at 59,880 km, filled at 13 Nov 2026, 12:10."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The receipt is physically impossible */
             422: {
                 headers: {
