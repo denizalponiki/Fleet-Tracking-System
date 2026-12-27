@@ -1,4 +1,4 @@
-# FleetSync · C4 Architecture Model
+# Fleet Tracking System (FTS) · C4 Architecture Model
 
 | | |
 |---|---|
@@ -13,8 +13,8 @@ The model follows the [C4 model](https://c4model.com/): each level zooms into on
 
 | Level | Question it answers | Section |
 |---|---|---|
-| 1 · System context | Who uses FleetSync and what does it depend on? | [§1](#1-level-1--system-context) |
-| 2 · Containers | Which deployable/runnable parts make up FleetSync? | [§2](#2-level-2--containers) |
+| 1 · System context | Who uses FTS and what does it depend on? | [§1](#1-level-1--system-context) |
+| 2 · Containers | Which deployable/runnable parts make up FTS? | [§2](#2-level-2--containers) |
 | 3 · Components | Which modules make up the backend and how do they depend on each other? | [§3](#3-level-3--components-of-the-backend-api) |
 | 4 · Code | Classes inside the modules | [`../uml/class_diagram.md`](../uml/class_diagram.md) |
 
@@ -27,16 +27,16 @@ flowchart TB
     staff(["<b>Staff member / driver</b><br/>[Person, STAFF]"])
     manager(["<b>Fleet manager</b><br/>[Person, FLEET_MANAGER]"])
     officer(["<b>Maintenance officer</b><br/>[Person, MAINTENANCE_OFFICER]"])
-    fleetsync["<b>FleetSync</b><br/>[Software system]<br/>Reservations, vehicle recommendation,<br/>predictive maintenance, ride sharing,<br/>fuel and cost tracking"]
+    fts["<b>Fleet Tracking System (FTS)</b><br/>[Software system]<br/>Reservations, vehicle recommendation,<br/>predictive maintenance, ride sharing,<br/>fuel and cost tracking"]
 
-    staff -- "Requests and reserves vehicles,<br/>joins rides, fills checklists" --> fleetsync
-    manager -- "Manages vehicles, rules, users;<br/>reads reports" --> fleetsync
-    officer -- "Handles alerts,<br/>records service" --> fleetsync
+    staff -- "Requests and reserves vehicles,<br/>joins rides, fills checklists" --> fts
+    manager -- "Manages vehicles, rules, users;<br/>reads reports" --> fts
+    officer -- "Handles alerts,<br/>records service" --> fts
 
     classDef person fill:#08427b,color:#fff,stroke:#052e56
     classDef system fill:#1168bd,color:#fff,stroke:#0b4884
     class staff,manager,officer person
-    class fleetsync system
+    class fts system
 ```
 
 ## 2. Level 2 · Containers
@@ -47,7 +47,7 @@ flowchart TB
     manager(["<b>Fleet manager</b><br/>[Person]"])
     officer(["<b>Maintenance officer</b><br/>[Person]"])
 
-    subgraph fs["FleetSync [Software system] · started with one docker compose up"]
+    subgraph fs["FTS [Software system] · started with one docker compose up"]
         direction TB
         spa["<b>Web application</b><br/>[Container: React, Vite, Tailwind CSS]<br/>Single-page app running in the browser.<br/>Vehicle cards, request and recommendation<br/>screens, checklists, calendar, reports"]
         web["<b>Web server</b><br/>[Container: Nginx]<br/>Serves the built SPA and<br/>reverse-proxies /api/v1 to the API"]

@@ -1,6 +1,6 @@
-# FleetSync · Sprint 4 Plan and Report · Final Release
+# Fleet Tracking System (FTS) · Sprint 4 Plan and Report · Final Release
 
-> SENG 321 · Team 3 · Tag: `v1.0.0`
+> SENG 321 · Team 3 · Tags: `v1.0.0`, `v1.0.1`
 > Owner: Mehmet Umut Oğuzcan (Scrum Master). Related: [`sprint-3.md`](sprint-3.md) · [`impediment_log.md`](impediment_log.md) · [`../product_backlog.md`](../product_backlog.md) · [`../test_plans_and_coverage.md`](../test_plans_and_coverage.md)
 > Planned on 2026-12-24 from repository evidence, closed on 2026-12-27. Last day of Sprint 4: 2026-12-27 (milestone `Sprint 4`).
 
@@ -213,9 +213,9 @@ Present (async, WhatsApp): all seven members · Absent: —
 - [x] End-to-end demo test green on `develop` (#384, #396)
 - [x] Demo rehearsal done, seven steps without a problem (stand-up 2026-12-27)
 - [x] Coverage ≥ 50% (98%) and import-linter green on the release candidate; checked again by CI on #399
-- [ ] SonarQube quality gate checked on the final commit
+- [x] SonarQube quality gate checked on the final commit (`v1.0.0`)
 - [x] Integration and E2E test report in `docs/` (#396)
 - [x] `CONTRIBUTIONS.md` updated with Sprint 4 work
 - [ ] Peer assessment collected
-- [ ] `v1.0.0` tag on `main`
+- [x] `v1.0.0` tag on `main`
 - [ ] ZIP and repository link uploaded on Teams

@@ -1,4 +1,4 @@
-# FleetSync · UML Use Case Diagram
+# Fleet Tracking System (FTS) · UML Use Case Diagram
 
 | | |
 |---|---|
@@ -9,7 +9,7 @@
 | Sources | [`product_backlog.md`](../product_backlog.md) US-01 – US-37, [`system_vision.md`](../system_vision.md) §5 and §7.1, [`srs/srs.md`](../srs/srs.md), [`openapi.yaml`](../openapi.yaml) |
 | Issue | #286 |
 
-The diagrams show what each user can do with FleetSync in release 1. **Use case `UC-nn` is user story `US-nn`**, so every use case traces directly to its story, its acceptance criteria and its tests. US-38 – US-45 (screens) and US-46 – US-52 (delivery and quality) are not separate use cases: the screens realise the use cases below and the delivery stories have no external actor.
+The diagrams show what each user can do with FTS in release 1. **Use case `UC-nn` is user story `US-nn`**, so every use case traces directly to its story, its acceptance criteria and its tests. US-38 – US-45 (screens) and US-46 – US-52 (delivery and quality) are not separate use cases: the screens realise the use cases below and the delivery stories have no external actor.
 
 Mermaid has no native use case notation, so the diagrams use flowchart shapes with the UML meaning:
 
@@ -17,7 +17,7 @@ Mermaid has no native use case notation, so the diagrams use flowchart shapes wi
 |---|---|
 | Rectangle «actor» | Actor |
 | Rounded box `UC-nn …` | Use case |
-| Frame "FleetSync" | System boundary |
+| Frame "FTS" | System boundary |
 | Solid line | Association (actor takes part in the use case) |
 | Dashed arrow «include» | The base use case always performs the included one |
 | Dashed arrow «extend» | The extension is optional, under a condition, and points to the base use case |
@@ -63,7 +63,7 @@ flowchart LR
     passenger["«actor»<br/>Passenger"]
     manager["«actor»<br/>Fleet manager"]
 
-    subgraph fs["FleetSync"]
+    subgraph fs["FTS"]
         direction TB
         uc18(["UC-18 Choose a trip destination"])
         uc19(["UC-19 Get safe vehicle recommendations"])
@@ -108,7 +108,7 @@ flowchart LR
     manager["«actor»<br/>Fleet manager"]
     officer["«actor»<br/>Maintenance officer"]
 
-    subgraph fs["FleetSync"]
+    subgraph fs["FTS"]
         direction TB
         uc26(["UC-26 Pick up a vehicle with a checklist"])
         uc27(["UC-27 Return a vehicle and enter the mileage"])
@@ -147,7 +147,7 @@ flowchart LR
     manager["«actor»<br/>Fleet manager"]
     officer["«actor»<br/>Maintenance officer"]
 
-    subgraph fs["FleetSync"]
+    subgraph fs["FTS"]
         direction TB
         uc07(["UC-07 Add a vehicle to the fleet"])
         uc08(["UC-08 List vehicles with their status"])
@@ -187,7 +187,7 @@ flowchart LR
     staff["«actor»<br/>Staff member"]
     manager["«actor»<br/>Fleet manager"]
 
-    subgraph fs["FleetSync"]
+    subgraph fs["FTS"]
         direction TB
         uc01(["UC-01 Log in with email and password"])
         uc02(["UC-02 Manage user accounts and roles"])

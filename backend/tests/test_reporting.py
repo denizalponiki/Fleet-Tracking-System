@@ -160,7 +160,7 @@ def test_csv_matches_filtered_json(client, fleet, name, expected):
         assert data["rideSharingSavedKgCo2"] == 21.44
     response = client.get(BASE + name, params=params, headers={"Accept": "text/csv"})
     assert response.headers["content-type"].startswith("text/csv")
-    assert f'filename="fleetsync-{name}-{DAY}_{DAY}.csv"' in response.headers["content-disposition"]
+    assert f'filename="fts-{name}-{DAY}_{DAY}.csv"' in response.headers["content-disposition"]
     (exported,) = csv.DictReader(StringIO(response.text))
     assert exported.keys() == row.keys() - {"vehicleId"}
     for key, value in exported.items():

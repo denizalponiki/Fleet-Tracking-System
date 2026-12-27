@@ -1,11 +1,11 @@
-# FleetSync · Sprint 1 Report · Project Foundation
+# Fleet Tracking System (FTS) · Sprint 1 Report · Project Foundation
 
 > SENG 321 · Weeks 1–2 · Tag: `sprint-1` · Weight: 15%
 > Owner: Mehmet Umut Oğuzcan (Scrum Master). Related: [`../raci_matrix.md`](../raci_matrix.md) · [`../git_flow.md`](../git_flow.md) · [`impediment_log.md`](impediment_log.md)
 
 ## 1. Sprint goal
 
-Agree on the first version of FleetSync: problem, vision and system boundary, OpenAPI contract, initial backlog, team roles, and a working GitHub process (protected branches, templates, review rules).
+Agree on the first version of FTS: problem, vision and system boundary, OpenAPI contract, initial backlog, team roles, and a working GitHub process (protected branches, templates, review rules).
 
 ## 2. Team
 

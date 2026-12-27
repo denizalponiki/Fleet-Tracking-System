@@ -1,4 +1,4 @@
-# FleetSync · Team Roles and RACI Matrix
+# Fleet Tracking System (FTS) · Team Roles and RACI Matrix
 
 > SENG 321 · Sprint 1 deliverable 4. Owner and maintainer: Mehmet Umut Oğuzcan (Scrum Master). Initial draft: Ali Eren Kurt (2026-10-25). Revised by Mehmet Umut Oğuzcan (2026-11-02).
 > Repository: https://github.com/denizalponiki/Fleet-Tracking-System · License: MIT

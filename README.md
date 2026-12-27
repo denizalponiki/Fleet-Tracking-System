@@ -1,6 +1,9 @@
-# FleetSync - Smart Fleet Management, Periodic Maintenance & Carpooling Platform
+# Fleet Tracking System (FTS) - Smart Fleet Management, Periodic Maintenance & Carpooling Platform
 
 SENG 321 Software Engineering Term Project
+
+The product name is Fleet Tracking System (FTS). The working name FleetSync remains only in earlier
+releases and in technical names, such as the demo accounts, the Docker project and problem type URIs.
 
 ## Team Roles & RACI Assignments
 - **Product Owner & Requirements Engineer:** Ahmet Can Vurmaz

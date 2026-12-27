@@ -1,4 +1,4 @@
-# FleetSync · PostgreSQL Backup and Restore Verification Design (DD-4)
+# Fleet Tracking System (FTS) · PostgreSQL Backup and Restore Verification Design (DD-4)
 
 | Field | Value |
 |---|---|
@@ -38,7 +38,7 @@ The `backups/` folder must be ignored by Git **before** any archive is produced.
 1. **Capture baseline:** record the PostgreSQL version, database name, selected table names, row counts and a few non-sensitive synthetic record identifiers before backup. Save commands, timestamps and expected values in the test evidence.
 2. **Generate a logical archive:** run `pg_dump` from inside the existing `db` service in custom format, streaming bytes to a timestamped file on the host **outside** the Compose volume. Do not allocate a pseudo-TTY for binary output (use `docker compose exec -T` if using Compose exec).
 3. **Check the archive:** record its file size and checksum; list its archive contents with `pg_restore --list`. An archive listing alone does **not** prove a successful recovery.
-4. **Create a fresh restore destination:** create a disposable empty database, e.g. `fleetsync_restore_check`, with a name confirmed not to exist. Never drop or overwrite the application/source database for this test.
+4. **Create a fresh restore destination:** create a disposable empty database, e.g. `fts_restore_check`, with a name confirmed not to exist. Never drop or overwrite the application/source database for this test.
 5. **Restore into that empty database:** use `pg_restore` against the disposable target with an error-on-failure option, capture exit status and non-sensitive logs. If later migrations or roles require ownership/privileges, agree on an explicit restore policy with the Architect before testing; do not assume that a clean database has the application's final users or extensions.
 6. **Verify data integrity:** query the restored database, compare recorded counts and selected synthetic values to the baseline, and document any schema/extension or permissions differences. A successful command exit without data verification is insufficient.
 7. **Clean up carefully:** after QA accepts the evidence, remove only the specifically named temporary restore database. Retain the archive only under the team's agreed test-retention rules; never attach real data to a GitHub issue.

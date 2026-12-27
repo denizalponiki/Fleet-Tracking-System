@@ -1,4 +1,4 @@
-# FleetSync · UML Class Diagram (Domain Model)
+# Fleet Tracking System (FTS) · UML Class Diagram (Domain Model)
 
 | | |
 |---|---|

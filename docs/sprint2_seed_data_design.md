@@ -1,4 +1,4 @@
-# FleetSync — Sprint 2 Synthetic Demo Seed Data Design
+# Fleet Tracking System (FTS) — Sprint 2 Synthetic Demo Seed Data Design
 
 | Field | Value |
 |---|---|

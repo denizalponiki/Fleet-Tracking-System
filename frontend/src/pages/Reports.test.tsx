@@ -287,7 +287,7 @@ describe('Export CSV (US-37, ADR-006)', () => {
     const server = stubApi({
       '/reports/cost': (request) =>
         wantsCsv(request)
-          ? new Response('plate,km\n06 FS 102,570\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="fleetsync-cost-2026-11-01_2026-11-30.csv"' } })
+          ? new Response('plate,km\n06 FS 102,570\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="fts-cost-2026-11-01_2026-11-30.csv"' } })
           : json(COST),
     });
     const createObjectURL = vi.fn(() => 'blob:report');
@@ -299,7 +299,7 @@ describe('Export CSV (US-37, ADR-006)', () => {
     renderAt(`/reports/cost${QUERY}`);
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
-    await waitFor(() => expect(saved).toEqual(['fleetsync-cost-2026-11-01_2026-11-30.csv']));
+    await waitFor(() => expect(saved).toEqual(['fts-cost-2026-11-01_2026-11-30.csv']));
     expect(server.calls('/reports/cost').filter(wantsCsv)).toHaveLength(1);
     expect(server.lastQuery('/reports/cost')).toEqual(PERIOD);
   });
@@ -341,6 +341,6 @@ describe('report helpers', () => {
     expect(validatePeriod({ from: '', to: '' })).toEqual({ from: 'Enter the start date.', to: 'Enter the end date.' });
     expect(periodText({ from: '2026-11-01', to: '2026-11-01' })).toBe('1 Nov 2026');
     expect(perKm(100, 0)).toBeNull();
-    expect(csvFileName(null, 'carbon', PERIOD)).toBe('fleetsync-carbon-2026-11-01_2026-11-30.csv');
+    expect(csvFileName(null, 'carbon', PERIOD)).toBe('fts-carbon-2026-11-01_2026-11-30.csv');
   });
 });

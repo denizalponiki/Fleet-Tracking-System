@@ -1,4 +1,4 @@
-# FleetSync · Sprint 3 Plan and Report · MVP and CI
+# Fleet Tracking System (FTS) · Sprint 3 Plan and Report · MVP and CI
 
 > SENG 321 · Team 3 · Weeks 6–8 · Tag: `v0.3.0-mvp` · Weight: 25%
 > Owner: Mehmet Umut Oğuzcan (Scrum Master). Related: [`sprint-2.md`](sprint-2.md) · [`impediment_log.md`](impediment_log.md) · [`../product_backlog.md`](../product_backlog.md) · [`../domain_events.md`](../domain_events.md)

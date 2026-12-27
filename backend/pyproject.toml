@@ -1,7 +1,7 @@
 [project]
 name = "fleetsync-backend"
 version = "0.1.0"
-description = "FleetSync REST API (modular monolith, see docs/adr/ADR-001 and ADR-002)"
+description = "Fleet Tracking System (FTS) REST API (modular monolith, see docs/adr/ADR-001 and ADR-002)"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [

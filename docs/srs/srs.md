@@ -1,4 +1,4 @@
-# FleetSync · Software Requirements Specification (SRS)
+# Fleet Tracking System (FTS) · Software Requirements Specification (SRS)
 
 | | |
 |---|---|
@@ -13,10 +13,10 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-This Software Requirements Specification (SRS) defines the functional requirements, business rules, user roles, and external interfaces for **FleetSync**, a smart institutional fleet management, predictive maintenance, and carpooling platform. It serves as the authoritative baseline for Sprint 3 implementation, API contract validation (`openapi.yaml`), and QA verification.
+This Software Requirements Specification (SRS) defines the functional requirements, business rules, user roles, and external interfaces for the **Fleet Tracking System (FTS)**, a smart institutional fleet management, predictive maintenance, and carpooling platform. It serves as the authoritative baseline for Sprint 3 implementation, API contract validation (`openapi.yaml`), and QA verification.
 
 ### 1.2 Scope
-FleetSync manages institutional vehicles across their operational lifecycle: user authentication and driver eligibility verification (`identity`), fleet inventory (`vehicle`), mileage- and date-based predictive maintenance (`maintenance`), conflict-free vehicle recommendation and reservation (`reservation`), ride sharing (`carpool`), digital pickup/return checklists and damage reporting (`handover`), fuel receipt and anomaly tracking (`fuel`), and cost/carbon/utilisation analytics (`reporting`).
+FTS manages institutional vehicles across their operational lifecycle: user authentication and driver eligibility verification (`identity`), fleet inventory (`vehicle`), mileage- and date-based predictive maintenance (`maintenance`), conflict-free vehicle recommendation and reservation (`reservation`), ride sharing (`carpool`), digital pickup/return checklists and damage reporting (`handover`), fuel receipt and anomaly tracking (`fuel`), and cost/carbon/utilisation analytics (`reporting`).
 
 ### 1.3 Definitions and Acronyms
 - **JWT:** JSON Web Token (Bearer authentication).

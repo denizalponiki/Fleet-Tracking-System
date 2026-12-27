@@ -1,4 +1,4 @@
-# FleetSync · Sprint 2 Plan and Report · Requirements and Design
+# Fleet Tracking System (FTS) · Sprint 2 Plan and Report · Requirements and Design
 
 > SENG 321 · Team 3 · Weeks 3–5 · Tag: `sprint-2` · Weight: 20%
 > Owner: Mehmet Umut Oğuzcan (Scrum Master). Related: [`../raci_matrix.md`](../raci_matrix.md) · [`../git_flow.md`](../git_flow.md) · [`impediment_log.md`](impediment_log.md)

@@ -1,4 +1,4 @@
-# FleetSync Documentation
+# Fleet Tracking System (FTS) Documentation
 
 This directory contains the Sprint documentation, architectural designs, API specifications, and testing reports for the SENG 321 Software Engineering project.
 

@@ -1,6 +1,6 @@
-# FleetSync · Individual Contributions
+# Fleet Tracking System (FTS) · Individual Contributions
 
-> SENG 321 · Team 3 · Sprints 1–4 (tags [`sprint-1`](https://github.com/denizalponiki/Fleet-Tracking-System/releases/tag/sprint-1), `sprint-2`, `v0.3.0-mvp` and `v1.0.0`)
+> SENG 321 · Team 3 · Sprints 1–4 (tags [`sprint-1`](https://github.com/denizalponiki/Fleet-Tracking-System/releases/tag/sprint-1), `sprint-2`, `v0.3.0-mvp`, `v1.0.0` and `v1.0.1`)
 > Maintained by the Scrum Master. Last updated: 2026-12-27.
 > Numbers in the form `#N` link to the issue or pull request with that number in this repository.
 
@@ -101,7 +101,7 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - `CODEOWNERS` and the user story issue form: [`.github/`](.github) (#28, #29, #45, #47, #48; issue #46)
   - Sprint 1 report, meeting calendar, stand-up record and evidence list: [`docs/sprint-reports/sprint-1.md`](docs/sprint-reports/sprint-1.md) (#30–#35, #132, #139, #141, #143, #146, #149)
   - Impediment log IMP-01 to IMP-05: [`docs/sprint-reports/impediment_log.md`](docs/sprint-reports/impediment_log.md)
-  - GitHub Projects board: [FleetSync board](https://github.com/users/umt06-1/projects/2)
+  - GitHub Projects board: [project board](https://github.com/users/umt06-1/projects/2)
   - Handover user stories US-26–US-28 under epic #74: #128, #129, #130
   - Reviewed and merged #40 and #127; prepared this contributions file
 - **Sprint 2 work:**

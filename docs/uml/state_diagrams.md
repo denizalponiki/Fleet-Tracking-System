@@ -1,4 +1,4 @@
-# FleetSync · UML State Diagrams
+# Fleet Tracking System (FTS) · UML State Diagrams
 
 | | |
 |---|---|
