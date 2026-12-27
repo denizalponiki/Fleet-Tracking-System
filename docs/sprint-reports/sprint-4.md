@@ -71,7 +71,7 @@ Result: 20 of 21 stories (60 of 61 SP) are delivered. The Product Owner moved US
 | One-command demo startup | Deniz Alp Oniki | #388 | Done |
 | Final demo scenario, PO acceptance log, traceability | Ahmet Can Vurmaz | #397, #400 | Done |
 | Integration and E2E test report | Abdullah Tecimen | #396 | Done |
-| Full CI gate and submission archive | Deniz Alp Oniki | #398 | Approved |
+| Full CI gate and submission archive | Deniz Alp Oniki | #398 | Done |
 | `develop` → `main`, tag `v1.0.0` | Deniz Alp Oniki | #399 | Release step |
 
 ## 4. Merge order (2026-12-24)
@@ -128,10 +128,10 @@ Collected asynchronously on WhatsApp from 2026-12-24. Ahmet Can Vurmaz's answer 
 |---|---|---|---|
 | Ahmet Can Vurmaz | The API-first setup (`docs/openapi.yaml`) and the CI checks caught errors early, #382 was merged with all four checks green; quick and precise answers from teammates, among them Ali Eren | The Codespaces storage quota was full, so the OpenAPI indentation and `schema.d.ts` had to be corrected by hand in the browser (IMP-08); issues do not close automatically on merges into `develop`, so #86 – #90, #315 and #316 stayed open after Sprint 3 | Check the indentation and run `npm run gen:api` before opening a PR that changes `docs/openapi.yaml`; delete unused Codespaces early; close linked issues right after the merge; update the traceability matrix and the demo log step by step |
 | Mehmet Umut Oğuzcan | `handover` finished with an end-to-end test through the real modules; the `TripCompletedEvent` contract was agreed with the Architect in one day; all 31 stories merged by the deadline | Pickup (#352) waited four days for functions of two other modules; most merges came in the last two days; an addition error in the burndown was found only at the close | Agree a fixed merge order and test the open pull requests together; ask for the other modules' functions on the first day |
-| Ali Eren Kurt | No answer | | |
-| Abdullah Tecimen | No answer | | |
-| Deniz Alp Oniki | No answer | | |
-| Ahmet Tarık Orhan | No answer | | |
+| Ali Eren Kurt | All 31 stories were in `develop` on time; freezing the API contract in Sprint 2 let frontend and backend work in parallel | Most backend PRs waited for one code owner's approval (his own); on 2026-12-09, 21 PRs were open and the burndown was above the ideal line | Add a second reviewer to PRs from the start; write the merge order of dependent PRs in their descriptions; review on the same day |
+| Abdullah Tecimen | The coverage gate (US-49) runs in CI, so tests and the 50% limit are checked on every PR; writing the OpenAPI contract first let frontend and backend work without waiting for each other; reviews were quick, and errors found in them (duplicate receipt, unrealistic mileage) were fixed before the merge | Modules depended on each other: fuel anomalies waited for the reservation facade and reports for the expense model, so some PRs had to queue; frequent merge conflicts in shared files such as `openapi.yaml` and `schema.d.ts`; time-dependent tests failed around midnight | – |
+| Deniz Alp Oniki | The Docker Compose integration and the CI/CD checks made the system run in different environments | Modules depended on each other, and the integrations were left to the last days | Start the integration tests earlier and automate more of the delivery process |
+| Ahmet Tarık Orhan | All Sprint 3 reservation and carpool stories (US-18 – US-21, US-23, US-24), US-22 and US-25 from the Final scope and the handover facade (#358) were in `develop` early and worked end to end with the frontend | #332 – #338 changed the same reservation files in parallel, so conflicts had to be solved after every merge; approvals waited for one reviewer, which slowed the merge order | Small, focused PRs opened one after another; answer reviews on the same day; close the issues of merged work at once |
 | Mustafa Düşünceli | Screens were built against `openapi.yaml` without waiting for the backend and worked with few changes when the endpoints arrived | Work items waited for each other, so the screens could be tested with real data only late | Smaller and earlier PRs, reviewed on the same day |
 
 ## 9. Stand-up records
@@ -178,16 +178,16 @@ Present (async, WhatsApp): Mehmet Umut Oğuzcan, Ali Eren Kurt, Abdullah Tecimen
 | Mustafa Düşünceli | – | – | – |
 
 ### Stand-up · 2026-12-27 (final)
-Present (async, WhatsApp): Ahmet Can Vurmaz, Mehmet Umut Oğuzcan, Ali Eren Kurt, Mustafa Düşünceli · No answer: Abdullah Tecimen, Deniz Alp Oniki, Ahmet Tarık Orhan
+Present (async, WhatsApp): all seven members · Absent: —
 
 | Member | Done since 2026-12-24 | Next | Blocker |
 |---|---|---|---|
 | Ahmet Can Vurmaz | #382 merged (password reset, licence validation, OpenAPI 1.1.0); #397 merged (traceability matrix v2.0, final demo and PO log); #400 merged (US-10 rule update moved to an optional API check in demo step 3); issues #69, #86 – #90, #153 – #155, #315, #316, #380, #381 closed; US-06 (#91) postponed and documented | – | None |
 | Mehmet Umut Oğuzcan | Final report and `CONTRIBUTIONS.md` (#401); reviewed #400 | Review of the release #399, submission | None |
 | Ali Eren Kurt | #378 merged; maintenance tests that failed around midnight fixed (#394); #398 approved; all own issues closed; architectural defence notes updated | Review #401, approve #399 | None |
-| Abdullah Tecimen | – | – | – |
-| Deniz Alp Oniki | – | – | – |
-| Ahmet Tarık Orhan | – | – | – |
+| Abdullah Tecimen | #383 (US-30, US-31), #389 (US-51) and #384 (US-50) merged in the agreed order, the jury demo passes all 7 steps in CI; the integration test that failed after 22:00 fixed (#395); integration and E2E test report added (#396); #385 approved; issues of US-30, US-31, US-50, US-51, F7.1, F7.2 and E7 closed | Close #174; close #78 together with Deniz Alp Oniki | None. Known limitation without effect on the submission: one identity test can fail between 00:00 and 03:00 on computers set to Istanbul time; CI runs in UTC |
+| Deniz Alp Oniki | CI/CD checks extended, SonarQube technical debt report and automatic submission package prepared (#398); release pull request opened (#399) | Merge #398, final release, `v1.0.0` tag, check of the submission package | None |
+| Ahmet Tarık Orhan | #386 (2-hour pickup window in `has_reservation_at`), #387 (conflict check for drivers and passengers of shared rides, tests for missing error branches) and #391 (US-32 expenses API and cost report integration, taken over in agreement with Abdullah Tecimen) merged; issues #72, #73, #82, #160 – #162, #220 – #222 closed; approved #382, #383, #385, #389, #392 – #397 and the release #399 | Live jury demo (reservation, carpool and conflict checks) | None |
 | Mustafa Düşünceli | #385 (vehicle details and damage screens), #392 (set password) and #393 (expenses screen) merged; found errors in #383 and #391 during the reviews and approved them after the fixes; reported the tests that failed at night, fixed in #394 and #395; #77, #117, #118 and #169 – #172 closed | Review of #399, demo | None |
 
 **Demo rehearsal:** done; all seven steps ran without a problem (Ali Eren Kurt). CI also builds the system with Docker Compose on every pull request and runs the same seven steps (Mustafa Düşünceli).
