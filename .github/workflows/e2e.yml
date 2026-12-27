@@ -4,10 +4,7 @@ name: E2E Jury Demo
 # (e2e/tests/jury-demo.spec.ts) and keeps the report and traces, also when a step fails.
 
 on:
-  pull_request:
-    branches: [develop, main]
-  push:
-    branches: [develop, main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:

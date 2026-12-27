@@ -5,12 +5,7 @@ name: Integration Tests
 # tests that need PostgreSQL (skipped in "Backend Tests") run here too.
 
 on:
-  pull_request:
-    branches: [develop, main]
-    paths: ['backend/**', '.github/workflows/integration-tests.yml']
-  push:
-    branches: [develop, main]
-    paths: ['backend/**', '.github/workflows/integration-tests.yml']
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -53,7 +48,15 @@ jobs:
       - run: uv sync --frozen
 
       - name: Integration tests (reservation conflict, maintenance on return, fuel receipt)
-        run: uv run pytest -m integration --no-cov -v
+        run: uv run pytest -m integration --no-cov -v --junitxml=integration.xml
 
       - name: Migration and seed tests on PostgreSQL
         run: uv run pytest --no-cov tests/test_migrations.py tests/test_demo_fleet_seed.py tests/test_demo_location_seed.py
+
+      - name: Save PostgreSQL test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-results
+          path: backend/integration.xml
+          if-no-files-found: error

@@ -1,4 +1,4 @@
-name: Backend Tests
+name: FleetSync CI
 
 # US-49: run the backend tests with coverage on every PR and push to develop/main.
 # The 50 % gate comes from backend/pyproject.toml ([tool.coverage.report] fail_under = 50),
@@ -13,6 +13,7 @@ on:
     branches:
       - develop
       - main
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -20,7 +21,7 @@ permissions:
 
 jobs:
   backend-tests:
-    name: Tests and coverage
+    name: Backend tests and coverage
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,6 +39,9 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --frozen
+
+      - name: Verify module boundaries
+        run: uv run lint-imports
 
       - name: Run tests with coverage
         run: uv run pytest --cov-report=term-missing --cov-report=xml
@@ -58,3 +62,59 @@ jobs:
           name: coverage-report
           path: backend/coverage.xml
           if-no-files-found: ignore
+
+  frontend:
+    uses: ./.github/workflows/frontend-ci.yml
+  compose:
+    uses: ./.github/workflows/compose-smoke.yml
+  integration:
+    uses: ./.github/workflows/integration-tests.yml
+  demo:
+    uses: ./.github/workflows/e2e.yml
+  sonar:
+    uses: ./.github/workflows/sonarqube.yml
+
+  # Keep the exact check name used by ruleset 25779724. A skipped dependency
+  # must fail the gate, even when another job completed successfully.
+  gate:
+    name: Tests and coverage
+    needs: [backend-tests, frontend, compose, integration, demo, sonar]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all jobs to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 6 and all(.[]; .result == "success")' <<< "$RESULTS"
+
+  package:
+    name: Collect source and measured evidence
+    needs: gate
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v1.0.0' || github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || github.head_ref == 'feature/FS-105-final-checks'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Export tracked files at the tested revision
+        run: |
+          mkdir -p submission/evidence
+          git archive "$GITHUB_SHA" | tar -x -C submission
+          printf '%s\n%s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > submission/evidence/revision.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: submission/evidence
+      - name: Check evidence against the source revision
+        run: |
+          cd submission/evidence
+          grep -Fq "$GITHUB_SHA" "sonar-report-$GITHUB_SHA/report.md"
+          test -s integration-results/integration.xml
+          test -s coverage-report/coverage.xml
+          test -s e2e-playwright-report/playwright-report/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FleetSync-${{ github.sha }}
+          path: submission/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 60

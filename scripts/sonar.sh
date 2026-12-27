@@ -54,4 +54,5 @@ done
 api 'measures/component?component=fleetsync&metricKeys=sqale_index,bugs,vulnerabilities,code_smells,duplicated_lines_density,ncloc' > sonar-report/measures.json
 api 'issues/search?componentKeys=fleetsync&resolved=false&severities=BLOCKER,CRITICAL&ps=500' > sonar-report/priority.json
 api 'qualitygates/project_status?projectKey=fleetsync' > sonar-report/gate.json
+api 'issues/search?componentKeys=fleetsync&resolved=false&ps=500' > sonar-report/findings.json
 bash scripts/sonar-report.sh "$sha"

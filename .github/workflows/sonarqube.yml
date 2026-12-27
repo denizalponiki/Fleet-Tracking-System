@@ -1,14 +1,6 @@
 name: SonarQube
 on:
-  push:
-    branches: [develop, main]
-    tags: ['v*']
-  pull_request:
-    branches: [develop, main]
-    paths:
-      - '.github/workflows/sonarqube.yml'
-      - 'scripts/sonar*.sh'
-      - 'sonar-project.properties'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
