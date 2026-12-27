@@ -12,10 +12,9 @@ from app.modules.maintenance.api import MaintenanceFinding, TripMaintenance, ass
 from app.modules.maintenance.domain import add_months
 from app.modules.maintenance.models import MaintenanceRuleModel
 from app.shared.problems import DomainError
+from tests.maintenance.conftest import NOW, TODAY
 
 ISTANBUL = ZoneInfo("Europe/Istanbul")
-NOW = datetime.now(ISTANBUL)
-TODAY = NOW.date()
 TOMORROW = NOW + timedelta(days=1)
 
 

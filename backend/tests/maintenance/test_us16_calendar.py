@@ -1,8 +1,7 @@
 """US-16 (#101): expected services in a date range."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from uuid import uuid4
-from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,9 +12,9 @@ from app.modules.handover.models import HandoverRecordModel
 from app.modules.maintenance.models import MaintenanceRuleModel
 from app.modules.reservation.models import ReservationModel
 from app.shared.security import Role, issue_token
+from tests.maintenance.conftest import NOW, TODAY
 
 URL = "/api/v1/maintenance/calendar"
-TODAY = datetime.now(UTC).astimezone(ZoneInfo("Europe/Istanbul")).date()
 
 
 def _auth(role: Role = Role.MAINTENANCE_OFFICER) -> dict[str, str]:
@@ -88,7 +87,7 @@ def test_a_rule_without_a_known_date_is_left_out(api: TestClient, session: Sessi
 
 
 def _add_trip(session: Session, vehicle_id, km: int, returned_days_ago: int) -> None:
-    returned = datetime.now(UTC) - timedelta(days=returned_days_ago)
+    returned = NOW - timedelta(days=returned_days_ago)
     trip = ReservationModel(
         id=uuid4(),
         vehicle_id=vehicle_id,

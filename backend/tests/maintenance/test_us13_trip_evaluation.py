@@ -1,9 +1,8 @@
 """US-13 (#98): evaluate the maintenance rules when a vehicle is returned. TC-MNT-05 to TC-MNT-07."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,9 +16,7 @@ from app.modules.vehicle import api as vehicle_api
 from app.shared.events import DomainEvent, EventBus
 from app.shared.problems import DomainError
 from app.shared.security import Role, issue_token
-
-NOW = datetime.now(UTC)
-TODAY = NOW.astimezone(ZoneInfo("Europe/Istanbul")).date()
+from tests.maintenance.conftest import NOW, TODAY
 
 
 def _open_alerts(session: Session) -> list[MaintenanceAlertModel]:

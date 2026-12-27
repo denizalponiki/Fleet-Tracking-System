@@ -1,8 +1,7 @@
 """US-10 (#95): change the intervals of a maintenance rule (AC2, AC3)."""
 
-from datetime import UTC, date, datetime
+from datetime import date
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.modules.maintenance.models import MaintenanceAlertModel, MaintenancePlanModel, MaintenanceRuleModel
 from app.shared.security import Role, issue_token
+from tests.maintenance.conftest import TODAY
 
 URL = "/api/v1/maintenance/rules"
-TODAY = datetime.now(UTC).astimezone(ZoneInfo("Europe/Istanbul")).date()
 
 
 def _auth(role: Role = Role.FLEET_MANAGER) -> dict[str, str]:

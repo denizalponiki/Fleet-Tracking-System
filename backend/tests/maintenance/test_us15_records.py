@@ -1,8 +1,7 @@
 """US-15 (#100): record completed maintenance and release the vehicle. TC-MNT-08 and TC-MNT-09."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,10 +20,9 @@ from app.modules.maintenance.models import (
 from app.modules.vehicle import api as vehicle_api
 from app.modules.vehicle.models import VehicleModel
 from app.shared.security import Role, issue_token
+from tests.maintenance.conftest import NOW, TODAY
 
 URL = "/api/v1/maintenance/records"
-NOW = datetime.now(UTC)
-TODAY = NOW.astimezone(ZoneInfo("Europe/Istanbul")).date()
 
 
 @pytest.fixture
