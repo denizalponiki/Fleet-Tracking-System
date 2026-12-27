@@ -51,7 +51,7 @@ Result: 20 of 21 stories (60 of 61 SP) are delivered. The Product Owner moved US
 
 ## 3a. Status at close (2026-12-27)
 
-25 pull requests were merged into `develop` in Sprint 4, each reviewed and with passing CI.
+25 pull requests were merged into `develop` in Sprint 4 up to #397, each reviewed and with passing CI. #398, #400, #401 and the release #399 close the sprint.
 
 | Stories | Owner | Pull requests | Status |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Result: 20 of 21 stories (60 of 61 SP) are delivered. The Product Owner moved US
 | Reservation fixes and the fuel facade | Ahmet Tarık Orhan | #371, #372, #386, #387 | Done |
 | Users and licences, vehicle details and damage screens | Mustafa Düşünceli | #379, #385 | Done |
 | One-command demo startup | Deniz Alp Oniki | #388 | Done |
-| Final demo scenario, PO acceptance log, traceability | Ahmet Can Vurmaz | #397, #400 | #397 done, #400 in review |
+| Final demo scenario, PO acceptance log, traceability | Ahmet Can Vurmaz | #397, #400 | Done |
 | Integration and E2E test report | Abdullah Tecimen | #396 | Done |
 | Full CI gate and submission archive | Deniz Alp Oniki | #398 | Approved |
 | `develop` → `main`, tag `v1.0.0` | Deniz Alp Oniki | #399 | Release step |
@@ -103,7 +103,7 @@ From [`raci_matrix.md`](../raci_matrix.md) §3.2.
 | Integration and E2E test report | Abdullah Tecimen | Done: [`integration_and_e2e_test_report.md`](../integration_and_e2e_test_report.md) (#396) |
 | SonarQube and technical debt report on the final commit | Deniz Alp Oniki | [`sonarqube-final.md`](../sonarqube-final.md); report produced again on the release commit (#398) |
 | Live demo scenario, updated for the final release | Ahmet Can Vurmaz | Done: [`final_demo_and_po_log.md`](final_demo_and_po_log.md) (#397, #400) |
-| Architectural defence | Ali Eren Kurt | Open |
+| Architectural defence | Ali Eren Kurt | Defence notes updated (stand-up 2026-12-27) |
 | Sprint records, impediment log, burndown, `CONTRIBUTIONS.md` | Mehmet Umut Oğuzcan | Done: this file, [`impediment_log.md`](impediment_log.md), [`CONTRIBUTIONS.md`](../../CONTRIBUTIONS.md) |
 | Peer assessment organisation | Mehmet Umut Oğuzcan | Open |
 | `develop` → `main`, tag `v1.0.0` | Deniz Alp Oniki | #399 |
@@ -177,13 +177,25 @@ Present (async, WhatsApp): Mehmet Umut Oğuzcan, Ali Eren Kurt, Abdullah Tecimen
 | Ahmet Tarık Orhan | #386 merged (2-hour pickup window in `has_reservation_at`); #387 merged (conflict check also covers shared rides, missing error branches tested); approved #382, #383, #385, #389 | Ready for the final release and the last demo rehearsal | None |
 | Mustafa Düşünceli | – | – | – |
 
-### 2026-12-25 – 12-27
-No stand-up text was collected; the progress of these days is recorded from merged pull requests in §3a and in the burndown.
+### Stand-up · 2026-12-27 (final)
+Present (async, WhatsApp): Ahmet Can Vurmaz, Mehmet Umut Oğuzcan, Ali Eren Kurt, Mustafa Düşünceli · No answer: Abdullah Tecimen, Deniz Alp Oniki, Ahmet Tarık Orhan
+
+| Member | Done since 2026-12-24 | Next | Blocker |
+|---|---|---|---|
+| Ahmet Can Vurmaz | #382 merged (password reset, licence validation, OpenAPI 1.1.0); #397 merged (traceability matrix v2.0, final demo and PO log); #400 merged (US-10 rule update moved to an optional API check in demo step 3); issues #69, #86 – #90, #153 – #155, #315, #316, #380, #381 closed; US-06 (#91) postponed and documented | – | None |
+| Mehmet Umut Oğuzcan | Final report and `CONTRIBUTIONS.md` (#401); reviewed #400 | Review of the release #399, submission | None |
+| Ali Eren Kurt | #378 merged; maintenance tests that failed around midnight fixed (#394); #398 approved; all own issues closed; architectural defence notes updated | Review #401, approve #399 | None |
+| Abdullah Tecimen | – | – | – |
+| Deniz Alp Oniki | – | – | – |
+| Ahmet Tarık Orhan | – | – | – |
+| Mustafa Düşünceli | #385 (vehicle details and damage screens), #392 (set password) and #393 (expenses screen) merged; found errors in #383 and #391 during the reviews and approved them after the fixes; reported the tests that failed at night, fixed in #394 and #395; #77, #117, #118 and #169 – #172 closed | Review of #399, demo | None |
+
+**Demo rehearsal:** done; all seven steps ran without a problem (Ali Eren Kurt). CI also builds the system with Docker Compose on every pull request and runs the same seven steps (Mustafa Düşünceli).
 
 ## 9a. Sprint review (2026-12-27, written by the Scrum Master from repository evidence)
 
 - **Increment:** 20 of 21 stories of the sprint are in `develop`, so all Must and Should stories of the backlog are delivered. Only US-06 (Could) was moved out.
-- **Quality:** `develop` with #398 and #400 passes 664 backend tests on PostgreSQL 16 with 98% coverage; import-linter is green. The automated jury demo passes all seven steps on the Docker Compose stack (#384, [test report](../integration_and_e2e_test_report.md)).
+- **Quality:** `develop` with #398 and #400 passes 664 backend tests on PostgreSQL 16 with 98% coverage; import-linter is green. The team rehearsed the demo without problems, and the automated jury demo passes all seven steps on the Docker Compose stack (#384, [test report](../integration_and_e2e_test_report.md)).
 - **Found by using the product:** the frontend owner found the early pickup, the 9,999,999 km input and three reservation errors while testing the screens against the real API. They were fixed in #372, #375, #378 and #383, with the same mileage limit in all three modules.
 - **Process:** the fixed merge order worked. Twelve pull requests were merged on 2026-12-24, and the burndown stayed below the ideal line. The first Sprint 4 pull requests came eight days after Sprint 3 ended, so the work was again concentrated in a few days.
 
@@ -199,7 +211,7 @@ No stand-up text was collected; the progress of these days is recorded from merg
 
 - [x] All Must stories merged (US-34, US-35, US-36, US-50, US-51)
 - [x] End-to-end demo test green on `develop` (#384, #396)
-- [ ] Demo rehearsal on `docker compose up` done
+- [x] Demo rehearsal done, seven steps without a problem (stand-up 2026-12-27)
 - [x] Coverage ≥ 50% (98%) and import-linter green on the release candidate; checked again by CI on #399
 - [ ] SonarQube quality gate checked on the final commit
 - [x] Integration and E2E test report in `docs/` (#396)
