@@ -5,7 +5,7 @@ import { ALERT_POLL_MS, ALERT_ROLES, OpenAlertsContext } from './openAlerts';
 /** Polls `GET /maintenance/alerts?status=OPEN&size=1` and shares `page.totalElements` as the badge count. */
 export function OpenAlertsProvider({ role, children }: { role: Role; children: ReactNode }) {
   const enabled = ALERT_ROLES.includes(role);
-  const [count, setCount] = useState<number | null>(null);
+  const [answer, setAnswer] = useState<{ count: number | null; version: number }>({ count: null, version: 0 });
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
@@ -15,7 +15,9 @@ export function OpenAlertsProvider({ role, children }: { role: Role; children: R
     api
       .GET('/maintenance/alerts', { params: { query: { status: 'OPEN', size: 1 } } })
       .then(({ data }) => {
-        if (active && data) setCount(data.page.totalElements);
+        if (!active || !data) return;
+        const count = data.page.totalElements;
+        setAnswer((last) => ({ count, version: last.count === null ? 0 : last.version + 1 }));
       })
       .catch(() => {
         // Keep the last known count; the next poll tries again.
@@ -31,6 +33,6 @@ export function OpenAlertsProvider({ role, children }: { role: Role; children: R
     return () => clearInterval(id);
   }, [enabled, refresh]);
 
-  const value = useMemo(() => ({ count: enabled ? count : null, refresh }), [enabled, count, refresh]);
+  const value = useMemo(() => ({ count: enabled ? answer.count : null, version: answer.version, refresh }), [enabled, answer, refresh]);
   return <OpenAlertsContext.Provider value={value}>{children}</OpenAlertsContext.Provider>;
 }

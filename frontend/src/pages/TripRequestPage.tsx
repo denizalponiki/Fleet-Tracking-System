@@ -1,17 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
-import { Icon } from '../components/Icon';
 import { Input } from '../components/Input';
+import { label, plainText } from '../components/labels';
+import { NumberInput } from '../components/NumberInput';
 import { PageHeader } from '../components/PageHeader';
 import { Select } from '../components/Select';
 import { statusTone } from '../components/status';
 import { Stepper } from '../components/Stepper';
+import { Plate, PlateText } from '../components/Plate';
+import { VehicleSpecLine } from './VehicleSpecs';
 import {
+  departureError,
+  nextQuarter,
   EMPTY_TRIP,
   formatRange,
   locationLabel,
@@ -59,10 +65,12 @@ function TripFormView({
 }) {
   const [errors, setErrors] = useState<TripErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
+  const distance = locations.find((l) => l.id === form.destinationId)?.distanceKmFromBase ?? 0;
+  const short = Number(form.estimatedKm) > 0 && Number(form.estimatedKm) < distance * 2;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const found = validateTrip(form);
+    const found = validateTrip(form, distance);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -79,14 +87,12 @@ function TripFormView({
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="mt-6 rounded-2xl bg-white p-6 shadow-card">
+    <form ref={formRef} noValidate onSubmit={submit} className="rounded-2xl bg-white p-6 shadow-card">
       <h2 className="text-lg font-semibold text-slate-900">Trip details</h2>
 
       {locationsError && (
         <div className="mt-4">
-          <Banner tone="danger" title={locationsError.title}>
-            {locationsError.detail}
-          </Banner>
+          <LoadError title={locationsError.title} detail={locationsError.detail} />
         </div>
       )}
 
@@ -109,6 +115,7 @@ function TripFormView({
         <Input
           type="datetime-local"
           step={TIME_STEP_SECONDS}
+          min={nextQuarter()}
           label="Start"
           helper="Date and time of departure"
           error={errors.startAt}
@@ -125,24 +132,18 @@ function TripFormView({
           value={form.endAt}
           onChange={(e) => field('endAt')(e.target.value)}
         />
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={60}
+        <NumberInput
+          maxDigits={2}
           label="Seats needed"
           helper="Including the driver"
           error={errors.seats}
           value={form.seats}
           onChange={(e) => field('seats')(e.target.value)}
         />
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={5000}
+        <NumberInput
+          maxDigits={4}
           label="Estimated distance (km)"
-          helper="Round trip"
+          helper={short ? `Shorter than the round trip (${distance * 2} km)` : 'Round trip'}
           error={errors.estimatedKm}
           value={form.estimatedKm}
           onChange={(e) => field('estimatedKm')(e.target.value)}
@@ -217,7 +218,7 @@ function RecommendationView({
   const { recommended, blocked } = result;
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {destination && <SummaryChip label="Destination" value={destination.name} />}
         <SummaryChip label="When" value={formatRange(form.startAt, form.endAt)} />
         <SummaryChip label="Seats" value={form.seats} />
@@ -228,14 +229,14 @@ function RecommendationView({
       </div>
 
       {error && (
-        <div className="mt-5 max-w-[720px]">
+        <div className="max-w-[720px]">
           <Banner tone="danger" title={error.title}>
             {error.detail}
           </Banner>
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <section aria-labelledby="recommended-title" className="rounded-2xl bg-white p-6 shadow-card">
           <h2 id="recommended-title" className="text-lg font-semibold text-slate-900">
             Recommended ({recommended.length})
@@ -249,20 +250,17 @@ function RecommendationView({
               {recommended.map(({ vehicle, score, warnings }) => (
                 <li key={vehicle.id} data-testid="recommended" className="rounded-xl border border-green-200 bg-green-50 p-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-primary">
-                      <Icon name="car" />
-                    </span>
-                    <h3 className="text-lg font-bold text-slate-900">{vehicle.plate}</h3>
-                    <Chip tone="success">RECOMMENDED</Chip>
+                    <h3>
+                      <Plate size="md">{vehicle.plate}</Plate>
+                    </h3>
+                    <Chip tone="success">Recommended</Chip>
                     <span className="text-xs text-slate-500">score {score.toFixed(2)}</span>
                   </div>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {vehicle.type} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km · {vehicle.status}
-                  </p>
+                  <VehicleSpecLine vehicle={vehicle} showStatus />
                   {warnings.map((warning) => (
                     <p key={warning.code} className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-amber-800">
-                      <Chip tone="warning">{warning.code}</Chip>
-                      {warning.message}
+                      <Chip tone="warning">{label(warning.code)}</Chip>
+                      <PlateText>{warning.message}</PlateText>
                     </p>
                   ))}
                   <Button
@@ -271,7 +269,7 @@ function RecommendationView({
                     disabled={reservingId != null && reservingId !== vehicle.id}
                     onClick={() => onReserve(vehicle.id)}
                   >
-                    Reserve {vehicle.plate}
+                    Reserve <span className="ml-2"><Plate>{vehicle.plate}</Plate></span>
                   </Button>
                 </li>
               ))}
@@ -290,19 +288,18 @@ function RecommendationView({
               {blocked.map(({ vehicle, reasons }) => (
                 <li key={vehicle.id} data-testid="blocked" className="rounded-xl border border-red-200 bg-red-50 p-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-primary">
-                      <Icon name="car" />
-                    </span>
-                    <h3 className="text-lg font-bold text-slate-900">{vehicle.plate}</h3>
-                    <Chip tone="danger">BLOCKED</Chip>
+                    <h3>
+                      <Plate size="md">{vehicle.plate}</Plate>
+                    </h3>
+                    <Chip tone="danger">Blocked</Chip>
                   </div>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {vehicle.type} · {vehicle.seatCount} seats · {vehicle.odometerKm.toLocaleString('en-US')} km
-                  </p>
+                  <VehicleSpecLine vehicle={vehicle} />
                   {reasons.map((reason) => (
                     <div key={reason.code} className="mt-2 text-[13px] text-red-800">
-                      <Chip tone="danger">{reason.code}</Chip>
-                      <p className="mt-1">{reason.message}</p>
+                      <Chip tone="danger">{label(reason.code)}</Chip>
+                      <p className="mt-1">
+                        <PlateText>{plainText(reason.message)}</PlateText>
+                      </p>
                     </div>
                   ))}
                 </li>
@@ -321,9 +318,9 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
   const r = reservation;
   const range = formatRange(r.startAt, r.endAt);
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Banner tone="success" title="Reservation confirmed">
-        {r.vehicle.plate} is reserved for {range}. Status: {r.status}.
+        {r.vehicle.plate} is reserved for {range}. Status: {label(r.status).toLowerCase()}.
       </Banner>
 
       <section aria-labelledby="details-title" className="rounded-2xl bg-white p-6 shadow-card">
@@ -331,10 +328,9 @@ function ConfirmedView({ reservation, onNewRequest }: { reservation: Reservation
           Reservation details
         </h2>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="text-xl font-bold text-slate-900">
-            {r.vehicle.plate} · {r.vehicle.type}
-          </p>
-          <Chip tone={statusTone(r.status)}>{r.status}</Chip>
+          <Plate size="md">{r.vehicle.plate}</Plate>
+          <p className="text-lg font-bold text-slate-900">{label(r.vehicle.type)}</p>
+          <Chip tone={statusTone(r.status)}>{label(r.status)}</Chip>
         </div>
         <dl className="mt-4 flex flex-col gap-2 text-[15px] text-slate-700">
           <div>
@@ -391,9 +387,11 @@ const HEADERS = {
 
 const STEP_INDEX = { form: 0, results: 1, confirmed: 2 } as const;
 
+type StepName = Step['name'];
+
 /** US-40 · Screens S2–S4 (Figma): trip request → recommendation → reservation confirmed. */
 export function TripRequestPage() {
-  const [step, setStep] = useState<Step>({ name: 'form' });
+  const [result, setResult] = useState<Step>({ name: 'form' });
   const [form, setForm] = useState<TripForm>(EMPTY_TRIP);
   const [kmEdited, setKmEdited] = useState(false);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -401,6 +399,17 @@ export function TripRequestPage() {
   const [searching, setSearching] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
   const [error, setError] = useState<Message | null>(null);
+  const navigate = useNavigate();
+  const { state } = useLocation();
+
+  // The recommendation has its own history entry, so the Back button of the browser returns to the filled-in form.
+  const shownStep: StepName = (state as { step?: StepName } | null)?.step ?? 'form';
+  const step: Step = result.name === shownStep ? result : { name: 'form' };
+
+  function setStep(next: Step) {
+    setResult(next);
+    navigate('/trips/new', { state: next.name === 'form' ? null : { step: next.name }, replace: next.name === 'confirmed' });
+  }
 
   useEffect(() => {
     let active = true;
@@ -457,6 +466,11 @@ export function TripRequestPage() {
   }
 
   async function reserve(vehicleId: string) {
+    // The start can pass while the user compares the vehicles.
+    if (departureError(form.startAt)) {
+      setError({ title: 'The start time has passed', detail: 'Go back and choose a later start.' });
+      return;
+    }
     setReservingId(vehicleId);
     setError(null);
     try {
@@ -472,7 +486,12 @@ export function TripRequestPage() {
           allowRideSharing: form.allowRideSharing,
         },
       });
-      if (data) setStep({ name: 'confirmed', reservation: data });
+      if (data) {
+        setStep({ name: 'confirmed', reservation: data });
+        // Going back from here must not offer the same trip for a second reservation.
+        setForm(EMPTY_TRIP);
+        setKmEdited(false);
+      }
       else setError(problemMessage(problem, 'The vehicle could not be reserved.'));
     } catch {
       setError(UNREACHABLE);
@@ -493,7 +512,7 @@ export function TripRequestPage() {
   return (
     <div className={step.name === 'results' ? 'flex w-full flex-col gap-6' : 'mx-auto flex w-full max-w-[760px] flex-col gap-6'}>
       <PageHeader title={header.title} subtitle={header.subtitle} />
-      <div className="mt-6">
+      <div>
         <Stepper steps={TRIP_STEPS} current={STEP_INDEX[step.name]} />
       </div>
 

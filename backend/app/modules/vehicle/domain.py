@@ -86,6 +86,16 @@ ALLOWED_TRANSITIONS: frozenset[tuple[VehicleStatus, VehicleStatus]] = frozenset(
 )
 
 
+# The transitions a person may request with POST /vehicles/{id}/status; handover and maintenance records do the rest.
+MANUAL_TRANSITIONS: frozenset[tuple[VehicleStatus, VehicleStatus]] = frozenset(
+    {
+        (VehicleStatus.AVAILABLE, VehicleStatus.IN_MAINTENANCE),
+        (VehicleStatus.AVAILABLE, VehicleStatus.OUT_OF_SERVICE),
+        (VehicleStatus.OUT_OF_SERVICE, VehicleStatus.IN_MAINTENANCE),
+    }
+)
+
+
 def parse_status(value: str) -> VehicleStatus:
     try:
         return VehicleStatus(value)
@@ -105,6 +115,16 @@ def ensure_transition_allowed(from_status: VehicleStatus, to_status: VehicleStat
             409,
             "INVALID_STATUS_TRANSITION",
             f"A vehicle that is {from_status} cannot be set to {to_status}.",
+        )
+
+
+def ensure_manual_transition_allowed(from_status: VehicleStatus, to_status: VehicleStatus) -> None:
+    """US-09: 409 INVALID_STATUS_TRANSITION for a change that only handover or a maintenance record may make."""
+    if (from_status, to_status) not in MANUAL_TRANSITIONS:
+        raise DomainError(
+            409,
+            "INVALID_STATUS_TRANSITION",
+            f"A vehicle that is {from_status} cannot be set to {to_status} manually.",
         )
 
 

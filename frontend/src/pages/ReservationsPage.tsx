@@ -4,9 +4,13 @@ import { api, type Schemas } from '../api/client';
 import { problemMessage } from '../api/problem';
 import { useAuth } from '../auth/useAuth';
 import { Banner } from '../components/Banner';
+import { LoadError } from '../components/LoadError';
 import { Chip } from '../components/Chip';
+import { label } from '../components/labels';
 import { PageHeader } from '../components/PageHeader';
 import { statusTone } from '../components/status';
+import { Plate } from '../components/Plate';
+import { CancelReservation, LeaveRide } from './ReservationActions';
 import { formatRange } from './trip';
 
 type Reservation = Schemas['Reservation'];
@@ -30,6 +34,7 @@ export function ReservationsPage() {
   const manager = user?.role === 'FLEET_MANAGER';
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [filter, setFilter] = useState<Status | null>(null);
+  const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +50,16 @@ export function ReservationsPage() {
       active = false;
     };
   }, []);
+
+  /** Puts the answer of the server in the list; `null` takes the trip out of it (the user left the ride). */
+  function change(id: string, next: Reservation | null, message: string) {
+    setLoad((current) =>
+      current.state === 'done'
+        ? { ...current, list: current.list.flatMap((r) => (r.id !== id ? [r] : next ? [next] : [])), total: current.total - (next ? 0 : 1) }
+        : current,
+    );
+    setDone(message);
+  }
 
   const list = load.state === 'done' ? load.list : [];
   const shown = filter ? list.filter((r) => r.status === filter) : list;
@@ -63,10 +78,12 @@ export function ReservationsPage() {
       )}
       {load.state === 'error' && (
         <div className="max-w-[720px]">
-          <Banner tone="danger" title={load.title}>
-            {load.detail}
-          </Banner>
+          <LoadError title={load.title} detail={load.detail} />
         </div>
+      )}
+
+      {done && (
+        <Banner tone="success" title={done} />
       )}
 
       {load.state === 'done' && (
@@ -105,11 +122,11 @@ export function ReservationsPage() {
                   <li key={r.id} data-testid="reservation" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-card">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="text-lg font-bold text-navy">
-                          {r.vehicle.plate} · {r.destination.name}
+                        <h2 className="flex flex-wrap items-center gap-2.5 text-lg font-bold text-navy">
+                          <Plate>{r.vehicle.plate}</Plate> {r.destination.name}
                         </h2>
-                        <Chip tone={statusTone(r.status)}>{r.status}</Chip>
-                        {passenger && <Chip tone="info">PASSENGER</Chip>}
+                        <Chip tone={statusTone(r.status)}>{label(r.status)}</Chip>
+                        {passenger && <Chip tone="info">Passenger</Chip>}
                       </div>
                       <p className="mt-1 text-sm text-slate-700">
                         {formatRange(r.startAt, r.endAt)} · {r.purpose}
@@ -117,8 +134,9 @@ export function ReservationsPage() {
                       <p className="text-sm text-slate-600">
                         {manager || passenger ? `Driver: ${r.requester.fullName} · ` : ''}
                         {r.passengers.length === 1 ? '1 passenger' : `${r.passengers.length} passengers`}
-                        {r.allowRideSharing ? ` · ${r.seatsAvailable} free seats for ride sharing` : ' · ride sharing off'}
+                        {r.status === 'CONFIRMED' && (r.allowRideSharing ? ` · ${r.seatsAvailable} free ${r.seatsAvailable === 1 ? 'seat' : 'seats'} for ride sharing` : ' · ride sharing off')}
                       </p>
+                      {r.status === 'CANCELLED' && r.cancelReason && <p className="text-sm text-slate-600">Cancelled: {r.cancelReason}</p>}
                     </div>
                     {!manager && !passenger && r.status === 'CONFIRMED' && (
                       <Link to={`/handover/pickup?reservation=${r.id}`} className={ACTION}>
@@ -129,6 +147,15 @@ export function ReservationsPage() {
                       <Link to={`/handover/return?reservation=${r.id}`} className={ACTION}>
                         Start return<span className="sr-only"> for {r.vehicle.plate}</span>
                       </Link>
+                    )}
+                    {r.status === 'CONFIRMED' && (
+                      <div className="flex w-full border-t border-line/60 pt-3">
+                        {passenger ? (
+                          <LeaveRide reservation={r} userId={user.id} onLeft={() => change(r.id, null, `You left the ride to ${r.destination.name}.`)} />
+                        ) : (
+                          <CancelReservation reservation={r} onCancelled={(next) => change(r.id, next, `The reservation of ${r.vehicle.plate} is cancelled.`)} />
+                        )}
+                      </div>
                     )}
                   </li>
                 );

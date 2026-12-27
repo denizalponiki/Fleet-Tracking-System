@@ -10,4 +10,10 @@ html {
 
 body {
   @apply font-sans text-slate-900 antialiased;
+  overflow-wrap: break-word; /* long words without spaces must not widen the page */
+}
+
+/* Edge draws its own eye button in password fields; ours is enough. */
+input::-ms-reveal {
+  display: none;
 }

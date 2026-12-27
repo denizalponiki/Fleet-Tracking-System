@@ -20,9 +20,26 @@ def list_active_rules(session: Session) -> list[MaintenanceRuleModel]:
     return list(session.scalars(stmt))
 
 
+def list_rules(session: Session) -> list[MaintenanceRuleModel]:
+    """Every rule, also the ones that are switched off."""
+    return list(session.scalars(select(MaintenanceRuleModel).order_by(MaintenanceRuleModel.code)))
+
+
+def get_rule_for_update(session: Session, rule_id: UUID) -> MaintenanceRuleModel | None:
+    return session.get(MaintenanceRuleModel, rule_id, with_for_update=True)
+
+
 def add_plans(session: Session, plans: Iterable[MaintenancePlanModel]) -> None:
     session.add_all(plans)
     session.flush()
+
+
+def vehicles_with_plan(session: Session, rule_id: UUID) -> set[UUID]:
+    return set(
+        session.scalars(
+            select(MaintenancePlanModel.vehicle_id).where(MaintenancePlanModel.rule_id == rule_id)
+        )
+    )
 
 
 def list_active_plans(
@@ -76,6 +93,41 @@ def find_alerts(
         .limit(size)
     )
     return [(alert, code) for alert, code in session.execute(stmt)], total
+
+
+def list_records(session: Session, vehicle_id: UUID) -> list[MaintenanceRecordModel]:
+    """The services of a vehicle, newest first."""
+    stmt = (
+        select(MaintenanceRecordModel)
+        .where(MaintenanceRecordModel.vehicle_id == vehicle_id)
+        .order_by(MaintenanceRecordModel.performed_at.desc(), MaintenanceRecordModel.created_at.desc())
+    )
+    return list(session.scalars(stmt))
+
+
+def rule_codes_by_record(session: Session, vehicle_id: UUID) -> dict[UUID, list[str]]:
+    stmt = (
+        select(MaintenanceRecordRuleModel.record_id, MaintenanceRuleModel.code)
+        .join(MaintenanceRuleModel, MaintenanceRuleModel.id == MaintenanceRecordRuleModel.rule_id)
+        .join(MaintenanceRecordModel, MaintenanceRecordModel.id == MaintenanceRecordRuleModel.record_id)
+        .where(MaintenanceRecordModel.vehicle_id == vehicle_id)
+        .order_by(MaintenanceRuleModel.code)
+    )
+    codes: dict[UUID, list[str]] = {}
+    for record_id, code in session.execute(stmt):
+        codes.setdefault(record_id, []).append(code)
+    return codes
+
+
+def resolved_alerts_by_record(session: Session, vehicle_id: UUID) -> dict[UUID, list[UUID]]:
+    stmt = select(MaintenanceAlertModel.resolved_by_record_id, MaintenanceAlertModel.id).where(
+        MaintenanceAlertModel.vehicle_id == vehicle_id,
+        MaintenanceAlertModel.resolved_by_record_id.is_not(None),
+    )
+    alerts: dict[UUID, list[UUID]] = {}
+    for record_id, alert_id in session.execute(stmt):
+        alerts.setdefault(record_id, []).append(alert_id)
+    return alerts
 
 
 def add_record(session: Session, record: MaintenanceRecordModel, rule_ids: Iterable[UUID]) -> None:

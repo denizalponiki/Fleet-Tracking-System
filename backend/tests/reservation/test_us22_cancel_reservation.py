@@ -105,9 +105,18 @@ def test_owner_cancels_a_confirmed_reservation_and_frees_the_period(client: Test
     assert period_is_free(client.db, VEHICLE, START, END) is False  # type: ignore[attr-defined]
     response = _cancel(client, row.id, reason="The visit was postponed.")
     assert response.status_code == 200
-    assert response.json()["status"] == "CANCELLED"
+    body = response.json()
+    assert body["status"] == "CANCELLED"
+    assert body["cancelReason"] == "The visit was postponed."
     assert row.cancel_reason == "The visit was postponed."
     assert period_is_free(client.db, VEHICLE, START, END) is True  # type: ignore[attr-defined]
+
+    fetched = client.get(
+        f"/api/v1/reservations/{row.id}",
+        headers={"Authorization": f"Bearer {issue_token(OWNER, Role.STAFF)}"},
+    )
+    assert fetched.status_code == 200
+    assert fetched.json()["cancelReason"] == "The visit was postponed."
 
 
 def test_cancel_response_includes_passengers_and_subtracts_seats(client: TestClient) -> None:
@@ -146,3 +155,21 @@ def test_cancelling_twice_reports_already_cancelled(client: TestClient) -> None:
     assert response.status_code == 409
     assert response.json()["code"] == "RESERVATION_NOT_CANCELLABLE"
     assert response.json()["detail"] == "The reservation is already cancelled."
+
+
+def test_other_staff_cannot_cancel_but_fleet_manager_can(client: TestClient) -> None:
+    row = _reservation(client.db, "CONFIRMED")  # type: ignore[attr-defined]
+    forbidden = _cancel(client, row.id, user_id=OTHER)
+    assert forbidden.status_code == 403
+    assert forbidden.json()["code"] == "FORBIDDEN"
+
+    assert _cancel(client, uuid4()).status_code == 404
+
+    manager_cancel = client.post(
+        f"/api/v1/reservations/{row.id}/cancel",
+        headers={"Authorization": f"Bearer {issue_token(OTHER, Role.FLEET_MANAGER)}"},
+        json={"reason": "Vehicle reassigned"},
+    )
+    assert manager_cancel.status_code == 200
+    assert manager_cancel.json()["status"] == "CANCELLED"
+    assert manager_cancel.json()["cancelReason"] == "Vehicle reassigned"

@@ -29,6 +29,9 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--cov=app --cov-report=term-missing"
+markers = [
+    "integration: needs TEST_DATABASE_URL (a disposable PostgreSQL database ending with _test); run with -m integration",
+]
 
 [tool.coverage.run]
 source = ["app"]

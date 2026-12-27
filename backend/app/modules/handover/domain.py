@@ -2,12 +2,20 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from app.shared.problems import DomainError
 
 # US-27: a trip is flagged when it is more than 30% longer than the estimate (tripKm > estimatedKm × 1.3).
 KM_LIMIT_PERCENT = 130
+
+# US-26: the vehicle can be picked up at most this long before the reservation starts.
+PICKUP_OPENS_BEFORE = timedelta(hours=2)
+
+# US-26 / US-27: largest accepted jump over the last known mileage. A reservation lasts at most 14 days,
+# so a bigger jump is a typing error. It must be stopped, because mileage can never be lowered again.
+MAX_ODOMETER_STEP_KM = 10_000
 
 
 class HandoverType(StrEnum):
@@ -106,6 +114,19 @@ def ensure_odometer_not_decreased(entered_km: int, recorded_km: int, recorded_la
         )
 
 
+def ensure_plausible_odometer(entered_km: int, recorded_km: int, recorded_label: str) -> None:
+    """US-26 / US-27: reject an obvious typing error such as 594,500 for 59,450 (400 VALIDATION_ERROR)."""
+    step_km = entered_km - recorded_km
+    if step_km > MAX_ODOMETER_STEP_KM:
+        message = (
+            f"The entered mileage ({entered_km:,} km) is {step_km:,} km above {recorded_label} "
+            f"({recorded_km:,} km); at most {MAX_ODOMETER_STEP_KM:,} km is accepted. Check the reading."
+        )
+        raise DomainError(
+            400, "VALIDATION_ERROR", message, errors=[{"field": "odometerKm", "message": message}]
+        )
+
+
 def trip_km(pickup_odometer_km: int, return_odometer_km: int) -> int:
     """US-27: distance driven, return mileage minus pickup mileage."""
     ensure_odometer_not_decreased(return_odometer_km, pickup_odometer_km, "the pickup mileage")
@@ -124,6 +145,17 @@ def ensure_can_pick_up(reservation_status: str) -> None:
             409,
             "INVALID_RESERVATION_STATE",
             f"The reservation must be CONFIRMED to be picked up; its current status is {reservation_status}.",
+        )
+
+
+def ensure_pickup_window_open(start_at: datetime, now: datetime) -> None:
+    """US-26: no pickup days before the trip (409 INVALID_RESERVATION_STATE)."""
+    if now < start_at - PICKUP_OPENS_BEFORE:
+        hours = int(PICKUP_OPENS_BEFORE.total_seconds() // 3600)
+        raise DomainError(
+            409,
+            "INVALID_RESERVATION_STATE",
+            f"The vehicle can be picked up at most {hours} hours before the reservation starts.",
         )
 
 
@@ -164,3 +196,12 @@ def return_status_reason(final_status: str) -> str:
         "OUT_OF_SERVICE": "Return: severe damage reported",
         "IN_MAINTENANCE": "Return: maintenance due",
     }.get(final_status, "Return")
+
+
+def damage_changes_vehicle_status(severity: str, vehicle_status: str) -> bool:
+    """US-28: a SEVERE report takes an AVAILABLE vehicle out of service at once (state_diagrams.md §1).
+
+    IN_USE: the return applies it (SM-1). IN_MAINTENANCE and OUT_OF_SERVICE: the vehicle is already
+    off the road, so the report is only stored.
+    """
+    return severity == "SEVERE" and vehicle_status == "AVAILABLE"

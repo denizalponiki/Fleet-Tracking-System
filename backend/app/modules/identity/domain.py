@@ -88,9 +88,27 @@ def duplicate_license_class_error(license_class: LicenseClass, expires_at: date)
     )
 
 
+MIN_LICENSE_YEAR = 1950
+MAX_LICENSE_YEAR = 2100
+
+
 def validate_license_dates(issued_at: date, expires_at: date, today: date | None = None) -> None:
     reference_today = today or datetime.now(UTC).date()
     errors: list[dict[str, str]] = []
+    if issued_at.year < MIN_LICENSE_YEAR or issued_at.year > MAX_LICENSE_YEAR:
+        errors.append(
+            {
+                "field": "issuedAt",
+                "message": f"issuedAt year must be between {MIN_LICENSE_YEAR} and {MAX_LICENSE_YEAR}.",
+            }
+        )
+    if expires_at.year < MIN_LICENSE_YEAR or expires_at.year > MAX_LICENSE_YEAR:
+        errors.append(
+            {
+                "field": "expiresAt",
+                "message": f"expiresAt year must be between {MIN_LICENSE_YEAR} and {MAX_LICENSE_YEAR}.",
+            }
+        )
     if expires_at <= issued_at:
         errors.append({"field": "expiresAt", "message": "expiresAt must be after issuedAt."})
     if expires_at < reference_today:

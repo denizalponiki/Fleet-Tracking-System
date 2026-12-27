@@ -29,3 +29,31 @@ class FuelReceipt(Base):
     station: Mapped[str | None] = mapped_column(String(120), nullable=True)
     filled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     recorded_by: Mapped[UUID] = mapped_column(nullable=False)
+
+
+class FuelAnomaly(Base):
+    """Table `fuel_anomaly`: at most one anomaly per receipt (its primary key is the receipt id)."""
+
+    __tablename__ = "fuel_anomaly"
+
+    receipt_id: Mapped[UUID] = mapped_column(primary_key=True)
+    type: Mapped[str] = mapped_column(String, nullable=False)
+    measured_l_per_100km: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    baseline_l_per_100km: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    deviation_percent: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Expense(Base):
+    """Existing expense table from migration 0001."""
+
+    __tablename__ = "expense"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    vehicle_id: Mapped[UUID]
+    reservation_id: Mapped[UUID | None]
+    category: Mapped[str]
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    spent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    description: Mapped[str | None]
+    recorded_by: Mapped[UUID]

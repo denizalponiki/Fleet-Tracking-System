@@ -3,14 +3,17 @@
 Expose plain functions or DTOs here; never ORM objects."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.vehicle import service
 from app.modules.vehicle.domain import MaintenanceSummary, Vehicle
 from app.modules.vehicle.events import VehicleAddedEvent, VehiclesReadEvent
+from app.modules.vehicle.models import VehicleModel, VehicleStatusChangeModel
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +85,9 @@ def get_tank_capacity_liters(session: Session, vehicle_id: UUID) -> Decimal | No
 
 
 __all__ = [
+    "FleetVehicle",
+    "report_fleet",
+    "status_history",
     "MaintenanceSummary",
     "VehicleAddedEvent",
     "VehicleSummaryDTO",
@@ -93,3 +99,31 @@ __all__ = [
     "list_vehicles",
     "update_odometer",
 ]
+
+
+@dataclass(frozen=True, slots=True)
+class FleetVehicle:
+    id: UUID
+    plate: str
+    fuel_type: str
+    status: str
+    created_at: datetime
+
+
+def report_fleet(session: Session, vehicle_id: UUID | None) -> list[FleetVehicle]:
+    v = VehicleModel
+    query = select(v.id, v.plate, v.fuel_type, v.status, v.created_at).order_by(v.plate)
+    if vehicle_id is not None:
+        query = query.where(v.id == vehicle_id)
+    return [FleetVehicle(*row) for row in session.execute(query)]
+
+
+def status_history(session: Session, start: datetime) -> list[tuple[UUID, datetime, str, str]]:
+    """Include subsequent changes so past status can be reconstructed from today's snapshot."""
+    c = VehicleStatusChangeModel
+    query = (
+        select(c.vehicle_id, c.changed_at, c.from_status, c.to_status)
+        .where(c.changed_at >= start)
+        .order_by(c.changed_at, c.id)
+    )
+    return [tuple(row) for row in session.execute(query)]

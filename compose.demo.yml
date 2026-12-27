@@ -1,0 +1,13 @@
+# Use only with a dedicated demo database. Run after migrations, before serving traffic.
+services:
+  backend:
+    environment:
+      DEMO_SEED_PASSWORD: ${DEMO_SEED_PASSWORD:?Set a demo-only password in .env}
+    command:
+      - sh
+      - -ec
+      - |
+        alembic upgrade head
+        python -m scripts.seed_demo_identity
+        unset DEMO_SEED_PASSWORD
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000

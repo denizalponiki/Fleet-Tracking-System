@@ -1,0 +1,27 @@
+name: SonarQube
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Analyze backend and frontend
+        run: bash scripts/sonar.sh
+      - name: Save analysis and technical debt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-report-${{ github.sha }}
+          path: sonar-report/
+          if-no-files-found: warn
+          retention-days: 60

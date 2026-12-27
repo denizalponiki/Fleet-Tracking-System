@@ -38,7 +38,12 @@ OIL_ALERT = AlertInfo(
 class FakeModules:
     def __init__(self, status: str = "ACTIVE", any_rule_due: bool = False) -> None:
         self.reservation = ReservationInfo(
-            id=RESERVATION_ID, vehicle_id=VEHICLE_ID, requester_id=DRIVER_ID, status=status, estimated_km=400
+            id=RESERVATION_ID,
+            vehicle_id=VEHICLE_ID,
+            requester_id=DRIVER_ID,
+            status=status,
+            estimated_km=400,
+            start_at=datetime.now(UTC),
         )
         self.evaluation = TripEvaluation(
             any_rule_due=any_rule_due, alerts=(OIL_ALERT,) if any_rule_due else ()
@@ -95,6 +100,9 @@ class FakeStore:
     def add(self, record: HandoverRecordModel) -> HandoverRecordModel:
         self.saved.append(record)
         return record
+
+    def has_severe_damage_since(self, vehicle_id: UUID, since: datetime) -> bool:
+        return False  # covered with the real repository in test_handover_damage_reports.py
 
     def find(self, reservation_id: UUID, handover_type: str) -> HandoverRecordModel | None:
         return self.pickup if (reservation_id, handover_type) == (RESERVATION_ID, "PICKUP") else None
@@ -299,6 +307,16 @@ def test_lower_mileage_than_pickup_gives_422(setup):
     _nothing_changed(modules, store)
 
 
+@pytest.mark.parametrize("odometer_km", [9_999_999, 69_451])
+def test_implausible_return_mileage_gives_400(setup, odometer_km):
+    client, modules, store = setup()
+    response = client.post(URL, json=_body(odometerKm=odometer_km), headers=_auth())
+    problem = _problem(response, 400, "VALIDATION_ERROR")
+    assert problem["errors"][0]["field"] == "odometerKm"
+    assert "pickup mileage (59,450 km)" in problem["detail"]
+    _nothing_changed(modules, store)
+
+
 def test_missing_required_item_gives_422(setup):
     client, modules, store = setup()
     _problem(client.post(URL, json=_body(items=ITEMS[:3]), headers=_auth()), 422, "CHECKLIST_INCOMPLETE")
@@ -315,6 +333,16 @@ def test_missing_required_item_gives_422(setup):
         {"damages": [{"area": "WHEEL", "severity": "MINOR", "description": "Scratch"}]},
         {"damages": [{"area": "FRONT", "severity": "MINOR", "description": "no"}]},
         {"damages": [{"area": "FRONT", "severity": "CRITICAL", "description": "Scratch"}]},
+        {
+            "damages": [
+                {
+                    "area": "ROOF",
+                    "severity": "MINOR",
+                    "description": "Dent",
+                    "photoUrl": "javascript:alert(1)",
+                }
+            ]
+        },
     ],
 )
 def test_invalid_request_gives_400(setup, changes):

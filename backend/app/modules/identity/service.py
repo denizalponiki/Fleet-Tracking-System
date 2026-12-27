@@ -116,6 +116,18 @@ def list_users(
     return [_to_user_dto(m) for m in models], total
 
 
+def reset_user_password(
+    session: Session,
+    user_id: UUID,
+    new_password: str,
+) -> None:
+    user = repository.get_user_by_id(session, user_id)
+    if user is None:
+        raise DomainError(404, "NOT_FOUND", f"No user with id {user_id}.")
+    user.password_hash = hash_password(new_password)
+    session.flush()
+
+
 def _build_driver_profile_dto(
     session: Session,
     user: UserModel,

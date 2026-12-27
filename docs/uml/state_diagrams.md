@@ -31,7 +31,7 @@ stateDiagram-v2
 |---|---|---|---|
 | `AVAILABLE → IN_USE` | Pickup checklist | Driver | `POST /reservations/{id}/pickup` |
 | `IN_USE → AVAILABLE` / `IN_MAINTENANCE` | Return; the rule engine decides | Driver (system decides) | `POST /reservations/{id}/return` |
-| `IN_USE → OUT_OF_SERVICE` | Return with a `SEVERE` damage | Driver (system decides) | `POST /reservations/{id}/return` |
+| `IN_USE → OUT_OF_SERVICE` | Return with a `SEVERE` damage, or one reported during the trip (SM-1) | Driver (system decides) | `POST /reservations/{id}/return` |
 | `AVAILABLE → IN_MAINTENANCE` | Manual | Fleet manager, maintenance officer | `POST /vehicles/{id}/status` |
 | `AVAILABLE → OUT_OF_SERVICE` | Manual, or a `SEVERE` damage report | Fleet manager, maintenance officer; any user for a damage report | `POST /vehicles/{id}/status`, `POST /damage-reports` |
 | `OUT_OF_SERVICE → IN_MAINTENANCE` | Manual | Fleet manager, maintenance officer | `POST /vehicles/{id}/status` |
@@ -39,7 +39,7 @@ stateDiagram-v2
 
 Any other request on `POST /vehicles/{id}/status` returns `409 INVALID_STATUS_TRANSITION`. Transitions into and out of `IN_USE` happen only through handover; `IN_MAINTENANCE → AVAILABLE` only through a maintenance record.
 
-> Open point (SM-1): a `SEVERE` damage report on an `IN_USE` vehicle outside a handover. Proposal: the report is stored and the status change is applied at return. To be confirmed with Mehmet Umut Oğuzcan (handover owner).
+> Decision (SM-1, 2026-12-23, Mehmet Umut Oğuzcan, handover owner): a `SEVERE` damage report on an `IN_USE` vehicle outside a handover is stored, and the return sets the vehicle `OUT_OF_SERVICE`. On an `IN_MAINTENANCE` or `OUT_OF_SERVICE` vehicle the report is only stored.
 
 ## 2. Reservation status
 
@@ -67,6 +67,7 @@ stateDiagram-v2
 | `CONFIRMED` | cancel | `CANCELLED`, period freed for others |
 | `ACTIVE`, `COMPLETED`, `CANCELLED` | cancel | `409 RESERVATION_NOT_CANCELLABLE` |
 | not `CONFIRMED` | pickup | `409 INVALID_RESERVATION_STATE` |
+| `CONFIRMED`, more than 2 hours before `startAt` | pickup | `409 INVALID_RESERVATION_STATE` |
 | not `ACTIVE` | return | `409 INVALID_RESERVATION_STATE` |
 | `ACTIVE` | remove passenger | `409 INVALID_RESERVATION_STATE` |
 

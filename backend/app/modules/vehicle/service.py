@@ -1,5 +1,7 @@
 """Use cases of the vehicle module. Runs inside the request's unit of work; never commits (ADR-002 rule 5)."""
 
+from collections.abc import Mapping
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
@@ -15,6 +17,7 @@ from app.modules.vehicle.domain import (
     VehicleStatus,
     VehicleType,
     duplicate_plate_error,
+    ensure_manual_transition_allowed,
     ensure_odometer_not_decreased,
     ensure_transition_allowed,
     parse_status,
@@ -81,6 +84,31 @@ def change_status(
             changed_by=changed_by,
         ),
     )
+
+
+def change_status_manually(
+    session: Session, vehicle_id: UUID, to_status: VehicleStatus, reason: str, changed_by: UUID
+) -> tuple[Vehicle, MaintenanceSummary]:
+    """US-09: a status change requested by a fleet manager or a maintenance officer."""
+    model = repository.get_vehicle_for_update(session, vehicle_id)
+    if model is None:
+        raise vehicle_not_found_error(vehicle_id)
+    ensure_manual_transition_allowed(VehicleStatus(model.status), to_status)
+    change_status(session, vehicle_id, to_status, reason, changed_by)
+    return get_vehicle_details(session, vehicle_id)
+
+
+def update_details(
+    session: Session, vehicle_id: UUID, changes: Mapping[str, Any]
+) -> tuple[Vehicle, MaintenanceSummary]:
+    """US-09: change the given columns; mileage and status are never among them."""
+    model = repository.get_vehicle_for_update(session, vehicle_id)
+    if model is None:
+        raise vehicle_not_found_error(vehicle_id)
+    for column, value in changes.items():
+        setattr(model, column, value)
+    session.flush()
+    return get_vehicle_details(session, vehicle_id)
 
 
 def update_odometer(session: Session, vehicle_id: UUID, odometer_km: int) -> None:

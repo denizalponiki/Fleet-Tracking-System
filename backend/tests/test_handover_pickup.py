@@ -4,6 +4,7 @@ The route, validation and error handlers are real. The database and the reservat
 identity modules are replaced through FastAPI dependency overrides, so no PostgreSQL is needed.
 """
 
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -34,7 +35,12 @@ ALL_CODES = ("TIRES", "LIGHTS", "DOCUMENTS", "CLEANLINESS")
 class FakeModules:
     """Stands in for reservation/api.py, vehicle/api.py and identity/api.py."""
 
-    def __init__(self, reservation_status: str = "CONFIRMED", vehicle_odometer_km: int = 59450) -> None:
+    def __init__(
+        self,
+        reservation_status: str = "CONFIRMED",
+        vehicle_odometer_km: int = 59450,
+        start_at: datetime | None = None,
+    ) -> None:
         self.reservations = {
             RESERVATION_ID: ReservationInfo(
                 id=RESERVATION_ID,
@@ -42,6 +48,7 @@ class FakeModules:
                 requester_id=DRIVER_ID,
                 status=reservation_status,
                 estimated_km=400,
+                start_at=start_at or datetime.now(UTC),
             )
         }
         self.vehicles = {
@@ -316,11 +323,19 @@ class _Dto:
         self.__dict__.update(values)
 
 
+START = datetime(2026, 12, 25, 8, 0, tzinfo=UTC)
+
+
 def test_adapters_call_the_agreed_module_functions(monkeypatch):
     calls: list[tuple] = []
     session = object()
     reservation_dto = _Dto(
-        id=RESERVATION_ID, vehicle_id=VEHICLE_ID, requester_id=DRIVER_ID, status="CONFIRMED", estimated_km=400
+        id=RESERVATION_ID,
+        vehicle_id=VEHICLE_ID,
+        requester_id=DRIVER_ID,
+        status="CONFIRMED",
+        estimated_km=400,
+        start_at=START,
     )
     monkeypatch.setattr(
         adapters.reservation_api, "get_reservation", lambda s, rid: reservation_dto, raising=False
@@ -358,7 +373,12 @@ def test_adapters_call_the_agreed_module_functions(monkeypatch):
     modules = adapters.ModuleAdapters(session)  # type: ignore[arg-type]
 
     assert modules.get_reservation(RESERVATION_ID) == ReservationInfo(
-        id=RESERVATION_ID, vehicle_id=VEHICLE_ID, requester_id=DRIVER_ID, status="CONFIRMED", estimated_km=400
+        id=RESERVATION_ID,
+        vehicle_id=VEHICLE_ID,
+        requester_id=DRIVER_ID,
+        status="CONFIRMED",
+        estimated_km=400,
+        start_at=START,
     )
     assert modules.get_vehicle(VEHICLE_ID) == VehicleInfo(
         id=VEHICLE_ID, odometer_km=59450, status="AVAILABLE"
@@ -385,3 +405,48 @@ def test_adapters_return_none_or_404_for_missing_rows(monkeypatch):
     with pytest.raises(DomainError) as exc:
         modules.get_user(DRIVER_ID)
     assert exc.value.code == "NOT_FOUND"
+
+
+# ------------------------------------------------------------------ limits: pickup time and mileage jump
+
+
+@pytest.fixture
+def pickup_at(app, client, store):
+    """Submit a pickup for a reservation that starts after the given time."""
+
+    def _pickup_at(starts_in: timedelta):
+        modules = FakeModules(start_at=datetime.now(UTC) + starts_in)
+        app.dependency_overrides[router.get_other_modules] = lambda: modules
+        app.dependency_overrides[router.get_store] = lambda: store
+        return client.post(URL, json=_body(), headers=_auth()), modules
+
+    yield _pickup_at
+    app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("starts_in", [timedelta(days=3), timedelta(hours=2, minutes=1)])
+def test_pickup_long_before_the_trip_gives_409(pickup_at, store, starts_in):
+    response, modules = pickup_at(starts_in)
+    problem = _assert_problem(response, 409, "INVALID_RESERVATION_STATE")
+    assert problem["detail"] == "The vehicle can be picked up at most 2 hours before the reservation starts."
+    _assert_nothing_changed(modules, store)
+
+
+@pytest.mark.parametrize("starts_in", [timedelta(hours=1, minutes=59), timedelta(0), timedelta(hours=-3)])
+def test_pickup_shortly_before_or_after_the_start_is_accepted(pickup_at, starts_in):
+    response, modules = pickup_at(starts_in)
+    assert response.status_code == 201, response.text
+    assert modules.activated == [RESERVATION_ID]
+
+
+@pytest.mark.parametrize("odometer_km", [9_999_999, 594_500, 69_451])
+def test_implausible_pickup_mileage_gives_400(api, modules, store, odometer_km):
+    response = api.post(URL, json=_body(odometerKm=odometer_km), headers=_auth())
+    problem = _assert_problem(response, 400, "VALIDATION_ERROR")
+    assert problem["errors"][0]["field"] == "odometerKm"
+    assert f"{odometer_km:,}" in problem["detail"] and "59,450" in problem["detail"]
+    _assert_nothing_changed(modules, store)
+
+
+def test_largest_accepted_pickup_mileage_jump(api):
+    assert api.post(URL, json=_body(odometerKm=69_450), headers=_auth()).status_code == 201

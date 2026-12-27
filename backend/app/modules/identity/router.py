@@ -16,6 +16,7 @@ from app.modules.identity.schemas import (
     NewLicenseRequest,
     NewUserRequest,
     PageMeta,
+    ResetPasswordRequest,
     TokenResponse,
     UserPageResponse,
     UserResponse,
@@ -142,6 +143,26 @@ def create_user(
         department=body.department,
     )
     return _user_response(created)
+
+
+@router.put(
+    "/users/{userId}/password",
+    operation_id="resetUserPassword",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    tags=["auth"],
+)
+def reset_user_password(
+    userId: UUID,
+    body: ResetPasswordRequest,
+    _manager: Annotated[CurrentUser, Depends(require_role(Role.FLEET_MANAGER))],
+    session: Annotated[Session, Depends(get_session)],
+) -> None:
+    service.reset_user_password(
+        session=session,
+        user_id=userId,
+        new_password=body.password,
+    )
 
 
 @router.get(

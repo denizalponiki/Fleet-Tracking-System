@@ -53,7 +53,7 @@ describe('App', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('Calendar');
     expect(nav).not.toHaveTextContent('New trip request');
-    expect(screen.getByText('MAINTENANCE_OFFICER')).toBeInTheDocument();
+    expect(screen.getByText('Maintenance officer')).toBeInTheDocument();
 
     const login = fetchMock.mock.calls[0]![0] as Request;
     expect(login.url).toMatch(/\/api\/v1\/auth\/login$/);

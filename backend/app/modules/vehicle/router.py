@@ -19,6 +19,8 @@ from app.modules.vehicle.schemas import (
     PageMeta,
     VehiclePageResponse,
     VehicleResponse,
+    VehicleStatusChangeRequest,
+    VehicleUpdateRequest,
 )
 from app.shared.db import get_session
 from app.shared.security import CurrentUser, Role, current_user, require_role
@@ -114,3 +116,39 @@ def get_vehicle(
     session: Annotated[Session, Depends(get_session)],
 ) -> VehicleResponse:
     return _vehicle_response(*service.get_vehicle_details(session, vehicleId))
+
+
+@router.patch(
+    "/vehicles/{vehicleId}",
+    operation_id="updateVehicle",
+    response_model=VehicleResponse,
+    response_model_exclude_none=True,
+    summary="Update vehicle details",
+)
+def update_vehicle(
+    vehicleId: UUID,
+    body: VehicleUpdateRequest,
+    _manager: Annotated[CurrentUser, Depends(require_role(Role.FLEET_MANAGER))],
+    session: Annotated[Session, Depends(get_session)],
+) -> VehicleResponse:
+    """US-09 · T-09.1 (#190)."""
+    return _vehicle_response(*service.update_details(session, vehicleId, body.changes()))
+
+
+@router.post(
+    "/vehicles/{vehicleId}/status",
+    operation_id="changeVehicleStatus",
+    response_model=VehicleResponse,
+    response_model_exclude_none=True,
+    summary="Change a vehicle's status manually",
+)
+def change_vehicle_status(
+    vehicleId: UUID,
+    body: VehicleStatusChangeRequest,
+    user: Annotated[CurrentUser, Depends(require_role(Role.FLEET_MANAGER, Role.MAINTENANCE_OFFICER))],
+    session: Annotated[Session, Depends(get_session)],
+) -> VehicleResponse:
+    """US-09 · T-09.1 (#190)."""
+    return _vehicle_response(
+        *service.change_status_manually(session, vehicleId, body.status, body.reason, user.id)
+    )

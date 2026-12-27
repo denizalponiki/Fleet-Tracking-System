@@ -1,7 +1,7 @@
 # FleetSync · Individual Contributions
 
-> SENG 321 · Team 3 · Sprints 1–3 (tags [`sprint-1`](https://github.com/denizalponiki/Fleet-Tracking-System/releases/tag/sprint-1), `sprint-2` and `v0.3.0-mvp`)
-> Maintained by the Scrum Master. Last updated: 2026-12-14.
+> SENG 321 · Team 3 · Sprints 1–4 (tags [`sprint-1`](https://github.com/denizalponiki/Fleet-Tracking-System/releases/tag/sprint-1), `sprint-2`, `v0.3.0-mvp` and `v1.0.0`)
+> Maintained by the Scrum Master. Last updated: 2026-12-27.
 > Numbers in the form `#N` link to the issue or pull request with that number in this repository.
 
 | # | Member | Student no. | GitHub | Role |
@@ -15,6 +15,22 @@
 | 7 | Mustafa Düşünceli | 260204319 | [@mustafadusunceli](https://github.com/mustafadusunceli) | Implementation & Integration Engineer (Frontend & UI) |
 
 Full responsibilities per role: [`docs/raci_matrix.md`](docs/raci_matrix.md).
+
+## Sprint 4 summary (2026-12-22 – 12-27)
+
+Pull requests merged into `develop` in Sprint 4 up to #397, by author. Sprint 4 scope: 21 stories, 61 SP; 20 stories (60 SP) delivered, US-06 moved out by the Product Owner ([`sprint-4.md`](docs/sprint-reports/sprint-4.md)).
+
+| Member | Stories delivered | Merged PRs | Non-merge commits |
+|---|---|---|---|
+| Ahmet Can Vurmaz | Improvements of US-02 and US-03; final PO deliverables | 2: #382, #397 | 7 |
+| Mehmet Umut Oğuzcan | US-28 (3 SP); sprint records | 2: #375, #390 | 7 |
+| Ali Eren Kurt | US-09, US-10, US-16, US-17 (9 SP) | 2: #378, #394 | 4 |
+| Abdullah Tecimen | US-30, US-31, US-50, US-51 (18 SP) | 5: #383, #384, #389, #395, #396 | 27 |
+| Deniz Alp Oniki | US-33 – US-37, US-52 (16 SP) | 3: #376, #377, #388 | 11 |
+| Ahmet Tarık Orhan | US-32 API (2 SP, with Mustafa Düşünceli); US-22, US-25 (4 SP) merged in Sprint 3 | 5: #371, #372, #386, #387, #391 | 6 |
+| Mustafa Düşünceli | US-44, US-45 (8 SP); US-32 screen | 6: #370, #373, #379, #385, #392, #393 | 13 |
+
+Commit counts depend on how each member committed, so the merged PRs are the better measure.
 
 ## Sprint 3 summary (2026-12-04 – 12-14)
 
@@ -67,6 +83,10 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - `identity` module, US-01 – US-05: sign-in with JWT, user and role management, driver profile and licence registration, licence verification, driver eligibility and the `identity/api.py` facade used by `reservation`, `fuel` and `handover` (#317 – #321)
   - Sprint 3 PO deliverables: traceability matrix update, MVP demo scenario and PO log: [`docs/sprint-reports/sprint3_mvp_demo_and_po_log.md`](docs/sprint-reports/sprint3_mvp_demo_and_po_log.md) (#322); demo step 2 licence class corrected to D1 (#367)
   - Reviews: #357 (stand-up record) and Sprint 3 documentation PRs
+- **Sprint 4 work:**
+  - Password reset for fleet managers `PUT /users/{userId}/password` and stricter licence validation; OpenAPI 1.1.0 (#380, #381 → #382)
+  - Final PO deliverables: final demo scenario and PO acceptance log [`docs/sprint-reports/final_demo_and_po_log.md`](docs/sprint-reports/final_demo_and_po_log.md), traceability matrix update (#397); demo step 3 clarified (#400)
+  - Scope decision: US-06 moved out of the final release (#91)
 - **Pull requests opened in Sprint 1:** #16, #17, #66
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=Chadde7)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3AChadde7) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3AChadde7)
@@ -95,6 +115,12 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - `handover` module, US-26 and US-27 (tasks #202 – #207): checklist templates `GET /checklist-templates` (#329); pickup and return rules, trip distance and km-limit flag (#330); pickup endpoint with reservation ACTIVE and vehicle IN_USE in one transaction (#352); return endpoint with `TripCompletedEvent`, maintenance evaluation and the final vehicle status, plus an end-to-end test of demo steps 4 – 5 through the real modules (#366)
   - Domain event contract v0.3 with the Architect: subscription in the composition root, decision D8 ([`docs/domain_events.md`](docs/domain_events.md), #347, #356)
   - Reviews: #342, #347, #355, #356, #358, #359 (frontend checklist screens against the handover API)
+- **Sprint 4 work:**
+  - US-28 damage reports: `POST /damage-reports` and the damage history of a vehicle; a severe damage takes the vehicle out of service, at once or at the return (decision SM-1 in [`docs/uml/state_diagrams.md`](docs/uml/state_diagrams.md)) (#208, #209 → #375)
+  - Pickup at most 2 hours before the reservation and a 10,000 km limit on mileage jumps, after findings of the frontend owner (#375); the same limit was then used in `maintenance` and `fuel`
+  - `Sprint 4` milestone, plan with merge order, burndown, stand-up record and final report: [`docs/sprint-reports/sprint-4.md`](docs/sprint-reports/sprint-4.md) (#390, this update); IMP-08 in the impediment log
+  - Tested the open pull requests together on `develop` before the merges of 2026-12-24
+  - Reviews: #376 (handover part of the reports), #378, #400
 - **Pull requests opened in Sprint 1:** #26–#35, #44, #45, #47, #48, #132, #139, #141, #143, #146, #147, #149
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=umt06-1)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3Aumt06-1) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3Aumt06-1)
@@ -123,6 +149,10 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - `maintenance` module: remaining km and days per rule (US-11, #350), blocking vehicles whose service is close (US-12, #351), alerts on return, alert list and service records (US-13 – US-15, #356)
   - Shared: initial Alembic migration (#346); commit before the response is sent (#326); `domain_events.md` v0.3 with the Scrum Master (#356)
   - Code owner reviews of the backend, frontend and documentation PRs of the sprint, e.g. #329, #330, #332 – #338, #340 – #342, #344, #352, #366
+- **Sprint 4 work:**
+  - Vehicle update and manual status changes (US-09), maintenance rule updates (US-10), maintenance calendar (US-16), maintenance history (US-17) and the mileage limit for service records (#378)
+  - Maintenance tests kept stable around midnight (#394)
+  - Code owner reviews of the sprint, e.g. #375, #376, #377, #382, #383, #385 – #389, #398
 - **Pull requests opened in Sprint 1:** #18–#22, #24, #42, #119, #120, #136, #137
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=AliErenJ)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3AAliErenJ) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3AAliErenJ)
@@ -146,6 +176,12 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - US-29 fuel receipt (#79): record with unit price and tank check (#324), recorded-by name from `identity` (#344), tank capacity from `vehicle` (#353), number format in the tank message (#363)
   - US-49 coverage ≥ 50% (#83): backend tests and coverage gate in CI (#331), coverage settings and README (#354); total coverage about 97.5% (#226); tasks #210 – #212, #223 – #226 closed
   - QA: pickup (#352) checked on PostgreSQL through the real modules; fuel form (#361) checked in the browser; demo rehearsal check on 2026-12-13
+- **Sprint 4 work:**
+  - US-30 and US-31: fuel receipt history, consumption, anomaly detection, duplicate receipt check (#383)
+  - US-50: automated jury demo with Playwright on the Compose stack, in CI (#384)
+  - US-51: integration tests on a real PostgreSQL database, in CI (#389, #395)
+  - Integration and E2E test report: [`docs/integration_and_e2e_test_report.md`](docs/integration_and_e2e_test_report.md) (#396)
+  - Reviews, e.g. #371, #376, #378, #385
 - **Pull requests opened in Sprint 1:** #9, #40, #51, #64, #127
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=TheTeci)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3ATheTeci) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3ATheTeci)
@@ -174,6 +210,11 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - US-47 / #104: four fictional users, verified D1 licence, three canonical destinations, three vehicles and maintenance plans; idempotent explicit seed command and tests ([#341](https://github.com/denizalponiki/Fleet-Tracking-System/pull/341), merged into develop).
   - US-48 / #105: verified required backend tests and OpenAPI checks; QA coverage implementation credited to Abdullah (#331). Release-commit evidence and frontend required-check integration remain pending.
   - DevOps reviews of #310 and #339, and approval of initial Alembic migration #346.
+- **Sprint 4 work:**
+  - `reporting` module, US-33 – US-37: fleet summary, cost, carbon and utilisation reports with CSV export (#376)
+  - US-52: SonarQube analysis and technical debt report in CI (#377)
+  - One-command demo startup on Docker Compose (#388)
+  - Full CI gate and submission archive (#398); release `develop` → `main` and `v1.0.0` (#399)
 - **Pull requests opened in Sprint 1:** #1–#7, #10, #12, #14, #37, #68, #110, #134
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=denizalponiki)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3Adenizalponiki) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3Adenizalponiki)
@@ -197,6 +238,11 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - `carpool` module: ride matches (US-23, #335), join a ride (US-24, #336)
   - Ahead of the Final release: cancel a reservation (US-22, #337), leave a ride or remove a passenger (US-25, #338)
   - Second reviewer on backend PRs, e.g. #326, #329, #330, #341, #344, #346, #347, #349, #352
+- **Sprint 4 work:**
+  - US-32 trip expenses API `POST /expenses` and `GET /expenses` (#391)
+  - `has_reservation_at` for the fuel anomaly check, with the 2-hour pickup window (#371, #386)
+  - Reservation fixes: past dates, overlapping bookings of the same user, `cancelReason` in responses (#372), overlapping joined rides (#387)
+  - Second reviewer on the pull requests of the sprint, e.g. #370, #373, #375 – #379, #382, #383, #385, #389
 - **Pull requests opened in Sprint 1:** #54, #108
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=ahmettarikorhan)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3Aahmettarikorhan) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3Aahmettarikorhan)
@@ -218,6 +264,12 @@ Commits = non-merge commits on `develop`. Reviews = reviews on other members' pu
   - Screens: sign-in and role-based landing (US-38, #339), vehicle status cards (US-39, #343), trip request → recommendation → reservation (US-40, #348), my reservations and ride matches (US-41, #362), pickup and return checklists with the return result (US-42, #359), maintenance alerts and service screens (US-43, #360, #364)
   - Ahead of the Final release: fuel receipt form (US-44, #361)
   - Reservation and ride flow tested end to end against the real backend; reviews of #323, #335, #336
+- **Sprint 4 work:**
+  - Fleet dashboard and reports (US-45, #370), fuel history with anomalies (US-44, #373), trip expenses screen (US-32, #393)
+  - Users and licences screen, mobile layout and input checks (#379); vehicle details, damage reports, service history and number plates (#385); password reset screen (#392)
+  - Tested the screens against the real API and reported the errors fixed in #372, #375 and #383
+  - 174 frontend tests pass on `develop`
+  - Reviews: #371, #372, #375, #376, #378, #383, #384, #391
 - **Pull requests opened in Sprint 1:** #109
 - **Commits:** [list](https://github.com/denizalponiki/Fleet-Tracking-System/commits/develop?author=mustafadusunceli)
 - **Issues:** [opened](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+author%3Amustafadusunceli) · [assigned](https://github.com/denizalponiki/Fleet-Tracking-System/issues?q=is%3Aissue+assignee%3Amustafadusunceli)

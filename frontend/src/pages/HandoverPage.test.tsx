@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ROUTER_FUTURE } from '../App';
+import { sentence } from '../test/sentence';
 import { HandoverPage } from './HandoverPage';
 import { kmLimitText, validateHandover, type Reservation } from './handover';
 
@@ -114,9 +115,9 @@ describe('HandoverPage – pickup (US-42)', () => {
     const checklist = await screen.findByRole('group', { name: 'Vehicle checklist' });
     const rows = within(checklist).getAllByRole('listitem');
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toHaveTextContent('Tyres and tyre pressureTIRES · required');
-    expect(rows[3]).toHaveTextContent('CleanlinessCLEANLINESS · optional');
-    expect(screen.getByLabelText('Odometer (km)')).toHaveValue(59450);
+    expect(rows[0]).toHaveTextContent('Tyres and tyre pressureRequired');
+    expect(rows[3]).toHaveTextContent('CleanlinessOptional');
+    expect(screen.getByLabelText('Odometer (km)')).toHaveValue('59450');
     expect(screen.getByText('Must be ≥ current vehicle odometer (59,450 km)')).toBeInTheDocument();
     expect(screen.queryByText('Report damage (optional)')).not.toBeInTheDocument();
   });
@@ -133,7 +134,7 @@ describe('HandoverPage – pickup (US-42)', () => {
 
     expect(screen.getByText('The odometer cannot be lower than 59,450 km.')).toBeInTheDocument();
     expect(screen.getByText('Enter a fuel level between 0 and 100.')).toBeInTheDocument();
-    expect(screen.getByText('Tick every required item: TIRES, LIGHTS, DOCUMENTS.')).toBeInTheDocument();
+    expect(screen.getByText('Tick every required item: Tyres and tyre pressure, Lights, Vehicle documents.')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2); // templates + reservation only
   });
 
@@ -155,7 +156,7 @@ describe('HandoverPage – pickup (US-42)', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm pickup' }));
 
     expect(await screen.findByRole('heading', { name: 'Pickup recorded', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(/06 FS 102: 59,450 km, fuel 80%/)).toBeInTheDocument();
+    expect(screen.getByText(sentence('06 FS 102: 59,450 km, fuel 80%'))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to return checklist' })).toHaveAttribute('href', '/handover/return?reservation=r1');
     expect(body).toEqual({
       odometerKm: 59450,
@@ -192,7 +193,7 @@ describe('HandoverPage – pickup (US-42)', () => {
   it('warns when the reservation is not CONFIRMED', async () => {
     stubApi({ 'GET /checklist-templates': () => json(TEMPLATES), 'GET /reservations/r1': () => json(ACTIVE) });
     renderAt('pickup');
-    expect(await screen.findByText('This reservation is ACTIVE')).toBeInTheDocument();
+    expect(await screen.findByText('This reservation is active')).toBeInTheDocument();
   });
 
   it('lets the driver choose a CONFIRMED reservation when none is given', async () => {
@@ -241,12 +242,12 @@ describe('HandoverPage – return (US-42)', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm return' }));
 
     expect(await screen.findByRole('heading', { name: 'Return completed', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Trip distance: 570 km. Reservation status: COMPLETED.')).toBeInTheDocument();
+    expect(screen.getByText('Trip distance: 570 km. Reservation status: completed.')).toBeInTheDocument();
     expect(screen.getByText('570 km is more than the estimate × 1.3 (400 × 1.3 = 520 km).')).toBeInTheDocument();
     const alert = within(screen.getByTestId('alert'));
     expect(alert.getByText(/10,000 km service is due/)).toBeInTheDocument();
-    expect(alert.getByText('OIL_CHANGE · odometer at alert: 60,020 km')).toBeInTheDocument();
-    expect(screen.getAllByText('IN_MAINTENANCE')).toHaveLength(1);
+    expect(alert.getByText('Oil change · odometer at alert: 60,020 km')).toBeInTheDocument();
+    expect(screen.getAllByText('In maintenance')).toHaveLength(1);
     expect(body).toMatchObject({ odometerKm: 60020, fuelLevelPercent: 35, damages: [] });
   });
 
@@ -278,7 +279,7 @@ describe('HandoverPage – return (US-42)', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm return' }));
 
     expect(await screen.findByRole('heading', { name: 'Damage reported on return' })).toBeInTheDocument();
-    expect(screen.getByText(/The vehicle is OUT_OF_SERVICE until the fleet manager changes its status/)).toBeInTheDocument();
+    expect(screen.getByText(/The vehicle is out of service until the fleet manager changes its status/)).toBeInTheDocument();
     expect(screen.queryByText('Km limit exceeded')).not.toBeInTheDocument();
     expect(body.damages).toEqual([{ area: 'FRONT', severity: 'SEVERE', description: 'Front bumper broken' }]);
   });
@@ -297,7 +298,7 @@ describe('HandoverPage – return (US-42)', () => {
   it('reports a missing template and a server that cannot be reached', async () => {
     stubApi({ 'GET /checklist-templates': () => json([TEMPLATES[0]]), 'GET /reservations/r1': () => json(ACTIVE) });
     renderAt('return');
-    expect(await screen.findByRole('alert')).toHaveTextContent('There is no RETURN checklist template.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is no return checklist template.');
   });
 
   it('shows a connection error', async () => {

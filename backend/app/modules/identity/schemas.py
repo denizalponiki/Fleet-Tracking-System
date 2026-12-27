@@ -11,6 +11,7 @@ from app.modules.identity.domain import LicenseClass
 from app.shared.security import Role
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_LICENSE_NUMBER_RE = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü0-9 -]+")
 
 
 def _validate_email_str(value: str) -> str:
@@ -51,6 +52,17 @@ class NewUserRequest(BaseModel):
         if len(cleaned) < 2:
             raise ValueError("fullName must be at least 2 non-whitespace characters.")
         return cleaned
+
+
+class ResetPasswordRequest(BaseModel):
+    password: str = Field(min_length=8)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("password must not be blank.")
+        return value
 
 
 class UserResponse(BaseModel):
@@ -104,6 +116,8 @@ class NewLicenseRequest(BaseModel):
         cleaned = value.strip()
         if len(cleaned) < 3 or len(cleaned) > 20:
             raise ValueError("licenseNumber must be between 3 and 20 characters.")
+        if not _LICENSE_NUMBER_RE.fullmatch(cleaned) or not any(ch.isalnum() for ch in cleaned):
+            raise ValueError("licenseNumber may only contain letters, digits, spaces, and hyphens.")
         return cleaned
 
 

@@ -17,23 +17,17 @@ from app.modules.fuel.service import UserInfo, VehicleFuelInfo
 from app.modules.identity.api import UserDTO
 from app.modules.vehicle.api import VehicleSummaryDTO
 from app.shared.security import Role, issue_token
+from tests.fuel.fakes import FakeFuelReceiptRepository
 
 URL = "/api/v1/fuel-receipts"
 
 VEHICLE_ID = UUID("0b6f1c2a-0000-4000-8000-000000000102")
 FAKE_VEHICLES = {
-    VEHICLE_ID: VehicleFuelInfo(id=VEHICLE_ID, plate="06 FS 102", tank_capacity_liters=Decimal("90")),
+    VEHICLE_ID: VehicleFuelInfo(
+        id=VEHICLE_ID, plate="06 FS 102", tank_capacity_liters=Decimal("90"), odometer_km=59_450
+    ),
 }
 DRIVER_ID = uuid4()
-
-
-class FakeFuelReceiptRepository:
-    def __init__(self):
-        self.saved = []
-
-    def add(self, receipt):
-        self.saved.append(receipt)
-        return receipt
 
 
 @pytest.fixture
@@ -44,6 +38,7 @@ def repo():
 @pytest.fixture
 def api(app, client, repo):
     app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_reservation_check] = lambda: lambda vehicle_id, at: True
     app.dependency_overrides[fuel_router.get_vehicle_lookup] = lambda: FAKE_VEHICLES.get
     app.dependency_overrides[fuel_router.get_user_lookup] = lambda: (
         lambda user_id: UserInfo(id=user_id, full_name="Test Driver")
@@ -182,6 +177,7 @@ def api_with_identity(app, client, repo, monkeypatch):
     )
     app.dependency_overrides[fuel_router.get_session] = lambda: None
     app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_reservation_check] = lambda: lambda vehicle_id, at: True
     app.dependency_overrides[fuel_router.get_vehicle_lookup] = lambda: FAKE_VEHICLES.get
     yield client
     app.dependency_overrides.clear()
@@ -214,7 +210,7 @@ def api_with_vehicle(app, client, repo, monkeypatch):
     The vehicle has a 60 L tank, so the old fixed 90 L stub would have accepted 80 L.
     """
     vehicle = VehicleSummaryDTO(
-        id=VEHICLE_ID, plate="42 FS 060", type="SEDAN", seat_count=5, odometer_km=12000, status="AVAILABLE"
+        id=VEHICLE_ID, plate="42 FS 060", type="SEDAN", seat_count=5, odometer_km=59_450, status="AVAILABLE"
     )
     vehicles = {VEHICLE_ID: vehicle}
     tanks = {VEHICLE_ID: Decimal("60")}
@@ -224,6 +220,7 @@ def api_with_vehicle(app, client, repo, monkeypatch):
     )
     app.dependency_overrides[fuel_router.get_session] = lambda: None
     app.dependency_overrides[fuel_router.get_repository] = lambda: repo
+    app.dependency_overrides[fuel_router.get_reservation_check] = lambda: lambda vehicle_id, at: True
     app.dependency_overrides[fuel_router.get_user_lookup] = lambda: (
         lambda user_id: UserInfo(id=user_id, full_name="Test Driver")
     )

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ROUTER_FUTURE } from '../App';
+import { sentence } from '../test/sentence';
 import { anomalyText, nowLocal, validateFuel, type FuelForm } from './fuel';
 import { FuelReceiptPage } from './FuelReceiptPage';
 
@@ -40,10 +41,14 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function stub(post: (request: Request) => Response | Promise<Response>) {
+const CONSUMPTION = { vehicleId: VEHICLE.id, totalLiters: 0, totalKm: 0, averageLPer100Km: null, baselineLPer100Km: null, segments: [] };
+
+function stub(post: (request: Request) => Response | Promise<Response>, history: () => Response = () => json([])) {
   const fetchMock = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
     const path = new URL(request.url).pathname;
     if (request.method === 'GET' && path.endsWith('/vehicles')) return json({ content: [VEHICLE], page: { page: 0, size: 100, totalElements: 1, totalPages: 1 } });
+    if (request.method === 'GET' && path.endsWith(`/vehicles/${VEHICLE.id}/fuel-receipts`)) return history();
+    if (request.method === 'GET' && path.endsWith(`/vehicles/${VEHICLE.id}/consumption`)) return json(CONSUMPTION);
     if (request.method === 'POST' && path.endsWith('/fuel-receipts')) return post(request);
     throw new Error(`Unexpected call ${request.method} ${path}`);
   });
@@ -63,7 +68,7 @@ function renderPage() {
 async function fill(user: ReturnType<typeof userEvent.setup>, liters = '48.5') {
   await user.selectOptions(await screen.findByLabelText('Vehicle'), VEHICLE.id);
   await user.type(screen.getByLabelText('Litres'), liters);
-  await user.type(screen.getByLabelText('Total amount (TL)'), '2134');
+  await user.type(screen.getByLabelText('Total amount (TRY)'), '2134');
   await user.type(screen.getByLabelText('Odometer (km)'), '59880');
   await user.clear(screen.getByLabelText('Date and time'));
   await user.type(screen.getByLabelText('Date and time'), '2026-12-01T14:20');
@@ -72,7 +77,22 @@ async function fill(user: ReturnType<typeof userEvent.setup>, liters = '48.5') {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('FuelReceiptPage (US-44 form for the Sprint 3 demo)', () => {
+describe('FuelReceiptPage (US-44)', () => {
+  it('shows the history of the chosen vehicle next to the form', async () => {
+    const fetchMock = stub(
+      () => json(RECEIPT, 201),
+      () => json([RECEIPT]),
+    );
+    const user = renderPage();
+    expect(screen.getByText('Choose a vehicle to see its fuel receipts.')).toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText('Vehicle'), await screen.findByRole('option', { name: /06 FS 102/ }));
+    expect(await screen.findByRole('table', { name: /Fuel receipts of 06 FS 102/ })).toHaveTextContent('Shell Eskişehir Yolu');
+    expect(screen.getByText('No anomaly')).toBeInTheDocument();
+    const call = fetchMock.mock.calls.map(([r]) => new URL(r.url)).find((u) => u.pathname.endsWith('/fuel-receipts'))!;
+    expect(call.search).toBe('');
+  });
+
+
   it('saves the receipt and shows the summary with the unit price', async () => {
     let body: unknown;
     stub(async (request) => {
@@ -85,8 +105,8 @@ describe('FuelReceiptPage (US-44 form for the Sprint 3 demo)', () => {
     await user.click(screen.getByRole('button', { name: 'Save receipt' }));
 
     expect(await screen.findByRole('heading', { name: 'Fuel receipt saved', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('06 FS 102: 48.5 L for 2,134.00 TL.')).toBeInTheDocument();
-    expect(screen.getByText('44.00 TL / L')).toBeInTheDocument();
+    expect(screen.getByText(sentence('06 FS 102: 48.5 L for 2,134.00 TRY.'))).toBeInTheDocument();
+    expect(screen.getByText('44.00 TRY / L')).toBeInTheDocument();
     expect(screen.getByText('59,880 km')).toBeInTheDocument();
     expect(body).toEqual({
       vehicleId: VEHICLE.id,
@@ -188,7 +208,7 @@ describe('fuel helpers', () => {
       anomalyText({ receiptId: 'f', vehicleId: 'v', plate: '06 FS 102', type: 'OUTSIDE_RESERVATION', detectedAt: '2026-12-12T09:05:00+03:00' }),
     ).toMatch(/not inside any reservation/);
     expect(anomalyText({ receiptId: 'f', vehicleId: 'v', plate: '06 FS 102', type: 'CONSUMPTION_SPIKE', detectedAt: '2026-12-12T09:05:00+03:00' })).toBe(
-      "Consumption is more than 25% above the vehicle's average. The fleet manager is notified.",
+      "Consumption is more than 25% above the vehicle's average. The fleet manager can see it in the fuel history.",
     );
   });
 });
