@@ -39,7 +39,7 @@ alert is *visible* when the officer opens the application.
 2. The CSV has one header row and one row per vehicle, with the same values as the JSON
    `items` (US-37: "the same values as the screen"). Encoding UTF-8, separator `,`,
    decimal point `.`.
-3. The response carries `Content-Disposition: attachment; filename="fleetsync-<report>-<from>_<to>.csv"`
+3. The response carries `Content-Disposition: attachment; filename="fts-<report>-<from>_<to>.csv"`
    so the browser downloads it.
 4. Role and query parameters are the same as for JSON (`FLEET_MANAGER`, `from`, `to`,
    optional `vehicleId`). `GET /reports/summary` has no CSV form.

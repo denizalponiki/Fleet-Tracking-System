@@ -1,4 +1,4 @@
-# FleetSync · ER Diagram and Database Schema
+# Fleet Tracking System (FTS) · ER Diagram and Database Schema
 
 | | |
 |---|---|

@@ -1,4 +1,4 @@
-# FleetSync · Initial Product Backlog
+# Fleet Tracking System (FTS) · Initial Product Backlog
 
 | | |
 |---|---|
@@ -6,7 +6,7 @@
 | Accountable (A) | Ahmet Can Vurmaz, Product Owner & Requirements Engineer |
 | Responsible (R) | Ahmet Can Vurmaz (backlog), Abdullah Tecimen (acceptance criteria review for testability) |
 | Consulted (C) | All epic owners |
-| Version | 0.3 · Sprint 2 (refinied) |
+| Version | 0.3 · Sprint 2 (refined) |
 | Related documents | [`problem_definition.md`](problem_definition.md), [`system_vision.md`](system_vision.md), [`openapi.yaml`](openapi.yaml), [`test_plans_and_coverage.md`](test_plans_and_coverage.md) |
 
 ## 1. How to read this backlog
@@ -80,10 +80,10 @@ All of these stories are **Must**. The demo is the order in which they are integ
 | Demo step (`system_vision.md` §11) | Stories |
 |---|---|
 | 1. A staff member requests a vehicle for a trip | US-01, US-18, US-40 |
-| 2. FleetSync blocks the vehicle whose service is close, explains why, and recommends a suitable one | US-05, US-11, US-12, US-19, US-20 |
+| 2. FTS blocks the vehicle whose service is close, explains why, and recommends a suitable one | US-05, US-11, US-12, US-19, US-20 |
 | 3. A colleague travelling to the same destination joins the ride | US-23, US-24, US-41 |
 | 4. The driver picks up the vehicle with the checklist | US-26, US-42 |
-| 5. On return the driver enters the mileage; FleetSync raises "10,000 km service is due", moves the vehicle to maintenance and notifies the maintenance officer | US-27, US-13, US-14, US-42, US-43 |
+| 5. On return the driver enters the mileage; FTS raises "10,000 km service is due", moves the vehicle to maintenance and notifies the maintenance officer | US-27, US-13, US-14, US-42, US-43 |
 | 6. The maintenance officer records the service and the vehicle becomes available again | US-15, US-43 |
 | 7. The fleet manager sees cost, carbon and utilisation for the period | US-34, US-35, US-36 |
 | Runs with one command and seed data | US-46, US-47 |

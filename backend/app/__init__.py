@@ -1,1 +1,1 @@
-"""FleetSync backend."""
+"""FTS backend."""

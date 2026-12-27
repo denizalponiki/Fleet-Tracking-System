@@ -1,4 +1,4 @@
-# FleetSync frontend
+# Fleet Tracking System (FTS) frontend
 
 React 18 · TypeScript · Vite · Tailwind CSS (`docs/srs/srs.md` §2, `docs/c4/README.md`). Screens and components follow the Figma file and `docs/ui_ux_flow_and_dashboard.md`.
 

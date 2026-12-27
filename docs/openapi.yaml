@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: FleetSync API
+  title: Fleet Tracking System (FTS) API
   version: 1.1.0
   summary: Smart fleet management, periodic maintenance and carpooling platform
   description: |
-    REST API contract for FleetSync (API-first). This file is the single source of truth:
+    REST API contract for the Fleet Tracking System (API-first). This file is the single source of truth:
     the backend implements these operations, the frontend generates its client from these
     schemas, and QA derives test cases from them.
 
@@ -28,7 +28,7 @@ info:
     name: MIT
     identifier: MIT
   contact:
-    name: FleetSync Team (SENG 321)
+    name: FTS Team (SENG 321)
     url: https://github.com/denizalponiki/Fleet-Tracking-System
 externalDocs:
   description: Project repository and documentation
@@ -1631,7 +1631,7 @@ components:
     CsvContentDisposition:
       description: Sent only with a `text/csv` response so the browser downloads the file.
       schema: { type: string }
-      example: attachment; filename="fleetsync-cost-2026-11-01_2026-11-30.csv"
+      example: attachment; filename="fts-cost-2026-11-01_2026-11-30.csv"
 
   responses:
     BadRequest:

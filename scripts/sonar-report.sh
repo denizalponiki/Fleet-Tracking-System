@@ -5,7 +5,7 @@ count=$(jq -er '.paging.total | numbers' priority.json)
 gate=$(jq -er '.projectStatus.status' gate.json)
 debt=$(jq -er '.component.measures[] | select(.metric=="sqale_index") | .value' measures.json)
 {
-  echo '# FleetSync technical debt'
+  echo '# FTS technical debt'
   echo
   printf 'Commit `%s`\n' "$1"
   echo

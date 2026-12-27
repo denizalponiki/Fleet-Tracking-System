@@ -1,10 +1,10 @@
-# FleetSync · Final DevOps evidence
+# Fleet Tracking System (FTS) · Final DevOps evidence
 
-SENG 321 · Team 3 · Deniz Alp Oniki · [Repository](https://github.com/denizalponiki/Fleet-Tracking-System) · Target release [v1.0.0](https://github.com/denizalponiki/Fleet-Tracking-System/releases/tag/v1.0.0)
+SENG 321 · Team 3 · Deniz Alp Oniki · [Repository](https://github.com/denizalponiki/Fleet-Tracking-System) · Target release [v1.0.1](https://github.com/denizalponiki/Fleet-Tracking-System/releases/tag/v1.0.1)
 
 ## Verify a submission
 
-Open `evidence/revision.txt` in the downloaded FleetSync archive. Its first line
+Open `evidence/revision.txt` in the downloaded FTS archive. Its first line
 is the tested SHA and the second links to the workflow run. A PR archive is a
 candidate. For submission, use the successful run matching the tag on main.
 Check the separate [OpenAPI job](https://github.com/denizalponiki/Fleet-Tracking-System/actions/workflows/openapi-lint.yml) for the same revision.
@@ -45,8 +45,8 @@ Critical or blocker findings or a failing gate stop the main or tag build.
    frontend, Compose, integration, Playwright and successful Sonar execution.
    Failed, cancelled or skipped dependencies cannot pass the aggregate check.
 3. After approval, merge and check the exact main commit, including the package
-   and [Sonar gate](sonarqube-final.md). DevOps tags that verified commit v1.0.0.
-4. Download the tag run's FleetSync ZIP. Match its SHA against the tag and
+   and [Sonar gate](sonarqube-final.md). DevOps tags that verified commit v1.0.1.
+4. Download the tag run's FTS ZIP. Match its SHA against the tag and
    [#106](https://github.com/denizalponiki/Fleet-Tracking-System/issues/106).
    Rehearse with a fresh project, then provide the ZIP and repository link to
    the submission owner. Keep peer assessments outside the public repository.

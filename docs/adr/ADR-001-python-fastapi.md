@@ -7,7 +7,7 @@
 
 ## Context
 
-FleetSync needs a REST API that follows the API-first contract in `docs/openapi.yaml`.
+FTS needs a REST API that follows the API-first contract in `docs/openapi.yaml`.
 The team has seven members with mixed experience, and Sprint 3 must deliver a working
 MVP. The business rules (maintenance thresholds, reservation conflicts, ride matching)
 are deterministic and need no external services.

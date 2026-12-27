@@ -1,4 +1,4 @@
-# FleetSync · UML Sequence Diagrams
+# Fleet Tracking System (FTS) · UML Sequence Diagrams
 
 | | |
 |---|---|

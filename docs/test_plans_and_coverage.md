@@ -1,4 +1,4 @@
-# FleetSync – Test Plan and Coverage Strategy
+# Fleet Tracking System (FTS) – Test Plan and Coverage Strategy
 
 | | |
 |---|---|
@@ -11,7 +11,7 @@
 
 ## 1. Purpose
 
-This document defines how FleetSync is tested throughout the semester: test levels, tools, quality targets, the defect-tracking process and the catalogue of critical test cases. Every test case is derived from an acceptance criterion in `product_backlog.md` and uses the exact status values and error codes defined in `openapi.yaml`, so that tests, requirements and the API contract stay consistent.
+This document defines how FTS is tested throughout the semester: test levels, tools, quality targets, the defect-tracking process and the catalogue of critical test cases. Every test case is derived from an acceptance criterion in `product_backlog.md` and uses the exact status values and error codes defined in `openapi.yaml`, so that tests, requirements and the API contract stay consistent.
 
 ## 2. Quality Targets
 
@@ -272,7 +272,7 @@ Rules (`srs.md` REQ-REP-02 and REQ-REP-03, F3 and F4):
 | TC-REP-14 | US-36 | Reservations covering the whole period, including nights and the weekend | `utilizationPercent` = 100, never above | U |
 | TC-REP-15 | US-36 | Period with `to` before `from` | `400 VALIDATION_ERROR` | I |
 | TC-REP-16 | US-34 – US-36 | Staff member requests any report, as JSON or CSV | `403 FORBIDDEN` | I |
-| TC-REP-17 | US-37 | Fleet manager requests `GET /reports/cost`, `/reports/carbon` and `/reports/utilization` with `Accept: text/csv` (ADR-006) | `200`, `text/csv`, UTF-8; one header row and one row per vehicle with the same values as the JSON `items`; `Content-Disposition: attachment; filename="fleetsync-<report>-<from>_<to>.csv"` | I |
+| TC-REP-17 | US-37 | Fleet manager requests `GET /reports/cost`, `/reports/carbon` and `/reports/utilization` with `Accept: text/csv` (ADR-006) | `200`, `text/csv`, UTF-8; one header row and one row per vehicle with the same values as the JSON `items`; `Content-Disposition: attachment; filename="fts-<report>-<from>_<to>.csv"` | I |
 
 ### 6.14 Jury Demo Journey (E2E)
 

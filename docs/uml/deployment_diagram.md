@@ -1,4 +1,4 @@
-# FleetSync · UML Deployment Diagram
+# Fleet Tracking System (FTS) · UML Deployment Diagram
 
 | | |
 |---|---|
@@ -21,7 +21,7 @@ flowchart TB
     end
 
     subgraph host["«device» Demo / server host (Linux or Windows with Docker)"]
-        subgraph engine["«execution environment» Docker Engine + Compose · network fleetsync_net"]
+        subgraph engine["«execution environment» Docker Engine + Compose · default Compose network"]
             subgraph web["«container» web · nginx:1.27-alpine"]
                 webart["«artifact» frontend/dist<br/>nginx.conf"]
             end
@@ -72,7 +72,7 @@ The only workflow in the repository today is `.github/workflows/openapi-lint.yml
 
 | # | Point | Owner | Status |
 |---|---|---|---|
-| DD-1 | Add `api` and `web` services, health checks and the `fleetsync_net` network to `docker-compose.yml` | Deniz Alp Oniki | Open (Sprint 3) |
+| DD-1 | Add `api` and `web` services, health checks and a shared network to `docker-compose.yml` | Deniz Alp Oniki | Open (Sprint 3) |
 | DD-2 | Decide HTTPS for the demo (self-signed certificate or HTTP on localhost) | Deniz Alp Oniki, Ali Eren Kurt | Decided: HTTP on `localhost:8080` for the demo, HTTPS for any public environment (NFR-OPS-08) |
 | DD-3 | Environment-variable names; add `JWT_SECRET` and `DATABASE_URL` to `.env.example` | Deniz Alp Oniki | Names confirmed (NFR-OPS-02); `.env.example` update with DD-1 in Sprint 3 |
 | DD-4 | Backup and recovery of `postgres_data` (`pg_dump`) is described in the NFR document | Deniz Alp Oniki | Open |

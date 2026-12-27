@@ -49,7 +49,7 @@ def render(request, name, data):
     writer.writeheader()
     writer.writerows(data["items"])
     period = data["period"]
-    filename = f"fleetsync-{name}-{period['from']}_{period['to']}.csv"
+    filename = f"fts-{name}-{period['from']}_{period['to']}.csv"
     headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return Response(output.getvalue(), media_type="text/csv", headers=headers)
 

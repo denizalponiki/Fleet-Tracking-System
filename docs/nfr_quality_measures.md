@@ -1,4 +1,4 @@
-# FleetSync · Non-Functional Requirements and Quality Measures
+# Fleet Tracking System (FTS) · Non-Functional Requirements and Quality Measures
 
 | Field | Value |
 |---|---|
@@ -13,7 +13,7 @@
 
 ## 1. Purpose and scope
 
-This document defines **testable non-functional requirements** and planned quality measures for FleetSync. Sprint 2 specifies the requirements and verification strategy; it does **not** claim that the planned runtime or CI jobs have already been implemented.
+This document defines **testable non-functional requirements** and planned quality measures for FTS. Sprint 2 specifies the requirements and verification strategy; it does **not** claim that the planned runtime or CI jobs have already been implemented.
 
 **Current state (verified against Sprint 1 repository):** the root `docker-compose.yml` defines the PostgreSQL 16 `db` service with a named `postgres_data` volume; `.env.example` contains PostgreSQL settings; `.github/workflows/openapi-lint.yml` runs Redocly OpenAPI lint on PRs and pushes to `develop` or `main`. The full frontend/backend Compose stack, automated tests, coverage gates, image builds, monitoring and recovery procedure are **not yet implemented**.
 
@@ -181,7 +181,7 @@ These requirements turn `system_vision.md` §10 (Security, KVKK) and ADR-005 int
 
 #### NFR-SEC-05 · Personal data, secrets and dependencies
 
-**Statement:** FleetSync shall protect personal data under KVKK and keep secrets and vulnerable dependencies out of the release.
+**Statement:** FTS shall protect personal data under KVKK and keep secrets and vulnerable dependencies out of the release.
 
 **Pass criteria:**
 - Licence numbers and licence details are returned only to the owner and to `FLEET_MANAGER`; other roles receive `403` or a response without those fields.

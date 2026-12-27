@@ -7,7 +7,7 @@
 
 ## Context
 
-FleetSync rejects many requests for business reasons, and the user must see why: a
+FTS rejects many requests for business reasons, and the user must see why: a
 vehicle is blocked for maintenance, a licence has expired, the period overlaps another
 reservation. The frontend has to show a specific message and sometimes act on it (offer
 `suggestedVehicleIds`). QA writes tests against the same errors. Several different rules
