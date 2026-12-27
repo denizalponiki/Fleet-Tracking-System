@@ -1,4 +1,4 @@
-# FleetSync backend
+# Fleet Tracking System (FTS) backend
 
 Python 3.12 · FastAPI · SQLAlchemy 2.x · PostgreSQL 16. Architecture: [ADR-001](../docs/adr/ADR-001-python-fastapi.md), [ADR-002](../docs/adr/ADR-002-modular-monolith.md), [C4 Level 3](../docs/c4/README.md#3-level-3--components-of-the-backend-api).
 

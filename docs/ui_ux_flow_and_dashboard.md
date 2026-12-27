@@ -1,4 +1,4 @@
-# FleetSync · UI/UX Flow and Dashboard
+# Fleet Tracking System (FTS) · UI/UX Flow and Dashboard
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@
 
 ## 1. Purpose
 
-This document defines the screens of FleetSync, which roles can access them, the main flow between screens, and the API operations each screen consumes. Version 0.1 (Sprint 1) listed the planned screens. Version 0.2 (Sprint 2) adds the Figma prototypes (§6), the user-flow diagrams (§7) and an accessibility check of the prototype (§8). The frontend itself is implemented in Sprint 3 (US-38 to US-43) and Final (US-44, US-45).
+This document defines the screens of FTS, which roles can access them, the main flow between screens, and the API operations each screen consumes. Version 0.1 (Sprint 1) listed the planned screens. Version 0.2 (Sprint 2) adds the Figma prototypes (§6), the user-flow diagrams (§7) and an accessibility check of the prototype (§8). The frontend itself is implemented in Sprint 3 (US-38 to US-43) and Final (US-44, US-45).
 
 The web application is built with React, Vite and Tailwind CSS (`srs/srs.md` §2, `c4/README.md`). Until the backend is ready it is developed against the Prism mock server at `http://localhost:4010` (`api_usage.md`). The Figma prototype does not depend on a component library; its components (§6.3) are implemented as Tailwind components in Sprint 3.
 
@@ -70,7 +70,7 @@ flowchart LR
 | Demo step (`system_vision.md` §11) | Screens |
 |---|---|
 | 1. A staff member requests a vehicle for a trip | S1, S2 |
-| 2. FleetSync blocks the vehicle whose service is close, explains why, and recommends a suitable one | S3, S4 |
+| 2. FTS blocks the vehicle whose service is close, explains why, and recommends a suitable one | S3, S4 |
 | 3. A colleague travelling to the same destination joins the ride | S5 |
 | 4. The driver picks up the vehicle with the checklist | S6 |
 | 5. On return the mileage is entered, the service alert is raised, the vehicle moves to maintenance and the maintenance officer is notified | S7, S8, M1 |
@@ -120,7 +120,7 @@ In the prototype, the main buttons of the demo flow and the sidebar items link t
 |---|---|
 | Colours | Navy `#01356D` (sidebar), primary `#016CA5` (buttons, active items), accent `#0396C7`, light tints `#90E0EF`, `#BEEDF4`, page background `#F4F9FC`. Status colours stay semantic: green = available / recommended, amber = due soon / warning, red = due / blocked / error. |
 | Typography | Plus Jakarta Sans; page titles 28 px bold. |
-| Logo | "FTS" monogram (`LogoMark` component) with the wordmark "FTS · Fleet Tracking System". The product name in the other documents is FleetSync; the team still has to agree on one name before Final. |
+| Logo | "FTS" monogram (`LogoMark` component) with the wordmark "FTS · Fleet Tracking System". The product name is Fleet Tracking System (FTS) in the application and in all documents. |
 | Components | `Button`, `Input`, `Chip`, `Banner`, `TopBar`, `PageHeader`, `SidebarItem`, `Sidebar/Staff`, `Sidebar/Maintenance Officer`, `Sidebar/Fleet Manager`, `VehicleCard`, `StatCard`, `TripStepper`, `LogoMark`, sidebar icons. |
 
 ### 6.4 Screen ↔ story ↔ frame

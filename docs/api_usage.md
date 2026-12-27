@@ -1,4 +1,4 @@
-# FleetSync API contract
+# Fleet Tracking System (FTS) API contract
 
 `docs/openapi.yaml` (OpenAPI 3.1) is the project's API contract; code is written against it. Changes go through a pull request approved by the Lead Architect and the owner of the affected module.
 

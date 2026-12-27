@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a defect found in FleetSync
+description: Report a defect found in FTS
 title: "[BUG] "
 labels: ["bug"]
 body:

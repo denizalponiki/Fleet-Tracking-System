@@ -1,4 +1,4 @@
-# FleetSync reporting · US-33 to US-37
+# Fleet Tracking System (FTS) reporting · US-33 to US-37
 
 Use a fleet manager token and the same inclusive Istanbul dates on all four pages.
 Example for a backend exposed on port 8000

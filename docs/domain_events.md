@@ -1,10 +1,10 @@
-# FleetSync · Domain Event Contracts
+# Fleet Tracking System (FTS) · Domain Event Contracts
 
 > SENG 321 · Sprint 3. Owners: Mehmet Umut Oğuzcan (`handover`, publisher) and Ali Eren Kurt (Lead Architect, `maintenance` subscriber).
 > Version 0.3 · 2026-12-09 · Status: **agreed by both owners** (decisions in §7).
 > Related: [ADR-002](adr/ADR-002-modular-monolith.md) · [C4 §3.1](c4/README.md) · [SD-6](uml/sequence_diagrams.md) · [state machine](uml/state_diagrams.md) · [`openapi.yaml`](openapi.yaml) `recordReturn`
 
-This is the single source for domain events in FleetSync. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow, `TripCompletedEvent`, and two between `vehicle` and `maintenance`: `VehicleAddedEvent` (§10) and `VehiclesReadEvent` (§11).
+This is the single source for domain events in FTS. Domain events let a lower module react to a higher one without importing it (ADR-002 rule 3). Release 1 has one event between modules for the return flow, `TripCompletedEvent`, and two between `vehicle` and `maintenance`: `VehicleAddedEvent` (§10) and `VehiclesReadEvent` (§11).
 
 ## 1. General rules
 

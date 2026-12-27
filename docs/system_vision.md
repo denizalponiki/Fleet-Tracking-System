@@ -1,4 +1,4 @@
-# FleetSync · System Vision and System Boundary
+# Fleet Tracking System (FTS) · System Vision and System Boundary
 
 | | |
 |---|---|
@@ -13,15 +13,15 @@
 
 ## 1. Purpose of this document
 
-This document states what FleetSync is for, who uses it, which systems it talks to, and where its responsibility ends. It defines the scope of the first release. The project proposal, the OpenAPI contract and the initial backlog must describe the same release; when they disagree, this document is updated first and the others follow.
+This document states what FTS is for, who uses it, which systems it talks to, and where its responsibility ends. It defines the scope of the first release. The project proposal, the OpenAPI contract and the initial backlog must describe the same release; when they disagree, this document is updated first and the others follow.
 
 ## 2. Vision statement
 
 > **For** institutions and campuses that run a shared vehicle fleet,
 > **who** assign vehicles by phone, email and spreadsheets and track maintenance by hand,
-> **FleetSync** is a web-based fleet management platform
+> **Fleet Tracking System (FTS)** is a web-based fleet management platform
 > **that** recommends only vehicles that are safe to use for a trip, blocks vehicles whose maintenance is close, raises maintenance alerts automatically from mileage and dates, and lets staff travelling to the same destination share one vehicle.
-> **Unlike** spreadsheets and generic booking calendars, FleetSync applies the same reservation, licence and maintenance rules to every request and keeps a complete history of who used which vehicle and in what condition.
+> **Unlike** spreadsheets and generic booking calendars, FTS applies the same reservation, licence and maintenance rules to every request and keeps a complete history of who used which vehicle and in what condition.
 
 ## 3. Problem summary
 
@@ -47,7 +47,7 @@ The full problem analysis is in the project proposal. In short:
 
 ### 5.1 Users (actors)
 
-| Actor | Goals | What they do in FleetSync |
+| Actor | Goals | What they do in FTS |
 |---|---|---|
 | **Staff member / driver** (`STAFF`) | Get a suitable vehicle for an official trip with little effort | Requests vehicles, sees recommendations, reserves, joins shared rides, completes pickup and return checklists, enters mileage, fuel receipts and expenses |
 | **Fleet manager** (`FLEET_MANAGER`) | Keep the fleet available, safe and affordable | Manages vehicles, maintenance rules and users, verifies driving licences, sees all reservations, reads cost / carbon / utilisation reports |
@@ -64,39 +64,39 @@ The full problem analysis is in the project proposal. In short:
 
 ## 6. System context (C4 Level 1)
 
-The diagram shows FleetSync as one system. Every arrow names the information exchanged and why.
+The diagram shows FTS as one system. Every arrow names the information exchanged and why.
 
 ```mermaid
 flowchart TB
     staff(["Staff member / driver"])
     manager(["Fleet manager"])
     officer(["Maintenance officer"])
-    fleetsync["<b>FleetSync</b><br/>Reservations, vehicle recommendation,<br/>predictive maintenance, ride sharing,<br/>fuel and cost tracking"]
+    fts["<b>Fleet Tracking System (FTS)</b><br/>Reservations, vehicle recommendation,<br/>predictive maintenance, ride sharing,<br/>fuel and cost tracking"]
 
-    staff -- "trip request, reservation,<br/>checklist, mileage, fuel receipt" --> fleetsync
-    fleetsync -- "recommended and blocked vehicles<br/>with reasons, ride matches,<br/>maintenance warnings" --> staff
-    manager -- "vehicles, maintenance rules,<br/>users, licence verification" --> fleetsync
-    fleetsync -- "cost, carbon and<br/>utilisation reports" --> manager
-    officer -- "completed service records" --> fleetsync
-    fleetsync -- "open alerts,<br/>maintenance calendar" --> officer
+    staff -- "trip request, reservation,<br/>checklist, mileage, fuel receipt" --> fts
+    fts -- "recommended and blocked vehicles<br/>with reasons, ride matches,<br/>maintenance warnings" --> staff
+    manager -- "vehicles, maintenance rules,<br/>users, licence verification" --> fts
+    fts -- "cost, carbon and<br/>utilisation reports" --> manager
+    officer -- "completed service records" --> fts
+    fts -- "open alerts,<br/>maintenance calendar" --> officer
 ```
 
 | From → To | Information | Purpose |
 |---|---|---|
-| Staff → FleetSync | Destination, period, seats, estimated distance, purpose | Find and reserve a suitable vehicle |
-| FleetSync → Staff | Recommended vehicles, blocked vehicles with reasons, shared ride matches | Let the staff member choose safely and share rides |
-| Staff → FleetSync | Pickup / return checklist, odometer reading, fuel level, damage | Record vehicle condition and mileage; trigger maintenance evaluation |
-| Staff → FleetSync | Fuel receipts and trip expenses | Track consumption, detect anomalies, calculate cost |
-| Fleet manager → FleetSync | Vehicle data, maintenance intervals, user accounts, licence verification | Keep master data and rules correct |
-| FleetSync → Fleet manager | Cost, carbon footprint, utilisation, fuel anomalies | Decide on fleet use and budget |
-| FleetSync → Maintenance officer | Open alerts, expected service dates | Plan service before vehicles become unsafe |
-| Maintenance officer → FleetSync | Completed service (rules, odometer, date, cost) | Reset service intervals and release the vehicle |
+| Staff → FTS | Destination, period, seats, estimated distance, purpose | Find and reserve a suitable vehicle |
+| FTS → Staff | Recommended vehicles, blocked vehicles with reasons, shared ride matches | Let the staff member choose safely and share rides |
+| Staff → FTS | Pickup / return checklist, odometer reading, fuel level, damage | Record vehicle condition and mileage; trigger maintenance evaluation |
+| Staff → FTS | Fuel receipts and trip expenses | Track consumption, detect anomalies, calculate cost |
+| Fleet manager → FTS | Vehicle data, maintenance intervals, user accounts, licence verification | Keep master data and rules correct |
+| FTS → Fleet manager | Cost, carbon footprint, utilisation, fuel anomalies | Decide on fleet use and budget |
+| FTS → Maintenance officer | Open alerts, expected service dates | Plan service before vehicles become unsafe |
+| Maintenance officer → FTS | Completed service (rules, odometer, date, cost) | Reset service intervals and release the vehicle |
 
-All users reach FleetSync through a web browser over HTTPS. There is no other client in release 1.
+All users reach FTS through a web browser over HTTPS. There is no other client in release 1.
 
 ## 7. System boundary
 
-### 7.1 Inside: responsibilities of FleetSync
+### 7.1 Inside: responsibilities of FTS
 
 | Capability | Responsibility | Module · API tag | Owner |
 |---|---|---|---|
@@ -112,7 +112,7 @@ All users reach FleetSync through a web browser over HTTPS. There is no other cl
 | User interface | Vehicle status cards, request and recommendation screens, checklists, maintenance calendar, reports | `frontend` | Mustafa Düşünceli (Implementation & Integration Engineer, Frontend & UI) |
 | Notifications | Deciding when to notify whom and with what message (handled within the app UI) | `shared` | Ali Eren Kurt (Lead Software Architect & Technical Lead) |
 
-### 7.2 Outside: external systems FleetSync depends on
+### 7.2 Outside: external systems FTS depends on
 
 | External system | Used for | Interface | Release 1 |
 |---|---|---|---|
@@ -131,7 +131,7 @@ All users reach FleetSync through a web browser over HTTPS. There is no other cl
 
 ### 7.4 Explicitly excluded
 
-- Repairing or servicing vehicles. FleetSync records that service was done; the workshop does the work.
+- Repairing or servicing vehicles. FTS records that service was done; the workshop does the work.
 - Payments, fines, fuel cards and insurance claims.
 - Purchasing, selling or leasing vehicles, and demand forecasting for the fleet.
 - Payroll or travel allowance calculations for drivers.
@@ -174,7 +174,7 @@ These rules define the system's behaviour at the boundary and are implemented in
 | Deployment | The whole product starts with one `docker compose up` command, including seed data for the demo |
 | Quality | At least 50% unit test coverage enforced in CI; automated integration and end-to-end tests; SonarQube static analysis |
 | Licensing | Released under the MIT License; every dependency must have a compatible open-source license |
-| Legal / ethical | Names, emails, phone numbers and licence numbers are personal data under the Turkish Personal Data Protection Law (KVKK, Law No. 6698). FleetSync stores only what the rules need, shows licence data only to the owner and fleet managers, and uses invented data in the demo. |
+| Legal / ethical | Names, emails, phone numbers and licence numbers are personal data under the Turkish Personal Data Protection Law (KVKK, Law No. 6698). FTS stores only what the rules need, shows licence data only to the owner and fleet managers, and uses invented data in the demo. |
 | Security | Passwords stored only as salted hashes; every API call except login requires a token; role checks on the server |
 
 ## 11. Release 1 at a glance
@@ -182,10 +182,10 @@ These rules define the system's behaviour at the boundary and are implemented in
 The release is complete when the jury demo runs end to end:
 
 1. A staff member requests a vehicle for a trip.
-2. FleetSync blocks the vehicle whose service is close, explains why, and recommends a suitable one.
+2. FTS blocks the vehicle whose service is close, explains why, and recommends a suitable one.
 3. A colleague travelling to the same destination joins the ride.
 4. The driver picks up the vehicle with the checklist.
-5. On return the driver enters the current mileage; FleetSync raises "10,000 km service is due", moves the vehicle to maintenance and notifies the maintenance officer.
+5. On return the driver enters the current mileage; FTS raises "10,000 km service is due", moves the vehicle to maintenance and notifies the maintenance officer.
 6. The maintenance officer records the service and the vehicle becomes available again.
 7. The fleet manager sees cost, carbon and utilisation for the period.
 

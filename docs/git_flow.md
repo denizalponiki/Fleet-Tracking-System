@@ -1,4 +1,4 @@
-# FleetSync · Git-Flow and Contribution Rules
+# Fleet Tracking System (FTS) · Git-Flow and Contribution Rules
 
 > SENG 321 · Sprint 1 deliverable. Owner: Mehmet Umut Oğuzcan (Scrum Master). Branch protection is configured by Deniz Alp Oniki (DevOps).
 > Related: [`raci_matrix.md`](raci_matrix.md) · [`.github/CODEOWNERS`](../.github/CODEOWNERS) · [`.github/pull_request_template.md`](../.github/pull_request_template.md)
@@ -101,7 +101,7 @@ docs(process): add git-flow rules (#7)
 | Sprint 1 | `sprint-1` |
 | Sprint 2 | `sprint-2` |
 | Sprint 3 (MVP) | `v0.3.0-mvp` |
-| Final | `v1.0.0` |
+| Final | `v1.0.0`; `v1.0.1` with the product name FTS in all documents |
 
 The tag is created by DevOps after the `develop` → `main` merge. The Scrum Master adds the tag link to the sprint's submission evidence list in `docs/sprint-reports/`.
 

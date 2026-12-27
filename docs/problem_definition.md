@@ -1,4 +1,4 @@
-# FleetSync · Problem Definition and Project Proposal
+# Fleet Tracking System (FTS) · Problem Definition and Project Proposal
 
 | | |
 |---|---|
@@ -40,7 +40,7 @@ These problems were identified from the project brief and from analysing how a s
 * **Maintenance Officers:** Need accurate, timely alerts for vehicle servicing to prevent breakdowns.
 * **Institution Management (Sponsor):** Interested in fair usage, cost savings, and sustainability metrics.
 * **Passengers in shared rides:** Staff members who join an existing trip; they need a seat at the right time.
-* **Vehicle workshop:** Outside the system; receives vehicles for service when FleetSync raises an alert.
+* **Vehicle workshop:** Outside the system; receives vehicles for service when FTS raises an alert.
 * **Course instructor and jury:** Assess the product, the process and the individual contributions.
 
 ### 3.2 Stakeholder Analysis
@@ -55,11 +55,11 @@ These problems were identified from the project brief and from analysing how a s
 | Vehicle workshop | Low | Low | Clear service requests | Keep informed; outside the system |
 | Instructor and jury | High | High | A working demo, traceable process and documentation | Sprint deliveries, GitHub evidence and the live demo |
 
-## 4. Proposed Solution: FleetSync
+## 4. Proposed Solution: Fleet Tracking System (FTS)
 
-**FleetSync** is a centralized, web-based fleet management platform designed to automate and optimize the reservation, maintenance, and monitoring of shared vehicles. It replaces spreadsheets and disjointed communication with a unified system that enforces business rules and ensures safety.
+**Fleet Tracking System (FTS)** is a centralized, web-based fleet management platform designed to automate and optimize the reservation, maintenance, and monitoring of shared vehicles. It replaces spreadsheets and disjointed communication with a unified system that enforces business rules and ensures safety.
 
-By acting as the single source of truth for the fleet, FleetSync applies consistent reservation, driver licence, and maintenance rules to every request, while maintaining a complete history of vehicle usage and condition.
+By acting as the single source of truth for the fleet, FTS applies consistent reservation, driver licence, and maintenance rules to every request, while maintaining a complete history of vehicle usage and condition.
 
 ## 5. Key Capabilities
 
@@ -71,7 +71,7 @@ By acting as the single source of truth for the fleet, FleetSync applies consist
 
 ## 6. Expected Outcomes and Success Criteria for Initial Release
 
-The implementation of FleetSync will be considered successful if it achieves the following measurable targets:
+The implementation of FTS will be considered successful if it achieves the following measurable targets:
 
 * **Zero Safety Breaches:** No trip starts with a vehicle whose remaining service distance is dangerously low.
 * **Zero Double Bookings:** The system prevents any overlapping confirmed reservations for the same vehicle.
@@ -90,7 +90,7 @@ These targets correspond to goals G1–G6 in `system_vision.md` and are verified
 | Schedule | 10 weeks with four assessed deliveries (weeks 2, 5, 8, 10). The backlog separates Must stories for the Sprint 3 MVP from Should and Could stories for the final release, so lower-priority work can be dropped without affecting the demo. | Feasible with prioritisation |
 | Team and operational | Seven members, each with a defined role and a module (see `raci_matrix.md`). All users reach the system through a browser, and the whole product starts with one `docker compose up` command. | Feasible |
 | Economic | All tools and libraries are open source or free for students; development and demo run locally in Docker. No paid API is needed in release 1 (maps, GPS and SMS are deferred). | Feasible, zero cost |
-| Legal and ethical | Names, emails, phone numbers and licence numbers are personal data under KVKK (Law No. 6698). FleetSync stores only the data the rules need, restricts licence data to the owner and fleet managers, and uses invented data in the demo. | Feasible with the listed measures |
+| Legal and ethical | Names, emails, phone numbers and licence numbers are personal data under KVKK (Law No. 6698). FTS stores only the data the rules need, restricts licence data to the owner and fleet managers, and uses invented data in the demo. | Feasible with the listed measures |
 
 ## 8. Initial Project Scope
 
@@ -128,7 +128,7 @@ The consequences of each assumption turning out false are described in `system_v
 
 ## 11. Open-Source License Selection
 
-FleetSync is released under the **MIT License** (see `LICENSE` in the repository root).
+FTS is released under the **MIT License** (see `LICENSE` in the repository root).
 
 | Reason | Explanation |
 |---|---|

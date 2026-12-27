@@ -1736,7 +1736,7 @@ export interface components {
     headers: {
         /**
          * @description Sent only with a `text/csv` response so the browser downloads the file.
-         * @example attachment; filename="fleetsync-cost-2026-11-01_2026-11-30.csv"
+         * @example attachment; filename="fts-cost-2026-11-01_2026-11-30.csv"
          */
         CsvContentDisposition: string;
     };

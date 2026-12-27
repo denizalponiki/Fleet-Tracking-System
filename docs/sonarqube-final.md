@@ -1,6 +1,6 @@
 # Static analysis and technical debt · US-52
 
-FleetSync CI calls SonarQube on PRs to develop and main, pushes to those branches and version tags. A manual scan is also available.
+FTS CI calls SonarQube on PRs to develop and main, pushes to those branches and version tags. A manual scan is also available.
 On Linux with Docker, curl, OpenSSL and jq, run `bash scripts/sonar.sh` from a clean checkout.
 Each scan uses an isolated temporary Community Build server with a loopback port.
 No stored credentials or external Sonar account are needed. The server and volumes are removed on exit.

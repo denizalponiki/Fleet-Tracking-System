@@ -79,7 +79,7 @@ export function periodText({ from, to }: Period): string {
 /** File name chosen by the server (ADR-006), or the documented pattern when the header is missing. */
 export function csvFileName(disposition: string | null, report: string, { from, to }: Period): string {
   const match = disposition?.match(/filename="?([^";]+)"?/i);
-  return match?.[1] ?? `fleetsync-${report}-${from}_${to}.csv`;
+  return match?.[1] ?? `fts-${report}-${from}_${to}.csv`;
 }
 
 export function saveFile(blob: Blob, name: string): void {

@@ -1,4 +1,4 @@
-# FleetSync — Sprint 2 Deployment Architecture Review
+# Fleet Tracking System (FTS) — Sprint 2 Deployment Architecture Review
 
 | Field | Value |
 |---|---|

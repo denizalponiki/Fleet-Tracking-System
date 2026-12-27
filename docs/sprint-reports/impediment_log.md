@@ -1,4 +1,4 @@
-# FleetSync · Impediment Log
+# Fleet Tracking System (FTS) · Impediment Log
 
 > Owner: Mehmet Umut Oğuzcan (Scrum Master). Updated at every stand-up. Closed items stay in the table.
 > An impediment is anything that blocks or slows the team and cannot be solved by the person alone.

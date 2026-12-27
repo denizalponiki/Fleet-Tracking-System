@@ -1,6 +1,6 @@
 # Sprint 3 DevOps evidence
 
-Team project: [FleetSync](https://github.com/denizalponiki/Fleet-Tracking-System)  
+Team project: [Fleet Tracking System (FTS)](https://github.com/denizalponiki/Fleet-Tracking-System)  
 DevOps role owner: Deniz Alp Oniki (@denizalponiki)  
 Status (2026-12-14): evidence updated for delivery. Final release verification is pending.
 
