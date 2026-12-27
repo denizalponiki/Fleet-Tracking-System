@@ -196,5 +196,5 @@ Present (async, WhatsApp): all seven members · Absent: —
 - [x] Architecture tests (import-linter) green
 - [x] `docker compose up` starts the stack (#340, Compose Smoke)
 - [x] `CONTRIBUTIONS.md` updated with Sprint 3 work
-- [ ] `v0.3.0-mvp` tag on `main`
+- [x] `v0.3.0-mvp` tag on `main` (#369, 2026-12-14)
 - [ ] ZIP and repository link uploaded on Teams
